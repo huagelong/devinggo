@@ -1,7 +1,7 @@
 ###############################################################################
 #                                build
 ###############################################################################
-FROM golang:1.23.4-alpine AS go-builder
+FROM golang:1.25-alpine AS go-builder
 ENV GOPROXY=https://goproxy.cn,direct
 ENV GO111MODULE=on
 ENV CGO_ENABLED=0

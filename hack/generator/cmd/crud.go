@@ -237,7 +237,7 @@ func runBatchGenerate(ctx context.Context, configPath string, force bool, dryRun
 		if err != nil {
 			errMsg := fmt.Sprintf("表 %s 创建生成器失败：%v", table.Table, err)
 			result.AddError(errMsg)
-			g.Log().Errorf(ctx, errMsg)
+			g.Log().Error(ctx, errMsg)
 			continue
 		}
 
@@ -248,7 +248,7 @@ func runBatchGenerate(ctx context.Context, configPath string, force bool, dryRun
 		if err := gen.Generate(); err != nil {
 			errMsg := fmt.Sprintf("表 %s 生成失败：%v", table.Table, err)
 			result.AddError(errMsg)
-			g.Log().Errorf(ctx, errMsg)
+			g.Log().Error(ctx, errMsg)
 			continue
 		}
 
