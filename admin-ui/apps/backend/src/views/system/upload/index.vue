@@ -1,20 +1,22 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { UploadTreeItem } from './model';
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import { uploadFileFromFileApi } from '#/api/system/upload';
 import { logger } from '#/utils/logger';
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 
 import {
   DeleteIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
-  SearchIcon,
   UploadIcon,
 } from '#/components/icons';
 import {
@@ -29,7 +31,6 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
   Tree,
   Upload,
 } from 'tdesign-vue-next';
@@ -47,8 +48,6 @@ defineOptions({ name: 'SystemUpload' });
 const selectedTreeKey = ref<string[]>(['all']);
 const treeData = ref<UploadTreeItem[]>(defaultUploadTreeData);
 const uploadingFiles = ref(0);
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 
 const storageModeOptions = computed(() => [
   { label: $t('common.local'), value: 1 },
@@ -118,31 +117,18 @@ function getStorageModeText(mode?: number) {
   return mode === 1 ? $t('common.local') : $t('common.cloudStorage');
 }
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 onMounted(() => {
   void fetchTableData();
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full min-w-0 gap-4">
+    <div class="dg-crud-split">
       <!-- Left Tree Panel -->
       <div class="dg-side-panel flex w-56 flex-shrink-0 flex-col">
         <div class="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
@@ -160,7 +146,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Main Content -->
-      <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-sheet dg-list-page h-full">
         <!-- Upload Area -->
         <div class="dg-crud-filter flex items-center gap-4">
           <Upload
@@ -218,19 +204,19 @@ onUnmounted(() => {
                 />
               </FormItem>
             </div>
-            <div class="flex justify-end gap-2 pt-3">
+            <CrudFilterActions>
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
+                {{ $t('common.search') }}
               </Button>
-            </div>
+            </CrudFilterActions>
           </Form>
         </div>
 
         <!-- Table Area -->
         <div class="dg-crud-body">
-          <div class="mb-3 flex items-center justify-between">
+          <div class="dg-grid-toolbar">
+            <CrudListTitle />
             <Space>
               <Popconfirm
                 :content="$t('common.batchDeleteCountConfirm', [selectedRowKeys.length])"
@@ -249,19 +235,6 @@ onUnmounted(() => {
             </Space>
 
             <div class="flex items-center gap-2">
-              <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-                <Button
-                  :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-                  shape="square"
-                  variant="outline"
-                  @click="toggleFullscreen"
-                >
-                  <template #icon>
-                    <FullscreenExitIcon v-if="isFullscreen" />
-                    <FullscreenIcon v-else />
-                  </template>
-                </Button>
-              </Tooltip>
 
               <CrudToolbar
                 v-model="visibleColumns"
@@ -301,6 +274,7 @@ onUnmounted(() => {
                   {{ $t('common.download') }}
                 </Button>
               </template>
+              <template #topContent><CrudTopScrollbar /></template>
             </Table>
           </div>
         </div>

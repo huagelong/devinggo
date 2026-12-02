@@ -1,7 +1,7 @@
 import { defineOverridesPreferences } from '@vben/preferences';
 
 /**
- * @description DevingGo 管理控制台偏好配置（Arco Design Pro · 极客蓝 #165DFF 体系）
+ * @description DevingGo 管理控制台偏好配置（企业工作台 · 主操作蓝 #006BE6 体系）
  */
 export const overridesPreferences = defineOverridesPreferences({
   app: {
@@ -15,12 +15,12 @@ export const overridesPreferences = defineOverridesPreferences({
     defaultHomePath: '/analytics',
     enablePreferences: import.meta.env.VITE_SHOW_PREFERENCES_BUTTON !== 'false',
     enableStickyPreferencesNavigationBar: false,
-    layout: 'sidebar-nav',
+    layout: 'mixed-nav',
     watermark: false,
   },
   sidebar: {
     collapsed: false,
-    width: 220,
+    width: 224,
   },
   navigation: {
     accordion: true,
@@ -31,7 +31,7 @@ export const overridesPreferences = defineOverridesPreferences({
     middleClickToClose: true,
     showMaximize: false,
     showRefresh: false,
-    styleType: 'brisk',
+    styleType: 'chrome',
   },
   breadcrumb: {
     showHome: true,
@@ -53,13 +53,13 @@ export const overridesPreferences = defineOverridesPreferences({
   theme: {
     builtinType: 'custom',
     colorDestructive: 'hsl(0 90% 60%)',
-    colorPrimary: 'hsl(222 100% 54%)',
+    colorPrimary: 'hsl(212 100% 45%)',
     colorSuccess: 'hsl(134 100% 35%)',
     colorWarning: 'hsl(29 100% 50%)',
     fontSize: 16,
     mode: 'light',
-    radius: '0.375',
-    semiDarkHeader: false,
+    radius: '0.5',
+    semiDarkHeader: true,
     semiDarkSidebar: true,
     semiDarkSidebarSub: true,
   },

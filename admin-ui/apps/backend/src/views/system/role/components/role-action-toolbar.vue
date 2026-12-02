@@ -4,11 +4,10 @@ import { $t } from '@vben/locales';
 import {
   AddIcon,
   DeleteIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
 } from '#/components/icons';
-import { Button, Popconfirm, Space, Tooltip } from 'tdesign-vue-next';
+import { Button, Popconfirm, Space } from 'tdesign-vue-next';
 
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 
 interface ColumnOption {
@@ -19,7 +18,6 @@ interface ColumnOption {
 interface Props {
   isRecycleBin: boolean;
   selectedCount?: number;
-  isFullscreen: boolean;
   visibleColumns: string[];
   columnOptions: ColumnOption[];
 }
@@ -28,7 +26,6 @@ interface Emits {
   (e: 'add'): void;
   (e: 'batch-delete'): void;
   (e: 'batch-recovery'): void;
-  (e: 'toggle-fullscreen'): void;
   (e: 'refresh'): void;
   (e: 'toggle-recycle'): void;
   (e: 'update:visibleColumns', value: string[]): void;
@@ -49,9 +46,6 @@ function handleBatchRecovery() {
   emit('batch-recovery');
 }
 
-function handleToggleFullscreen() {
-  emit('toggle-fullscreen');
-}
 
 function handleRefresh() {
   emit('refresh');
@@ -67,7 +61,8 @@ function handleUpdateVisibleColumns(value: string[]) {
 </script>
 
 <template>
-  <div class="mb-3 flex items-center justify-between">
+  <div class="dg-grid-toolbar">
+    <CrudListTitle />
     <Space>
       <template v-if="!isRecycleBin">
         <Button theme="primary" @click="handleAdd">
@@ -112,19 +107,6 @@ function handleUpdateVisibleColumns(value: string[]) {
     </Space>
 
     <div class="flex items-center gap-2">
-      <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-        <Button
-          :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-          shape="square"
-          variant="outline"
-          @click="handleToggleFullscreen"
-        >
-          <template #icon>
-            <FullscreenExitIcon v-if="isFullscreen" />
-            <FullscreenIcon v-else />
-          </template>
-        </Button>
-      </Tooltip>
 
       <CrudToolbar
         :model-value="visibleColumns"

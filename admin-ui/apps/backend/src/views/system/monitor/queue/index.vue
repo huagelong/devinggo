@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import type { MonitorApi } from '#/api/system/monitor';
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -88,12 +90,12 @@ const summaryCards = computed(() => {
     return [];
   }
   return [
-    { label: $t('system.monitor.queue.pending'), value: queue.pending, tone: 'text-sky-600' },
-    { label: $t('system.monitor.queue.active'), value: queue.active, tone: 'text-emerald-600' },
-    { label: $t('system.monitor.queue.scheduled'), value: queue.scheduled, tone: 'text-violet-600' },
-    { label: $t('system.monitor.queue.retry'), value: queue.retry, tone: 'text-amber-600' },
-    { label: $t('system.monitor.queue.archived'), value: queue.archived, tone: 'text-rose-600' },
-    { label: $t('system.monitor.queue.latency'), value: formatSeconds(queue.latency), tone: 'text-cyan-600' },
+    { label: $t('system.monitor.queue.pending'), value: queue.pending },
+    { label: $t('system.monitor.queue.active'), value: queue.active },
+    { label: $t('system.monitor.queue.scheduled'), value: queue.scheduled },
+    { label: $t('system.monitor.queue.retry'), value: queue.retry },
+    { label: $t('system.monitor.queue.archived'), value: queue.archived },
+    { label: $t('system.monitor.queue.latency'), value: formatSeconds(queue.latency) },
   ];
 });
 
@@ -443,24 +445,14 @@ onUnmounted(() => {
         </div>
       </Card>
 
-      <div
-        v-if="summaryCards.length > 0"
-        class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6"
-      >
-        <Card
-          v-for="card in summaryCards"
-          :key="card.label"
-          class="border-border/70 bg-background/90"
-          size="small"
-        >
-          <div class="text-xs uppercase tracking-wide text-muted-foreground/70">
-            {{ card.label }}
+      <Card v-if="currentQueue" :title="$t('system.monitor.queue.queueSnapshot')">
+        <template #actions><span class="text-xs text-muted-foreground">{{ formatQueueMonitorTime(currentQueue.timestamp) || '—' }}</span></template>
+        <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-3 xl:grid-cols-6">
+          <div v-for="card in summaryCards" :key="card.label" class="bg-card px-3 py-2">
+            <dt class="text-xs text-muted-foreground">{{ card.label }}</dt><dd class="mt-1 text-xl font-semibold tabular-nums">{{ card.value }}</dd>
           </div>
-          <div class="mt-2 text-xl font-semibold" :class="card.tone">
-            {{ card.value }}
-          </div>
-        </Card>
-      </div>
+        </dl>
+      </Card>
 
       <Card v-if="queueOptions.length === 0">
         <div class="py-12 text-center text-muted-foreground">
@@ -473,12 +465,12 @@ onUnmounted(() => {
           <TabPanel value="overview" :label="$t('system.monitor.queue.overview')">
             <div
               v-if="overviewItems.length > 0"
-              class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+              class="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2 xl:grid-cols-3"
             >
               <div
                 v-for="item in overviewItems"
                 :key="item.label"
-                class="rounded-lg border border-border/70 bg-muted/30 px-4 py-3"
+                class="bg-card px-4 py-3"
               >
                 <div class="text-xs uppercase tracking-wide text-muted-foreground/70">
                   {{ item.label }}
@@ -495,89 +487,95 @@ onUnmounted(() => {
 
           <TabPanel value="tasks" :label="$t('system.monitor.queue.tasks')">
             <div class="mt-4 flex flex-col gap-4">
-              <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div class="text-sm text-muted-foreground">
+              <div class="flex flex-col gap-3 md:flex-row md:items-center">
+                <div class="shrink-0 whitespace-nowrap text-sm text-muted-foreground">
                   {{ $t('system.monitor.queue.taskState') }}
                 </div>
                 <Select
                   v-model="activeTaskState"
-                  class="w-full md:w-56"
+                  class="w-full md:max-w-56"
                   :options="taskStateOptions"
                 />
               </div>
 
-              <Table
-                row-key="id"
-                hover
-                stripe
-                :columns="taskColumns"
-                :data="taskItems"
-                :loading="taskLoading"
-                :pagination="taskPagination"
-                @page-change="handleTaskPageChange"
-              >
-                <template #state="{ row }">
-                  <Tag :theme="taskStateTheme(row.state)" variant="light">
-                    {{ $t(`system.monitor.queue.taskStates.${row.state}`) }}
-                  </Tag>
-                </template>
-                <template #payload="{ row }">
-                  <div class="max-w-[360px] whitespace-pre-wrap break-all text-xs text-muted-foreground">
-                    {{ payloadLabel(row.payload) }}
-                  </div>
-                </template>
-                <template #lastErr="{ row }">
-                  <span :title="row.lastErr || '-'">{{ row.lastErr || '-' }}</span>
-                </template>
-                <template #nextProcessAt="{ row }">
-                  {{ formatQueueMonitorTime(row.nextProcessAt) || '-' }}
-                </template>
-              </Table>
+              <CrudTableFrame :columns="taskColumns" @refresh="fetchTasks" v-slot="{ columns: visibleTableColumns }">
+                <Table
+                  row-key="id"
+                  hover
+                  stripe
+                  :columns="visibleTableColumns"
+                  :data="taskItems"
+                  :loading="taskLoading"
+                  :pagination="taskPagination"
+                  @page-change="handleTaskPageChange"
+                >
+                  <template #state="{ row }">
+                    <Tag :theme="taskStateTheme(row.state)" variant="light">
+                      {{ $t(`system.monitor.queue.taskStates.${row.state}`) }}
+                    </Tag>
+                  </template>
+                  <template #payload="{ row }">
+                    <div class="max-w-[360px] whitespace-pre-wrap break-all text-xs text-muted-foreground">
+                      {{ payloadLabel(row.payload) }}
+                    </div>
+                  </template>
+                  <template #lastErr="{ row }">
+                    <span :title="row.lastErr || '-'">{{ row.lastErr || '-' }}</span>
+                  </template>
+                  <template #nextProcessAt="{ row }">
+                    {{ formatQueueMonitorTime(row.nextProcessAt) || '-' }}
+                  </template>
+                </Table>
+              </CrudTableFrame>
             </div>
           </TabPanel>
 
           <TabPanel value="schedule" :label="$t('system.monitor.queue.schedule')">
             <div class="mt-4 flex flex-col gap-4">
-              <Table
-                row-key="id"
-                hover
-                stripe
-                :columns="scheduleColumns"
-                :data="filteredSchedulerEntries"
-                :loading="scheduleLoading"
-              >
-                <template #next="{ row }">
-                  {{ formatQueueMonitorTime(row.next) || '-' }}
-                </template>
-                <template #prev="{ row }">
-                  {{ formatQueueMonitorTime(row.prev) || '-' }}
-                </template>
-              </Table>
+              <CrudTableFrame :columns="scheduleColumns" @refresh="fetchSchedulerEntries" v-slot="{ columns: visibleTableColumns }">
+                <Table
+                  row-key="id"
+                  hover
+                  stripe
+                  :columns="visibleTableColumns"
+                  :data="filteredSchedulerEntries"
+                  :loading="scheduleLoading"
+                >
+                  <template #next="{ row }">
+                    {{ formatQueueMonitorTime(row.next) || '-' }}
+                  </template>
+                  <template #prev="{ row }">
+                    {{ formatQueueMonitorTime(row.prev) || '-' }}
+                  </template>
+                </Table>
+              </CrudTableFrame>
             </div>
           </TabPanel>
 
           <TabPanel value="workers" :label="$t('system.monitor.queue.workers')">
             <div class="mt-4 flex flex-col gap-4">
-              <Table
-                row-key="id"
-                hover
-                stripe
-                :columns="workerColumns"
-                :data="workerItems"
-                :loading="loading"
-              >
-                <template #status="{ row }">
-                  <Tag :theme="row.status === 'active' ? 'success' : 'warning'" variant="light">
-                    {{ row.status || '-' }}
-                  </Tag>
-                </template>
-                <template #queues="{ row }">
-                  {{ queueWeightsLabel(row.queues) || '-' }}
-                </template>
-                <template #started="{ row }">
-                  {{ formatQueueMonitorTime(row.started) || '-' }}
-                </template>
-              </Table>
+              <CrudTableFrame :columns="workerColumns" @refresh="fetchOverview()" v-slot="{ columns: visibleTableColumns }">
+                <Table
+                  row-key="id"
+                  hover
+                  stripe
+                  :columns="visibleTableColumns"
+                  :data="workerItems"
+                  :loading="loading"
+                >
+                  <template #status="{ row }">
+                    <Tag :theme="row.status === 'active' ? 'success' : 'warning'" variant="light">
+                      {{ row.status || '-' }}
+                    </Tag>
+                  </template>
+                  <template #queues="{ row }">
+                    {{ queueWeightsLabel(row.queues) || '-' }}
+                  </template>
+                  <template #started="{ row }">
+                    {{ formatQueueMonitorTime(row.started) || '-' }}
+                  </template>
+                </Table>
+              </CrudTableFrame>
             </div>
           </TabPanel>
         </Tabs>

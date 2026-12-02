@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
 import { $t } from '@vben/locales';
 
-import { SearchIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -87,13 +88,12 @@ function updateField(field: keyof Props['formData'], value: unknown) {
           />
         </FormItem>
       </div>
-      <div class="flex justify-end gap-2 pt-3">
+      <CrudFilterActions>
         <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
         <Button theme="primary" @click="handleSearch">
-          <template #icon><SearchIcon /></template>
-          {{ $t('common.query') }}
+          {{ $t('common.search') }}
         </Button>
-      </div>
+      </CrudFilterActions>
     </Form>
   </div>
 </template>

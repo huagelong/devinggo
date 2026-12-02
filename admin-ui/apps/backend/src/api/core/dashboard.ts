@@ -28,11 +28,12 @@ export interface DashboardLoginChart {
 /**
  * 获取仪表板登录图表数据
  */
-export async function getDashboardLoginChartApi(days: number = 10) {
+export async function getDashboardLoginChartApi(days: number = 10, signal?: AbortSignal) {
   return requestClient.get<DashboardLoginChart>(
     '/system/dashboard/loginChart',
     {
       params: { days },
+      signal,
     },
   );
 }

@@ -1,5 +1,5 @@
 ﻿<script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -38,8 +38,6 @@ type UserModalInstance = {
 };
 
 const userModalRef = ref<UserModalInstance>();
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 const importDialogVisible = ref(false);
 
 const roleOptions = ref<RoleApi.ListItem[]>([]);
@@ -112,17 +110,7 @@ void importInputRef;
 
 const { getDictOptions } = useDictOptions();
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 function normalizeListData<T>(data: T[] | { items?: T[] } | null | undefined): T[] {
   if (Array.isArray(data)) {
@@ -199,22 +187,19 @@ function handleActionDropdownItemClick(
 onMounted(() => {
   void fetchOptions();
   void fetchTableData();
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-row gap-4">
+    <div class="dg-crud-split dg-user-split">
       <div class="dg-side-panel h-full">
         <DeptTree @select="handleDeptSelect" />
       </div>
 
-      <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-sheet dg-list-page h-full">
         <UserSearchForm
           :form-data="searchForm"
           :role-options="roleOptions"
@@ -234,7 +219,6 @@ onUnmounted(() => {
             :selected-count="selectedRowKeys.length"
             :import-loading="importLoading"
             :export-loading="exportLoading"
-            :is-fullscreen="isFullscreen"
             :visible-columns="visibleColumns"
             :column-options="columnOptions"
             @add="handleAdd"
@@ -242,7 +226,6 @@ onUnmounted(() => {
             @import="openImportDialog"
             @export="handleExport"
             @batch-recovery="handleBatchRecovery"
-            @toggle-fullscreen="toggleFullscreen"
             @refresh="fetchTableData"
             @toggle-recycle="toggleRecycleBin"
             @update:visible-columns="(val) => (visibleColumns = val)"

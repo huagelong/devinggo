@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import type { MonitorApi } from '#/api/system/monitor';
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -694,32 +696,34 @@ onUnmounted(() => {
                   </Button>
                 </div>
 
-                <Table
-                  row-key="name"
-                  hover
-                  stripe
-                  :columns="channelColumns"
-                  :data="channelItems"
-                  :loading="channelLoading || overviewLoading"
-                  :pagination="channelPagination"
-                  @page-change="handleChannelPageChange"
-                >
-                  <template #channelType="{ row }">
-                    <Tag :theme="channelTypeTheme(row.channelType)" variant="light">
-                      {{ $t(`system.monitor.pusher.channelTypes.${row.channelType}`) }}
-                    </Tag>
-                  </template>
-                  <template #action="{ row }">
-                    <Button
-                      size="small"
-                      :theme="row.name === activeChannelName ? 'primary' : 'default'"
-                      :variant="row.name === activeChannelName ? 'base' : 'outline'"
-                      @click="handleSelectChannel(row.name)"
-                    >
-                      {{ row.name === activeChannelName ? $t('system.monitor.pusher.activeChannel') : $t('common.detail') }}
-                    </Button>
-                  </template>
-                </Table>
+                <CrudTableFrame :columns="channelColumns" @refresh="fetchChannels" v-slot="{ columns: visibleTableColumns }">
+                  <Table
+                    row-key="name"
+                    hover
+                    stripe
+                    :columns="visibleTableColumns"
+                    :data="channelItems"
+                    :loading="channelLoading || overviewLoading"
+                    :pagination="channelPagination"
+                    @page-change="handleChannelPageChange"
+                  >
+                    <template #channelType="{ row }">
+                      <Tag :theme="channelTypeTheme(row.channelType)" variant="light">
+                        {{ $t(`system.monitor.pusher.channelTypes.${row.channelType}`) }}
+                      </Tag>
+                    </template>
+                    <template #action="{ row }">
+                      <Button
+                        size="small"
+                        :theme="row.name === activeChannelName ? 'primary' : 'default'"
+                        :variant="row.name === activeChannelName ? 'base' : 'outline'"
+                        @click="handleSelectChannel(row.name)"
+                      >
+                        {{ row.name === activeChannelName ? $t('system.monitor.pusher.activeChannel') : $t('common.detail') }}
+                      </Button>
+                    </template>
+                  </Table>
+                </CrudTableFrame>
               </div>
 
               <Card
@@ -908,53 +912,55 @@ onUnmounted(() => {
                 </div>
               </div>
 
-              <Table
-                row-key="socketId"
-                hover
-                stripe
-                :columns="connectionColumns"
-                :data="connectionItems"
-                :loading="connectionLoading"
-                :pagination="connectionPagination"
-                :selected-row-keys="selectedConnectionKeys"
-                @page-change="handleConnectionPageChange"
-                @select-change="handleConnectionSelectChange"
-              >
-                <template #userId="{ row }">
-                  <span>{{ row.userId || '-' }}</span>
-                </template>
-                <template #addr="{ row }">
-                  <span>{{ row.addr || '-' }}</span>
-                </template>
-                <template #connectedAt="{ row }">
-                  {{ formatQueueMonitorTime(row.connectedAt) || '-' }}
-                </template>
-                <template #lastHeartbeatAt="{ row }">
-                  {{ formatQueueMonitorTime(row.lastHeartbeatAt) || '-' }}
-                </template>
-                <template #channels="{ row }">
-                  <div class="flex flex-wrap gap-2">
-                    <Tag
-                      v-for="channel in channelPreview(row.channels)"
-                      :key="`${row.socketId}-${channel}`"
-                      size="small"
-                      theme="default"
-                      variant="light"
-                    >
-                      {{ channel }}
-                    </Tag>
-                    <Tag
-                      v-if="restChannelCount(row.channels) > 0"
-                      size="small"
-                      theme="primary"
-                      variant="light"
-                    >
-                      +{{ restChannelCount(row.channels) }}
-                    </Tag>
-                    <span v-if="row.channels.length === 0" class="text-sm text-muted-foreground">-</span>
-                  </div>
-                </template>
-              </Table>
+              <CrudTableFrame :columns="connectionColumns" @refresh="fetchConnections" v-slot="{ columns: visibleTableColumns }">
+                <Table
+                  row-key="socketId"
+                  hover
+                  stripe
+                  :columns="visibleTableColumns"
+                  :data="connectionItems"
+                  :loading="connectionLoading"
+                  :pagination="connectionPagination"
+                  :selected-row-keys="selectedConnectionKeys"
+                  @page-change="handleConnectionPageChange"
+                  @select-change="handleConnectionSelectChange"
+                >
+                  <template #userId="{ row }">
+                    <span>{{ row.userId || '-' }}</span>
+                  </template>
+                  <template #addr="{ row }">
+                    <span>{{ row.addr || '-' }}</span>
+                  </template>
+                  <template #connectedAt="{ row }">
+                    {{ formatQueueMonitorTime(row.connectedAt) || '-' }}
+                  </template>
+                  <template #lastHeartbeatAt="{ row }">
+                    {{ formatQueueMonitorTime(row.lastHeartbeatAt) || '-' }}
+                  </template>
+                  <template #channels="{ row }">
+                    <div class="flex flex-wrap gap-2">
+                      <Tag
+                        v-for="channel in channelPreview(row.channels)"
+                        :key="`${row.socketId}-${channel}`"
+                        size="small"
+                        theme="default"
+                        variant="light"
+                      >
+                        {{ channel }}
+                      </Tag>
+                      <Tag
+                        v-if="restChannelCount(row.channels) > 0"
+                        size="small"
+                        theme="primary"
+                        variant="light"
+                      >
+                        +{{ restChannelCount(row.channels) }}
+                      </Tag>
+                      <span v-if="row.channels.length === 0" class="text-sm text-muted-foreground">-</span>
+                    </div>
+                  </template>
+                </Table>
+              </CrudTableFrame>
             </div>
           </TabPanel>
         </Tabs>

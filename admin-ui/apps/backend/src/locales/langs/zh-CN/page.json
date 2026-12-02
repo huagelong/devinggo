@@ -15,6 +15,12 @@
     "message": "消息中心"
   },
   "profile": {
+    "accountActivity": "账号活动",
+    "latestTen": "最近 10 条",
+    "unsaved": "更改尚未保存",
+    "discard": "撤销更改",
+    "saveChanges": "保存更改",
+    "failureReason": "查看失败原因",
     "baseSetting": "基本设置",
     "securitySetting": "安全设置",
     "changePassword": "修改密码",

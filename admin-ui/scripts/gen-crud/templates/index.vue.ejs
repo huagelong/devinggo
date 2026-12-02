@@ -1,4 +1,8 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { <%= pascalName %>ListItem } from './model';
 
 import { computed, onMounted, ref } from 'vue';
@@ -10,7 +14,6 @@ import {
   AddIcon,
   DeleteIcon,
   EditIcon,
-  SearchIcon,
 } from 'tdesign-icons-vue-next';
 import {
   Button,
@@ -25,6 +28,7 @@ import {
   Table,
 } from 'tdesign-vue-next';
 
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import {
   change<%= pascalName %>Status,
@@ -192,8 +196,8 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-white p-4">
+    <div class="dg-crud-sheet dg-list-page h-full">
+      <div class="dg-crud-filter">
         <Form :data="searchForm" label-width="80px" colon>
           <div class="grid grid-cols-4 gap-x-4">
 {% for field in searchFields %}
@@ -243,18 +247,18 @@ onMounted(() => {
 {% endif %}
 {% endfor %}
           </div>
-          <div class="flex justify-end gap-2 pt-2">
+          <CrudFilterActions>
             <Button theme="default" @click="handleReset">重置</Button>
             <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              查询
+              搜索
             </Button>
-          </div>
+          </CrudFilterActions>
         </Form>
       </div>
 
-      <div class="flex min-h-0 flex-1 flex-col rounded-md bg-white p-4">
-        <div class="mb-3 flex items-center justify-between">
+      <div class="dg-crud-body">
+        <div class="dg-grid-toolbar">
+          <CrudListTitle />
           <Space>
             <template v-if="!isRecycleBin">
               <Button theme="primary" @click="handleAdd">
@@ -362,6 +366,7 @@ onMounted(() => {
               </template>
             </div>
           </template>
+          <template #topContent><CrudTopScrollbar /></template>
         </Table>
       </div>
     </div>

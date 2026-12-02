@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import { computed } from 'vue';
 
 import { $t } from '@vben/locales';
@@ -176,5 +178,6 @@ function handleUpdateDisplayColumns(value: string[]) {
         </template>
       </div>
     </template>
+    <template #topContent><CrudTopScrollbar /></template>
   </Table>
 </template>

@@ -1,5 +1,12 @@
 {
   "analytics": {
+    "dailyBreakdown": "Daily login counts",
+    "scheduledTasks": "Scheduled tasks",
+    "overview": "Operations overview",
+    "metricsFailed": "Could not load metrics",
+    "trendFailed": "Could not load login trends",
+    "noticesFailed": "Could not load announcements",
+    "noTrend": "No login data for this period",
     "totalUsers": "Total Users",
     "newUsers": "New Users",
     "totalAttachments": "Total Attachments",

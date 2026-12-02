@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import type { MonitorApi } from '#/api/system/monitor';
 import type {
   PrimaryTableCol,
@@ -550,59 +552,61 @@ onMounted(() => {
             </Input>
 
             <div class="min-h-0 flex-1 overflow-auto">
-              <Table
-                :columns="columns"
-                :data="filteredData"
-                :loading="loading"
-                :selected-row-keys="selectedKeys"
-                row-key="name"
-                hover
-                class="cursor-pointer"
-                @row-click="({ row }) => handleViewKey(row?.name)"
-                @select-change="handleSelectChange"
-              >
-                <template #name="{ row }">
-                  <span
-                    class="font-mono text-sm"
-                    :class="
-                      activeKey === row?.name
-                        ? 'font-semibold text-primary'
-                        : 'text-foreground'
-                    "
-                  >
-                    {{ row?.name }}
-                  </span>
-                </template>
-                <template #action="{ row }">
-                  <Space size="small">
-                    <Button
-                      size="small"
-                      theme="primary"
-                      variant="text"
-                      @click.stop="handleViewKey(row?.name)"
-                    >
-                      <template #icon><BrowseIcon /></template>
-                      {{ $t('common.detail') }}
-                    </Button>
-                    <Popconfirm
-                      :content="
-                        $t('system.monitor.cache.confirmDeleteKey', [row?.name])
+              <CrudTableFrame :columns="columns" @refresh="fetchCacheInfo" v-slot="{ columns: visibleTableColumns }">
+                <Table
+                  :columns="visibleTableColumns"
+                  :data="filteredData"
+                  :loading="loading"
+                  :selected-row-keys="selectedKeys"
+                  row-key="name"
+                  hover
+                  class="cursor-pointer"
+                  @row-click="({ row }) => handleViewKey(row?.name)"
+                  @select-change="handleSelectChange"
+                >
+                  <template #name="{ row }">
+                    <span
+                      class="font-mono text-sm"
+                      :class="
+                        activeKey === row?.name
+                          ? 'font-semibold text-primary'
+                          : 'text-foreground'
                       "
-                      @confirm="handleDeleteKey(row?.name)"
                     >
+                      {{ row?.name }}
+                    </span>
+                  </template>
+                  <template #action="{ row }">
+                    <Space size="small">
                       <Button
                         size="small"
-                        theme="danger"
+                        theme="primary"
                         variant="text"
-                        @click.stop
+                        @click.stop="handleViewKey(row?.name)"
                       >
-                        <template #icon><DeleteIcon /></template>
-                        {{ $t('common.delete') }}
+                        <template #icon><BrowseIcon /></template>
+                        {{ $t('common.detail') }}
                       </Button>
-                    </Popconfirm>
-                  </Space>
-                </template>
-              </Table>
+                      <Popconfirm
+                        :content="
+                          $t('system.monitor.cache.confirmDeleteKey', [row?.name])
+                        "
+                        @confirm="handleDeleteKey(row?.name)"
+                      >
+                        <Button
+                          size="small"
+                          theme="danger"
+                          variant="text"
+                          @click.stop
+                        >
+                          <template #icon><DeleteIcon /></template>
+                          {{ $t('common.delete') }}
+                        </Button>
+                      </Popconfirm>
+                    </Space>
+                  </template>
+                </Table>
+              </CrudTableFrame>
             </div>
           </div>
 

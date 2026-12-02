@@ -15,6 +15,12 @@
     "message": "Messages"
   },
   "profile": {
+    "accountActivity": "Account activity",
+    "latestTen": "Latest 10",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard changes",
+    "saveChanges": "Save changes",
+    "failureReason": "View failure reason",
     "baseSetting": "Basic Settings",
     "securitySetting": "Security Settings",
     "changePassword": "Change Password",

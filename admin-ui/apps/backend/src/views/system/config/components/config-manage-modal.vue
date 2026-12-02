@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import { logger } from '#/utils/logger';
 import type { ConfigApi } from '#/api/system/config';
 import type { DictOption } from '#/composables/crud/use-dict-options';
@@ -183,37 +185,39 @@ defineExpose({
           </Space>
         </div>
 
-        <Table
-          :columns="[
+        <CrudTableFrame :columns="[
             { colKey: 'name', title: $t('system.config.name'), width: 220 },
             { colKey: 'key', title: $t('system.config.code'), width: 180 },
             { colKey: 'value', title: $t('system.config.value'), minWidth: 200 },
             { colKey: 'input_type', title: $t('system.config.inputComponent'), width: 120 },
             { colKey: 'sort', title: $t('common.sort'), width: 80 },
-            { colKey: 'action', title: $t('common.action'), width: 140, align: 'center' },
-          ]"
-          :data="tableData"
-          :loading="loading"
-          row-key="key"
-          hover
-          table-layout="fixed"
-        >
-          <template #key="{ row }">
-            <span class="font-mono text-[13px] text-secondary-foreground">{{ row?.key || '-' }}</span>
-          </template>
-          <template #action="{ row }">
-            <div class="flex items-center justify-center gap-1">
-              <Button size="small" theme="primary" variant="text" @click="handleEdit(row)">
-                {{ $t('common.edit') }}
-              </Button>
-              <Popconfirm :content="$t('system.config.confirmDelete')" @confirm="handleDelete(row)">
-                <Button size="small" theme="danger" variant="text">
-                  {{ $t('common.delete') }}
+            { colKey: 'action', title: $t('common.action'), width: 140, align: 'center' as const },
+          ]" @refresh="fetchTableData" v-slot="{ columns: visibleTableColumns }">
+          <Table
+            :columns="visibleTableColumns"
+            :data="tableData"
+            :loading="loading"
+            row-key="key"
+            hover
+            table-layout="fixed"
+          >
+            <template #key="{ row }">
+              <span class="font-mono text-[13px] text-secondary-foreground">{{ row?.key || '-' }}</span>
+            </template>
+            <template #action="{ row }">
+              <div class="flex items-center justify-center gap-1">
+                <Button size="small" theme="primary" variant="text" @click="handleEdit(row)">
+                  {{ $t('common.edit') }}
                 </Button>
-              </Popconfirm>
-            </div>
-          </template>
-        </Table>
+                <Popconfirm :content="$t('system.config.confirmDelete')" @confirm="handleDelete(row)">
+                  <Button size="small" theme="danger" variant="text">
+                    {{ $t('common.delete') }}
+                  </Button>
+                </Popconfirm>
+              </div>
+            </template>
+          </Table>
+        </CrudTableFrame>
       </div>
     </div>
 

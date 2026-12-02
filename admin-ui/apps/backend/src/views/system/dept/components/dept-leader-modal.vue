@@ -382,6 +382,7 @@ defineExpose({
         </div>
 
         <LeaderTable
+          @refresh="fetchLeaderList"
           :data="leaderList"
           :loading="loading"
           :pagination="leaderPagination"
@@ -414,6 +415,7 @@ defineExpose({
         />
 
         <CandidateTable
+          @refresh="fetchCandidateUsers(candidatePagination.current)"
           :data="candidateUsers"
           :loading="candidateLoading"
           :pagination="candidatePagination"

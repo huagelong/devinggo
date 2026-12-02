@@ -17,8 +17,6 @@ import {
   Tabs,
   Tag,
   Textarea,
-  Timeline,
-  TimelineItem,
 } from 'tdesign-vue-next';
 
 import {
@@ -50,6 +48,14 @@ const userInfoForm = reactive({
   signed: '',
   avatar: '',
 });
+
+const editableKeys = ['nickname', 'phone', 'email', 'signed'] as const;
+const savedProfile = ref<Pick<typeof userInfoForm, (typeof editableKeys)[number]>>();
+const hasChanges = computed(() => savedProfile.value && editableKeys.some(key => userInfoForm[key] !== savedProfile.value?.[key]));
+
+function discardChanges() {
+  if (savedProfile.value) Object.assign(userInfoForm, savedProfile.value);
+}
 
 const securityForm = reactive({
   oldPassword: '',
@@ -94,6 +100,20 @@ const securityRules = computed<FormRules>(() => ({
 const loginLogs = ref<LogApi.LoginLogItem[]>([]);
 const operationLogs = ref<LogApi.OperLogItem[]>([]);
 
+function groupByDay<T>(rows: T[], getStamp: (row: T) => string | undefined) {
+  const groups = new Map<string, { row: T; time: string }[]>();
+  for (const row of rows) {
+    const stamp = getStamp(row) || '';
+    const [day, time] = stamp.split(/[T ]/);
+    const key = day || $t('page.profile.unknown');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push({ row, time: time?.slice(0, 8) || '—' });
+  }
+  return groups;
+}
+const loginDays = computed(() => groupByDay(loginLogs.value, row => row.login_time || row.created_at));
+const operationDays = computed(() => groupByDay(operationLogs.value, row => row.created_at));
+
 async function fetchUserInfo() {
   try {
     const res = await getSystemInfoApi();
@@ -104,6 +124,8 @@ async function fetchUserInfo() {
       userInfoForm.email = res.user.email || '';
       userInfoForm.signed = res.user.signed || '';
       userInfoForm.avatar = res.user.avatar || '';
+      const { nickname, phone, email, signed } = userInfoForm;
+      savedProfile.value = { nickname, phone, email, signed };
     }
   } catch (error) {
     logger.error($t('common.profileUpdateFailed'), error);
@@ -212,11 +234,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <Page>
-    <div class="flex flex-col gap-4">
+  <Page auto-content-height>
+    <div class="account-page dg-workbench flex min-h-full flex-col">
       <!-- Profile Summary Header -->
       <div
-        class="flex flex-wrap items-center gap-5 rounded-lg border border-border bg-card px-6 py-5"
+        class="account-identity dg-workbench-panel"
       >
         <input
           ref="fileInputRef"
@@ -230,7 +252,7 @@ onMounted(() => {
           type="button"
           :disabled="avatarUploading"
           :aria-label="$t('page.profile.localUpload')"
-          class="group relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-primary/10 ring-2 ring-primary/20 transition hover:ring-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="group relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-primary/10 ring-1 ring-primary/20 transition hover:ring-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           @click="triggerUpload"
         >
           <img
@@ -256,7 +278,7 @@ onMounted(() => {
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2.5">
             <h2 class="text-lg font-semibold tracking-tight text-foreground">
-              {{ userInfoForm.nickname || userInfoForm.username }}
+              {{ savedProfile?.nickname || userInfoForm.username }}
             </h2>
             <Tag
               v-for="role in userStore.userInfo?.roles"
@@ -269,25 +291,25 @@ onMounted(() => {
             </Tag>
           </div>
           <p class="mt-1 text-sm text-muted-foreground">
-            {{ userInfoForm.signed || userInfoForm.email || userInfoForm.username }}
+            {{ $t('page.profile.username') }} · {{ userInfoForm.username }}
           </p>
         </div>
       </div>
 
       <!-- Two-Column Content -->
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div class="account-body flex-1">
         <!-- Left: Profile & Security -->
         <div
-          class="rounded-lg border border-border bg-card p-5"
+          class="dg-workbench-panel account-editor"
         >
-          <Tabs v-model:value="leftTab">
+          <Tabs v-model:value="leftTab" class="profile-tabs">
             <TabPanel value="info" :label="$t('page.profile.personalInfo')">
               <div class="pt-5">
                 <Form
                   :colon="false"
+                  class="contact-fields"
                   :data="userInfoForm"
-                  label-align="left"
-                  label-width="100px"
+                  label-align="top"
                   @submit="handleUpdateInfo"
                 >
                   <FormItem :label="$t('page.profile.username')" name="username">
@@ -319,10 +341,10 @@ onMounted(() => {
                       :autosize="{ minRows: 3, maxRows: 5 }"
                     />
                   </FormItem>
-                  <FormItem>
-                    <Button :loading="infoSaving" theme="primary" type="submit">
-                      {{ $t('page.profile.save') }}
-                    </Button>
+                  <FormItem class="account-actions">
+                    <span class="change-status" role="status">{{ hasChanges ? $t('page.profile.unsaved') : '' }}</span>
+                    <Button v-if="hasChanges" :disabled="infoSaving" type="button" variant="outline" @click="discardChanges">{{ $t('page.profile.discard') }}</Button>
+                    <Button :loading="infoSaving" :disabled="!hasChanges" theme="primary" type="submit">{{ $t('page.profile.saveChanges') }}</Button>
                   </FormItem>
                 </Form>
               </div>
@@ -332,15 +354,16 @@ onMounted(() => {
               <div class="pt-5">
                 <Form
                   :colon="false"
+                  class="security-fields"
                   :data="securityForm"
                   :rules="securityRules"
-                  label-align="left"
-                  label-width="100px"
+                  label-align="top"
                   @submit="handleUpdatePassword"
                 >
                   <FormItem :label="$t('page.profile.oldPassword')" name="oldPassword">
                     <Input
                       type="password"
+                      autocomplete="current-password"
                       v-model="securityForm.oldPassword"
                       :placeholder="$t('page.profile.placeholder.oldPassword')"
                     />
@@ -348,6 +371,7 @@ onMounted(() => {
                   <FormItem :label="$t('page.profile.newPassword')" name="newPassword">
                     <Input
                       type="password"
+                      autocomplete="new-password"
                       v-model="securityForm.newPassword"
                       :placeholder="$t('page.profile.placeholder.newPassword')"
                     />
@@ -358,13 +382,14 @@ onMounted(() => {
                   >
                     <Input
                       type="password"
+                      autocomplete="new-password"
                       v-model="securityForm.newPasswordConfirmation"
                       :placeholder="$t('page.profile.placeholder.confirmPassword')"
                     />
                   </FormItem>
                   <FormItem>
                     <Button :loading="pwdSaving" theme="primary" type="submit">
-                      {{ $t('page.profile.save') }}
+                      {{ $t('page.profile.changePassword') }}
                     </Button>
                   </FormItem>
                 </Form>
@@ -375,35 +400,22 @@ onMounted(() => {
 
         <!-- Right: Activity Logs -->
         <div
-          class="rounded-lg border border-border bg-card p-5"
+          class="dg-workbench-panel account-activity"
         >
-          <Tabs v-model:value="rightTab">
+          <header class="activity-heading"><h2>{{ $t('page.profile.accountActivity') }}</h2><span>{{ $t('page.profile.latestTen') }}</span></header>
+          <Tabs v-model:value="rightTab" class="profile-tabs">
             <TabPanel value="loginLog" :label="$t('page.profile.loginLog')">
               <div class="max-h-[420px] overflow-y-auto pt-5">
-                <Timeline v-if="loginLogs.length > 0">
-                  <TimelineItem
-                    v-for="log in loginLogs"
-                    :key="log.id"
-                    :theme="log.status === 1 ? 'primary' : 'error'"
-                  >
-                    <div class="text-sm font-medium tabular-nums text-foreground">
-                      {{
-                        $t('page.profile.loginLogTemplate', [
-                          log.login_time || log.created_at,
-                          log.status === 1
-                            ? $t('page.profile.loginSuccess')
-                            : $t('page.profile.loginFailed'),
-                        ])
-                      }}
-                    </div>
-                    <div class="mt-1 text-xs text-muted-foreground">
-                      {{ $t('page.profile.ipLocation') }}:
-                      {{ log.ip_location || $t('page.profile.unknown') }} ·
-                      {{ $t('page.profile.os') }}:
-                      {{ log.os || $t('page.profile.unknown') }}
-                    </div>
-                  </TimelineItem>
-                </Timeline>
+                <div v-if="loginLogs.length">
+                  <section v-for="[day, entries] in loginDays" :key="day">
+                    <h3 class="log-day">{{ day }}</h3>
+                    <ul><li v-for="{ row, time } in entries" :key="row.id" class="log-row">
+                      <time>{{ time }}</time><span class="login-result" :class="{ failed: row.status !== 1 }">{{ $t(row.status === 1 ? 'page.profile.loginSuccess' : 'page.profile.loginFailed') }}</span>
+                      <span>{{ row.os || '—' }}</span><span>{{ row.ip_location || '—' }}</span>
+                      <details v-if="row.status !== 1 && row.message" class="log-detail"><summary>{{ $t('page.profile.failureReason') }}</summary>{{ row.message }}</details>
+                    </li></ul>
+                  </section>
+                </div>
                 <div v-else class="py-10 text-center text-sm text-muted-foreground">
                   {{ $t('page.profile.noLogs') }}
                 </div>
@@ -412,28 +424,16 @@ onMounted(() => {
 
             <TabPanel value="opLog" :label="$t('page.profile.operLog')">
               <div class="max-h-[420px] overflow-y-auto pt-5">
-                <Timeline v-if="operationLogs.length > 0">
-                  <TimelineItem
-                    v-for="log in operationLogs"
-                    :key="log.id"
-                    theme="primary"
-                  >
-                    <div class="text-sm font-medium text-foreground">
-                      {{
-                        $t('page.profile.operLogTemplate', [
-                          log.created_at,
-                          log.service_name || $t('page.profile.operated'),
-                        ])
-                      }}
-                    </div>
-                    <div class="mt-1 text-xs text-muted-foreground">
-                      {{ $t('page.profile.ipLocation') }}:
-                      {{ log.ip_location || $t('page.profile.unknown') }} ·
-                      {{ $t('page.profile.method') }}: {{ log.method }} ·
-                      {{ $t('page.profile.path') }}: {{ log.router }}
-                    </div>
-                  </TimelineItem>
-                </Timeline>
+                <div v-if="operationLogs.length">
+                  <section v-for="[day, entries] in operationDays" :key="day">
+                    <h3 class="log-day">{{ day }}</h3>
+                    <ul><li v-for="{ row, time } in entries" :key="row.id" class="log-row">
+                      <time>{{ time }}</time><span>{{ row.service_name || $t('page.profile.operated') }}</span>
+                      <span>{{ row.method || '—' }}</span><span>{{ row.ip_location || '—' }}</span>
+                      <span class="log-detail">{{ row.router }}</span>
+                    </li></ul>
+                  </section>
+                </div>
                 <div v-else class="py-10 text-center text-sm text-muted-foreground">
                   {{ $t('page.profile.noLogs') }}
                 </div>
@@ -445,3 +445,42 @@ onMounted(() => {
     </div>
   </Page>
 </template>
+
+<style scoped>
+.account-page {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.account-identity { display: flex; align-items: center; gap: 16px; }
+.account-body { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.activity-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.activity-heading h2 { font-size: 16px; font-weight: 600; }
+.activity-heading span, .change-status { color: hsl(var(--muted-foreground)); font-size: 12px; }
+.contact-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 16px; }
+.contact-fields :deep(.t-form__item) { margin: 0; min-width: 0; }
+.contact-fields :deep(.t-form__item:nth-last-child(-n+2)) { grid-column: 1 / -1; }
+.account-actions { border-top: 1px solid hsl(var(--border)); padding-top: 16px; }
+.account-actions :deep(.t-form__controls-content) { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.change-status { margin-inline-end: auto; }
+.login-result { display: inline-flex; align-items: baseline; gap: 6px; }
+.login-result::before { content: ''; align-self: center; flex: none; width: 6px; height: 6px; background: var(--td-success-color); border-radius: 50%; }
+.login-result.failed { color: var(--td-error-color); }
+.login-result.failed::before { background: currentColor; }
+@container (max-width: 840px) { .account-body { grid-template-columns: 1fr; } }
+@container (max-width: 520px) { .contact-fields { grid-template-columns: 1fr; } .account-identity { padding: 16px; } }
+
+.profile-tabs { container-type: inline-size; }
+.profile-tabs :deep(.t-tabs__nav-container::after), .profile-tabs :deep(.t-tabs__bar) { display: none; }
+.profile-tabs :deep(.t-tabs__nav-wrap) { padding: 3px; border-radius: 8px; background: hsl(var(--muted)); }
+.profile-tabs :deep(.t-tabs__nav-item.t-size-m) { height: 30px; line-height: 20px; padding: 0; border-radius: 6px; }
+.profile-tabs :deep(.t-tabs__nav-item-wrapper) { height: 100%; margin: 0; padding-inline: 12px; }
+.profile-tabs :deep(.t-tabs__nav-item.t-is-active) { background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: inset 0 0 0 1px hsl(var(--border)); }
+.profile-tabs :deep(.t-tabs__nav-item:focus-visible) { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }
+.log-day { padding-block: 8px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.log-row { display: grid; grid-template-columns: 6em 1.15fr 1fr 1fr; align-items: baseline; gap: 4px 12px; border-top: 1px solid hsl(var(--border)); padding-block: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.log-row time { font-variant-numeric: tabular-nums; }
+.log-detail { grid-column: 2 / -1; color: hsl(var(--muted-foreground)); font-size: 12px; }
+.log-detail summary { cursor: pointer; }
+@container (max-width: 420px) { .log-row { grid-template-columns: 6em 1fr; } }
+</style>

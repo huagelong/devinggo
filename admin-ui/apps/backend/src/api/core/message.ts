@@ -26,6 +26,7 @@ export namespace MessageApi {
   }
 
   export interface QueueMessageQuery extends Partial<PageQuery> {
+    orderType?: 'asc' | 'desc';
     title?: string;
     read_status?: string; // 'all' | '1' | '2'
     content_type?: string;

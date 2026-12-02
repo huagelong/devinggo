@@ -1,4 +1,6 @@
 ﻿<script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import { $t } from '@vben/locales';
 
 import { Table } from 'tdesign-vue-next';
@@ -30,6 +32,7 @@ interface Props {
 }
 
 interface Emits {
+  (e: 'refresh'): void;
   (e: 'page-change', pageInfo: { current: number; pageSize: number }): void;
   (e: 'select-change', keys: Array<number | string>): void;
 }
@@ -59,18 +62,20 @@ function handleSelectChange(keys: Array<number | string>) {
 
 <template>
   <div class="rounded-md border border-border bg-card p-3">
-    <Table
-      :columns="columns"
-      :data="data"
-      :loading="loading"
-      :pagination="pagination"
-      :selected-row-keys="selectedRowKeys"
-      row-key="id"
-      hover
-      stripe
-      size="small"
-      @page-change="handlePageChange"
-      @select-change="handleSelectChange"
-    />
+    <CrudTableFrame :columns="columns" @refresh="emit('refresh')" v-slot="{ columns: visibleTableColumns }">
+      <Table
+        :columns="visibleTableColumns"
+        :data="data"
+        :loading="loading"
+        :pagination="pagination"
+        :selected-row-keys="selectedRowKeys"
+        row-key="id"
+        hover
+        stripe
+        size="small"
+        @page-change="handlePageChange"
+        @select-change="handleSelectChange"
+      />
+    </CrudTableFrame>
   </div>
 </template>

@@ -1,4 +1,8 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { CrontabApi } from '#/api/system/crontab';
 import type { PrimaryTableCol, TableRowData } from 'tdesign-vue-next';
 
@@ -13,7 +17,7 @@ import {
 } from '#/api/system/crontab';
 import { logger } from '#/utils/logger';
 
-import { DeleteIcon, SearchIcon } from '#/components/icons';
+import { DeleteIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -29,7 +33,9 @@ import type { CrontabLogQuery } from '../model';
 const visible = ref(false);
 const loading = ref(false);
 const tableData = ref<CrontabApi.LogItem[]>([]);
-const total = ref(0);
+const total = ref<number>();
+const appliedRange = ref<string[]>([]);
+let queryVersion = 0;
 const selectedRowKeys = ref<(number | string)[]>([]);
 
 const searchForm = ref<CrontabLogQuery>({
@@ -79,7 +85,11 @@ const crontabId = ref<number>();
 async function fetchLogList() {
   if (!crontabId.value) return;
 
+  const version = ++queryVersion;
   loading.value = true;
+  total.value = undefined;
+  tableData.value = [];
+  selectedRowKeys.value = [];
   try {
     const params: CrontabApi.LogQuery = {
       page: 1,
@@ -90,17 +100,20 @@ async function fetchLogList() {
       searchForm.value.created_at?.length === 2 &&
       searchForm.value.created_at[0]
     ) {
-      params.created_at = searchForm.value.created_at;
+      params.created_at = [...searchForm.value.created_at];
     }
 
     const response = await getCrontabLogPageList(params);
+    if (version !== queryVersion) return;
+    appliedRange.value = params.created_at ?? [];
     tableData.value = response.items || [];
     total.value = Number(response.pageInfo?.total || response.total || 0);
   } catch (error) {
+    if (version !== queryVersion) return;
     logger.error(error);
     message.error($t('common.logFetchFailed'));
   } finally {
-    loading.value = false;
+    if (version === queryVersion) loading.value = false;
   }
 }
 
@@ -186,8 +199,7 @@ defineExpose({
             {{ $t('common.reset') }}
           </Button>
           <Button theme="primary" @click="handleSearch">
-            <template #icon><SearchIcon /></template>
-            {{ $t('common.query') }}
+            {{ $t('common.search') }}
           </Button>
         </div>
       </div>
@@ -216,65 +228,68 @@ defineExpose({
               </Button>
             </Popconfirm>
           </Space>
-          <span class="text-xs tabular-nums text-muted-foreground">
-            {{ total }}
+          <span v-if="total !== undefined" class="text-xs tabular-nums text-muted-foreground">
+            {{ appliedRange.length ? appliedRange.join(' – ') : $t('system.crontab.allDates') }} · {{ $t('system.crontab.logCount', [total]) }}
           </span>
         </div>
 
         <div class="min-w-0 w-full overflow-x-auto">
-          <Table
-            :columns="logColumns"
-            :data="tableData"
-            :loading="loading"
-            :selected-row-keys="selectedRowKeys"
-            table-content-width="1124px"
-            row-key="id"
-            hover
-            @select-change="handleSelectChange"
-          >
-            <template #status="{ row }">
-              <Tag
-                size="small"
-                :theme="Number(row.status) === 1 ? 'success' : 'danger'"
-                variant="light-outline"
-              >
-                {{
-                  Number(row.status) === 1
-                    ? $t('common.success')
-                    : $t('common.fail')
-                }}
-              </Tag>
-            </template>
+          <CrudTableFrame :columns="logColumns" @refresh="fetchLogList" v-slot="{ columns: visibleTableColumns }">
+            <Table
+              :columns="visibleTableColumns"
+              :data="tableData"
+              :loading="loading"
+              :selected-row-keys="selectedRowKeys"
+              table-content-width="1124px"
+              row-key="id"
+              hover
+              @select-change="handleSelectChange"
+            >
+              <template #status="{ row }">
+                <Tag
+                  size="small"
+                  :theme="Number(row.status) === 1 ? 'success' : 'danger'"
+                  variant="light-outline"
+                >
+                  {{
+                    Number(row.status) === 1
+                      ? $t('common.success')
+                      : $t('common.fail')
+                  }}
+                </Tag>
+              </template>
 
-            <template #output="{ row }">
-              <span :title="row.output || ''">
-                {{
-                  row.output
-                    ? row.output.length > 50
-                      ? `${row.output.slice(0, 50)}...`
-                      : row.output
-                    : '-'
-                }}
-              </span>
-            </template>
+              <template #output="{ row }">
+                <span :title="row.output || ''">
+                  {{
+                    row.output
+                      ? row.output.length > 50
+                        ? `${row.output.slice(0, 50)}...`
+                        : row.output
+                      : '-'
+                  }}
+                </span>
+              </template>
 
-            <template #error="{ row }">
-              <button
-                v-if="row.error"
-                type="button"
-                class="cursor-pointer border-0 bg-transparent p-0 text-left text-destructive hover:underline"
-                :title="row.error"
-                @click="showErrorDetail(row)"
-              >
-                {{
-                  row.error.length > 30
-                    ? `${row.error.slice(0, 30)}...`
-                    : row.error
-                }}
-              </button>
-              <span v-else class="text-muted-foreground">-</span>
-            </template>
-          </Table>
+              <template #error="{ row }">
+                <button
+                  v-if="row.error"
+                  type="button"
+                  class="cursor-pointer border-0 bg-transparent p-0 text-left text-destructive hover:underline"
+                  :title="row.error"
+                  @click="showErrorDetail(row)"
+                >
+                  {{
+                    row.error.length > 30
+                      ? `${row.error.slice(0, 30)}...`
+                      : row.error
+                  }}
+                </button>
+                <span v-else class="text-muted-foreground">-</span>
+              </template>
+              <template #topContent><CrudTopScrollbar /></template>
+            </Table>
+          </CrudTableFrame>
         </div>
       </div>
     </div>

@@ -409,6 +409,8 @@
     "confirmPermanentDelete": "Are you sure to permanently delete this API group?"
   },
   "crontab": {
+    "logCount": "{0} execution logs",
+    "allDates": "All dates",
     "name": "Task Name",
     "expression": "Cron Expression",
     "taskType": "Task Type",
@@ -498,6 +500,7 @@
       "confirmDeleteKey": "Delete cache key \"{0}\"?"
     },
     "server": {
+      "resourceUsage": "Resource usage",
       "title": "Server Monitor",
       "day": "d",
       "hour": "h",
@@ -575,6 +578,7 @@
       "lastRefreshAt": "Last Refresh"
     },
     "queue": {
+      "queueSnapshot": "Queue snapshot",
       "title": "Queue Monitor",
       "description": "Inspect Asynq queues, delayed tasks, scheduler entries, and worker nodes",
       "overview": "Overview",

@@ -409,6 +409,8 @@
     "confirmPermanentDelete": "确认彻底删除该接口组吗？"
   },
   "crontab": {
+    "logCount": "{0} 条执行记录",
+    "allDates": "全部日期",
     "name": "任务名称",
     "expression": "例如: 30 */5 * * * or {'@'}every 1s 表示每秒",
     "taskType": "任务类型",
@@ -503,6 +505,7 @@
       "confirmDeleteKey": "确认删除缓存键「{0}」吗？"
     },
     "server": {
+      "resourceUsage": "资源使用情况",
       "title": "服务器监控",
       "day": "天",
       "hour": "小时",
@@ -580,6 +583,7 @@
       "lastRefreshAt": "最近刷新时间"
     },
     "queue": {
+      "queueSnapshot": "队列快照",
       "title": "队列监控",
       "description": "查看 Asynq 队列、延迟任务、周期调度和 Worker 节点状态",
       "overview": "概览",

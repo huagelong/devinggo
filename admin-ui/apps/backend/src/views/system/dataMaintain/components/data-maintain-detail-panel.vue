@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import type { DataMaintainApi } from '#/api/system/data-maintain';
 
 import { computed, ref } from 'vue';
@@ -32,7 +34,12 @@ const detailTableColumns = computed(() => [
   { colKey: 'comment', title: $t('system.dataMaintain.fieldColComment'), minWidth: 220 },
 ]);
 
+const currentOptions = ref<OpenOptions>();
+function refreshDetail() {
+  if (currentOptions.value) return open(currentOptions.value);
+}
 async function open(options: OpenOptions) {
+  currentOptions.value = options;
   currentTable.value = options.row;
   hasDetailedApi.value = options.hasDetailedApi;
   visible.value = true;
@@ -137,31 +144,33 @@ defineExpose({
         {{ $t('system.dataMaintain.noFieldApi') }}
       </div>
 
-      <Table
-        v-else
-        row-key="field"
-        size="small"
-        :loading="loading"
-        :data="detailColumns"
-        :columns="detailTableColumns"
-      >
-        <template #nullable="{ row }">
-          <Tag :theme="row.nullable ? 'success' : 'default'" variant="light">
-            {{ row.nullable ? $t('system.dataMaintain.yes') : $t('system.dataMaintain.no') }}
-          </Tag>
-        </template>
-        <template #default_value="{ row }">
-          {{ row.default_value || '-' }}
-        </template>
-        <template #key="{ row }">
-          <Tag :theme="fieldKeyTheme(row.key)" variant="light">
-            {{ fieldKeyLabel(row.key) }}
-          </Tag>
-        </template>
-        <template #comment="{ row }">
-          {{ row.comment || '-' }}
-        </template>
-      </Table>
+      <CrudTableFrame v-else :columns="detailTableColumns" @refresh="refreshDetail" v-slot="{ columns: visibleTableColumns }">
+        <Table
+
+          row-key="field"
+          size="small"
+          :loading="loading"
+          :data="detailColumns"
+          :columns="visibleTableColumns"
+        >
+          <template #nullable="{ row }">
+            <Tag :theme="row.nullable ? 'success' : 'default'" variant="light">
+              {{ row.nullable ? $t('system.dataMaintain.yes') : $t('system.dataMaintain.no') }}
+            </Tag>
+          </template>
+          <template #default_value="{ row }">
+            {{ row.default_value || '-' }}
+          </template>
+          <template #key="{ row }">
+            <Tag :theme="fieldKeyTheme(row.key)" variant="light">
+              {{ fieldKeyLabel(row.key) }}
+            </Tag>
+          </template>
+          <template #comment="{ row }">
+            {{ row.comment || '-' }}
+          </template>
+        </Table>
+      </CrudTableFrame>
     </div>
   </Drawer>
 </template>

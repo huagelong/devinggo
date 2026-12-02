@@ -201,11 +201,12 @@ onUnmounted(() => {
           </div>
         </Card>
 
-        <!-- CPU & Memory -->
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card :title="$t('system.monitor.server.cpuUsage')">
+        <Card :title="$t('system.monitor.server.resourceUsage')">
+          <template #actions><span class="text-xs text-muted-foreground">{{ $t('system.monitor.queue.snapshotAt') }} · {{ formatQueueMonitorTime(serverInfo?.server_time) || '—' }}</span></template>
+        <div class="resource-grid">
+          <section><h3>{{ $t('system.monitor.server.cpuUsage') }}</h3>
             <div class="flex flex-col gap-3 py-2">
-              <Progress
+              <Progress v-if="serverInfo?.cpu"
                 :percentage="Number((serverInfo?.cpu?.usage ?? 0).toFixed(1))"
                 :status="(serverInfo?.cpu?.usage ?? 0) > 80 ? 'error' : (serverInfo?.cpu?.usage ?? 0) > 60 ? 'warning' : 'active'"
                 :label="`${(serverInfo?.cpu?.usage ?? 0).toFixed(1)}%`"
@@ -220,11 +221,11 @@ onUnmounted(() => {
                 </Space>
               </div>
             </div>
-          </Card>
+          </section>
 
-          <Card :title="$t('system.monitor.server.memoryUsage')">
+          <section><h3>{{ $t('system.monitor.server.memoryUsage') }}</h3>
             <div class="flex flex-col gap-3 py-2">
-              <Progress
+              <Progress v-if="serverInfo?.memory"
                 :percentage="Number((serverInfo?.memory?.usage ?? 0).toFixed(1))"
                 :status="(serverInfo?.memory?.usage ?? 0) > 80 ? 'error' : (serverInfo?.memory?.usage ?? 0) > 60 ? 'warning' : 'active'"
                 :label="`${(serverInfo?.memory?.usage ?? 0).toFixed(1)}%`"
@@ -232,27 +233,24 @@ onUnmounted(() => {
               <div class="text-sm tabular-nums text-muted-foreground">
                 <Space>
                   <span>
-                    {{ $t('system.monitor.server.used') }}: {{ formatBytes(serverInfo?.memory?.used ?? 0) }}
+                    {{ $t('system.monitor.server.used') }}: {{ serverInfo?.memory ? formatBytes(serverInfo.memory.used) : '—' }}
                   </span>
                   <span>
-                    {{ $t('system.monitor.server.total') }}: {{ formatBytes(serverInfo?.memory?.total ?? 0) }}
+                    {{ $t('system.monitor.server.total') }}: {{ serverInfo?.memory ? formatBytes(serverInfo.memory.total) : '—' }}
                   </span>
                   <span>
-                    {{ $t('system.monitor.server.available') }}: {{ formatBytes(serverInfo?.memory?.free ?? 0) }}
+                    {{ $t('system.monitor.server.available') }}: {{ serverInfo?.memory ? formatBytes(serverInfo.memory.free) : '—' }}
                   </span>
                 </Space>
               </div>
             </div>
-          </Card>
-        </div>
-
-        <!-- Disk Info -->
-        <Card :title="$t('system.monitor.server.diskInfo')">
-          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          </section>
+          <section><h3>{{ $t('system.monitor.server.diskInfo') }}</h3>
+          <div class="divide-y divide-border">
             <div
               v-for="(disk, index) in serverInfo?.disks ?? []"
               :key="index"
-              class="rounded-md border border-border bg-muted/40 p-4"
+              class="py-2"
             >
               <div class="mb-2 font-mono text-[13px] font-medium text-foreground">
                 {{ disk.mount_point }}
@@ -281,6 +279,8 @@ onUnmounted(() => {
           >
             {{ $t('system.monitor.server.noDiskInfo') }}
           </div>
+          </section>
+        </div>
         </Card>
 
         <!-- Go Runtime -->
@@ -310,3 +310,14 @@ onUnmounted(() => {
     </div>
   </Page>
 </template>
+
+<style scoped>
+.resource-grid { display: grid; gap: 16px; }
+.resource-grid section { min-width: 0; overflow-wrap: anywhere; }
+.resource-grid section + section { border-top: 1px solid hsl(var(--border)); padding-top: 12px; }
+.resource-grid h3 { font-size: 14px; font-weight: 500; }
+@media (min-width: 1024px) {
+  .resource-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .resource-grid section + section { border-top: 0; border-inline-start: 1px solid hsl(var(--border)); padding: 0 0 0 16px; }
+}
+</style>

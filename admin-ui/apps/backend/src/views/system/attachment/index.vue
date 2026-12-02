@@ -1,7 +1,11 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { AttachmentListItem, AttachmentTreeItem } from './model';
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { $t } from '@vben/locales';
 import { Page } from '@vben/common-ui';
@@ -16,6 +20,7 @@ import { getDictList } from '#/api/system/dict';
 import type { DictApi } from '#/api/system/dict';
 import { logger } from '#/utils/logger';
 import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 
 import {
@@ -23,8 +28,6 @@ import {
   DeleteIcon,
   FolderIcon,
   FolderZipIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
   ImageIcon,
   FileIcon,
   MusicIcon,
@@ -44,7 +47,6 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
   Tree,
 } from 'tdesign-vue-next';
 
@@ -57,8 +59,6 @@ import { useAttachmentCrud } from './use-attachment-crud';
 
 defineOptions({ name: 'SystemAttachment' });
 
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 
 const viewMode = ref<'list' | 'window'>('list');
 const selectedTreeKey = ref<string[]>(['all']);
@@ -240,17 +240,7 @@ function switchViewMode() {
   viewMode.value = viewMode.value === 'list' ? 'window' : 'list';
 }
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 function isImageType(mimeType: string, originName?: string): boolean {
   if (mimeType && /^image\//.test(mimeType)) {
@@ -322,19 +312,16 @@ function getStorageModeLabel(mode: number): string {
 }
 
 onMounted(() => {
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
   void loadDictData();
   void fetchTableData();
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full min-w-0 gap-4">
+    <div class="dg-crud-split">
       <!-- Left Tree Panel -->
       <div class="dg-side-panel flex w-56 flex-shrink-0 flex-col">
         <div class="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
@@ -369,7 +356,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Main Content -->
-      <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-sheet dg-list-page h-full">
         <div class="dg-crud-filter">
           <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
             <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
@@ -398,20 +385,20 @@ onUnmounted(() => {
                   class="w-full"
                 />
               </FormItem>
-              <div class="flex items-center justify-end gap-2">
+              <CrudFilterActions>
                 <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
                 <Button theme="primary" @click="handleSearch">
-                  <template #icon><SearchIcon /></template>
-                  {{ $t('common.query') }}
+                  {{ $t('common.search') }}
                 </Button>
-              </div>
+              </CrudFilterActions>
             </div>
           </Form>
         </div>
 
         <div class="dg-crud-body">
           <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
-          <div class="mb-3 flex items-center justify-between">
+          <div class="dg-grid-toolbar">
+            <CrudListTitle />
             <Space>
               <template v-if="!isRecycleBin">
                 <Popconfirm
@@ -463,19 +450,6 @@ onUnmounted(() => {
                 {{ viewMode === 'list' ? $t('system.attachment.windowMode') : $t('system.attachment.listMode') }}
               </Button>
 
-              <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-                <Button
-                  :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-                  shape="square"
-                  variant="outline"
-                  @click="toggleFullscreen"
-                >
-                  <template #icon>
-                    <FullscreenExitIcon v-if="isFullscreen" />
-                    <FullscreenIcon v-else />
-                  </template>
-                </Button>
-              </Tooltip>
 
               <CrudToolbar
                 v-model="visibleColumns"
@@ -564,6 +538,7 @@ onUnmounted(() => {
                 </template>
               </div>
             </template>
+            <template #topContent><CrudTopScrollbar /></template>
           </Table>
           </div>
 

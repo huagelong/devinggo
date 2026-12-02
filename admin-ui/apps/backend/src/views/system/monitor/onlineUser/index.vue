@@ -1,8 +1,14 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { AppApi } from '#/api/system/app';
 import type { MonitorApi } from '#/api/system/monitor';
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -14,10 +20,6 @@ import { logger } from '#/utils/logger';
 import { formatQueueMonitorTime } from '#/utils/queue-monitor-time';
 
 import {
-  FullscreenExitIcon,
-  FullscreenIcon,
-  RefreshIcon,
-  SearchIcon,
 } from '#/components/icons';
 import {
   Button,
@@ -27,7 +29,6 @@ import {
   Popconfirm,
   Select,
   Table,
-  Tooltip,
 } from 'tdesign-vue-next';
 
 defineOptions({ name: 'SystemOnlineUser' });
@@ -43,8 +44,6 @@ const searchForm = ref({
 const appOptions = ref<{ label: string; value: number }[]>([]);
 const appMap = ref<Record<string | number, string>>({});
 
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 const lastUpdated = ref('');
 
 const pagination = ref({
@@ -144,32 +143,19 @@ function handlePageChange(pageInfo: { current: number; pageSize: number }) {
   void fetchOnlineUsers();
 }
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 onMounted(() => {
   void fetchAppList();
   void fetchOnlineUsers();
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="88px" layout="inline">
           <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -190,15 +176,14 @@ onUnmounted(() => {
                 class="w-full"
               />
             </FormItem>
-            <div class="flex items-center justify-end gap-2 sm:col-span-2">
+            <CrudFilterActions>
               <Button theme="default" @click="handleReset">
                 {{ $t('common.reset') }}
               </Button>
               <Button theme="primary" @click="handleSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
+                {{ $t('common.search') }}
               </Button>
-            </div>
+            </CrudFilterActions>
           </div>
         </Form>
       </div>
@@ -209,67 +194,45 @@ onUnmounted(() => {
             {{ $t('common.lastUpdatedAt', [lastUpdated]) }}
           </span>
           <span v-else />
-          <div class="flex items-center gap-2">
-            <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button
-                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-                shape="square"
-                variant="outline"
-                @click="toggleFullscreen"
-              >
-                <template #icon>
-                  <FullscreenExitIcon v-if="isFullscreen" />
-                  <FullscreenIcon v-else />
-                </template>
-              </Button>
-            </Tooltip>
-            <Tooltip :content="$t('common.refresh')">
-              <Button
-                :aria-label="$t('common.refresh')"
-                shape="square"
-                variant="outline"
-                @click="fetchOnlineUsers"
-              >
-                <template #icon><RefreshIcon /></template>
-              </Button>
-            </Tooltip>
-          </div>
         </div>
 
         <div class="min-h-0 flex-1 overflow-auto">
-          <Table
-            :columns="columns"
-            :data="tableData"
-            :loading="loading"
-            :pagination="pagination"
-            row-key="id"
-            hover
-            stripe
-            @page-change="handlePageChange"
-          >
-            <template #app_id="{ row }">
-              {{ row.app_id ? (appMap[row.app_id] || row.app_id) : '-' }}
-            </template>
-            <template #login_time="{ row }">
-              {{ formatQueueMonitorTime(row.login_time) || '-' }}
-            </template>
-            <template #action="{ row }">
-              <Popconfirm
-                :content="$t('system.monitor.onlineUser.confirmForceLogout', [row.username || row.nickname || row.id])"
-                theme="danger"
-                @confirm="handleKick(row)"
-              >
-                <Button
-                  :loading="kickingKey === `${row.id}-${row.app_id ?? ''}`"
-                  size="small"
+          <CrudTableFrame :columns="columns" @refresh="fetchOnlineUsers" v-slot="{ columns: visibleTableColumns }">
+            <Table
+              :columns="visibleTableColumns"
+              :data="tableData"
+              :loading="loading"
+              :pagination="pagination"
+              row-key="id"
+              hover
+              stripe
+              @page-change="handlePageChange"
+            >
+              <template #app_id="{ row }">
+                {{ row.app_id ? (appMap[row.app_id] || row.app_id) : '-' }}
+              </template>
+              <template #login_time="{ row }">
+                {{ formatQueueMonitorTime(row.login_time) || '-' }}
+              </template>
+              <template #action="{ row }">
+                <Popconfirm
+                  :content="$t('system.monitor.onlineUser.confirmForceLogout', [row.username || row.nickname || row.id])"
                   theme="danger"
-                  variant="text"
+                  @confirm="handleKick(row)"
                 >
-                  {{ $t('system.monitor.onlineUser.forceLogout') }}
-                </Button>
-              </Popconfirm>
-            </template>
-          </Table>
+                  <Button
+                    :loading="kickingKey === `${row.id}-${row.app_id ?? ''}`"
+                    size="small"
+                    theme="danger"
+                    variant="text"
+                  >
+                    {{ $t('system.monitor.onlineUser.forceLogout') }}
+                  </Button>
+                </Popconfirm>
+              </template>
+              <template #topContent><CrudTopScrollbar /></template>
+            </Table>
+          </CrudTableFrame>
         </div>
       </div>
     </div>

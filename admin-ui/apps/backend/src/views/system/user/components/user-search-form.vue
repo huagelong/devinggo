@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
 import type { DeptApi } from '#/api/system/dept';
 import type { PostApi } from '#/api/system/post';
 import type { RoleApi } from '#/api/system/role';
@@ -9,7 +11,7 @@ import { ref } from 'vue';
 
 import { $t } from '@vben/locales';
 
-import { ChevronDownIcon, ChevronUpIcon, SearchIcon } from '#/components/icons';
+import { ChevronDownIcon, ChevronUpIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -150,7 +152,7 @@ function updateField(field: keyof Props['formData'], value: unknown) {
           </template>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3">
+        <CrudFilterActions>
           <Button
             theme="default"
             variant="text"
@@ -164,10 +166,9 @@ function updateField(field: keyof Props['formData'], value: unknown) {
           </Button>
           <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
           <Button theme="primary" @click="handleSearch">
-            <template #icon><SearchIcon /></template>
-            {{ $t('common.query') }}
+            {{ $t('common.search') }}
           </Button>
-        </div>
+        </CrudFilterActions>
       </div>
     </Form>
   </div>

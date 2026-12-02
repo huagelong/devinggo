@@ -1,7 +1,11 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { DataMaintainApi } from '#/api/system/data-maintain';
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { useAccess } from '@vben/access';
 import { $t } from '@vben/locales';
@@ -16,9 +20,6 @@ import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import { logger } from '#/utils/logger';
 
 import {
-  FullscreenExitIcon,
-  FullscreenIcon,
-  SearchIcon,
 } from '#/components/icons';
 import {
   Button,
@@ -28,7 +29,6 @@ import {
   Popconfirm,
   Space,
   Table,
-  Tooltip,
 } from 'tdesign-vue-next';
 
 import DataMaintainDetailPanel from './components/data-maintain-detail-panel.vue';
@@ -42,8 +42,6 @@ import { useDataMaintainCrud } from './use-data-maintain-crud';
 
 defineOptions({ name: 'SystemDataMaintain' });
 
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 
 const { hasAccessByCodes } = useAccess();
 const canView = computed(() =>
@@ -155,17 +153,7 @@ async function handleFragment(row: DataMaintainListItem) {
   }
 }
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 function formatBytes(bytes?: number) {
   if (!bytes) {
@@ -182,21 +170,18 @@ function formatBytes(bytes?: number) {
 }
 
 onMounted(() => {
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
   if (!canView.value) {
     return;
   }
   void fetchTableData();
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="88px" layout="inline">
           <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -216,32 +201,18 @@ onUnmounted(() => {
                 @enter="handleSearch"
               />
             </FormItem>
-            <div class="flex items-center justify-end gap-2 sm:col-span-2">
+            <CrudFilterActions>
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
+                {{ $t('common.search') }}
               </Button>
-            </div>
+            </CrudFilterActions>
           </div>
         </Form>
       </div>
 
       <div class="dg-crud-body">
         <div class="mb-3 flex items-center justify-end gap-2">
-          <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-            <Button
-              :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-              shape="square"
-              variant="outline"
-              @click="toggleFullscreen"
-            >
-              <template #icon>
-                <FullscreenExitIcon v-if="isFullscreen" />
-                <FullscreenIcon v-else />
-              </template>
-            </Button>
-          </Tooltip>
 
           <CrudToolbar
             v-model="displayColumns"
@@ -322,6 +293,7 @@ onUnmounted(() => {
                 </Popconfirm>
               </Space>
             </template>
+            <template #topContent><CrudTopScrollbar /></template>
           </Table>
 
           <DataMaintainDetailPanel ref="detailPanelRef" />

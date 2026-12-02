@@ -1,4 +1,10 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { LogApi } from '#/api/system/log';
 
 import { onMounted, ref } from 'vue';
@@ -10,7 +16,6 @@ import { message } from '#/adapter/tdesign';
 import { getOperLogPageList } from '#/api/system/log';
 import { logger } from '#/utils/logger';
 
-import { RefreshIcon, SearchIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -21,7 +26,6 @@ import {
   Select,
   Table,
   Tag,
-  Tooltip,
 } from 'tdesign-vue-next';
 
 defineOptions({ name: 'SystemOperLog' });
@@ -121,7 +125,7 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
           <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -166,58 +170,47 @@ onMounted(() => {
                 class="w-full"
               />
             </FormItem>
-            <div class="flex items-center justify-end gap-2 sm:col-span-2">
+            <CrudFilterActions>
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
+                {{ $t('common.search') }}
               </Button>
-            </div>
+            </CrudFilterActions>
           </div>
         </Form>
       </div>
 
       <div class="dg-crud-body">
-        <div class="mb-3 flex items-center justify-end">
-          <Tooltip :content="$t('common.refresh')">
-            <Button
-              :aria-label="$t('common.refresh')"
-              :loading="loading"
-              shape="square"
-              variant="outline"
-              @click="fetchTableData"
-            >
-              <template #icon><RefreshIcon /></template>
-            </Button>
-          </Tooltip>
-        </div>
 
-        <Table
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          :pagination="pagination"
-          row-key="id"
-          hover
-          @page-change="handlePageChange"
-        >
-        <template #router="{ row }">
-          <span class="font-mono text-[13px] text-foreground">{{ row.router || '-' }}</span>
-        </template>
-        <template #ip="{ row }">
-          <span class="font-mono text-[13px] tabular-nums text-secondary-foreground">{{ row.ip || '-' }}</span>
-        </template>
-        <template #response_code="{ row }">
-          <Tag :theme="String(row.response_code) === '200' ? 'success' : 'danger'" variant="light">
-            {{ row.response_code }}
-          </Tag>
-        </template>
-        <template #operation="{ row }">
-          <Button theme="primary" variant="text" size="small" @click="handleViewDetail(row)">
-            {{ $t('common.detail') }}
-          </Button>
-        </template>
-        </Table>
+        <CrudTableFrame :columns="columns" @refresh="fetchTableData" v-slot="{ columns: visibleTableColumns }">
+          <Table
+            :columns="visibleTableColumns"
+            :data="tableData"
+            :loading="loading"
+            :pagination="pagination"
+            row-key="id"
+            hover
+            @page-change="handlePageChange"
+          >
+          <template #router="{ row }">
+            <span class="font-mono text-[13px] text-foreground">{{ row.router || '-' }}</span>
+          </template>
+          <template #ip="{ row }">
+            <span class="font-mono text-[13px] tabular-nums text-secondary-foreground">{{ row.ip || '-' }}</span>
+          </template>
+          <template #response_code="{ row }">
+            <Tag :theme="String(row.response_code) === '200' ? 'success' : 'danger'" variant="light">
+              {{ row.response_code }}
+            </Tag>
+          </template>
+          <template #operation="{ row }">
+            <Button theme="primary" variant="text" size="small" @click="handleViewDetail(row)">
+              {{ $t('common.detail') }}
+            </Button>
+          </template>
+            <template #topContent><CrudTopScrollbar /></template>
+          </Table>
+        </CrudTableFrame>
       </div>
     </div>
 

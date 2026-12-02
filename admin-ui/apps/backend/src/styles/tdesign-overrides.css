@@ -1,6 +1,6 @@
 /* ==========================================================================
    DevingGo Unified Design System Bridge (Vben Shell <-> TDesign Vue Next)
-   North Star: Classic Arco Workbench (Arco Blue #165DFF + Dark Sidebar #1D2129)
+   Reference: SCRM admin workspace (Arco Blue #006BE6 + Dark Sidebar #1D2129)
    Normative Spec: admin-ui/apps/backend/DESIGN.md
    Architecture: Token-first styling; avoid !important on component states so
    native TDesign error/disabled/active modifiers work predictably.
@@ -9,54 +9,55 @@
 :root,
 :root[theme-mode='light'],
 :root[theme-mode=''] {
-  /* Three-Step Light Surfaces: Canvas (#F5F6F8) != Border (#E5E7EB) != Card (#FFFFFF) */
-  --background: 220 20% 97%;          /* #F5F6F8 Cold Mist Canvas */
-  --background-deep: 220 20% 97%;     /* #F5F6F8 matches layout content canvas */
-  --foreground: 220 17% 14%;          /* #1D2129 Ink Primary */
+  /* Three-Step Light Surfaces: Canvas (#F1F3F6) != Border (#E5E7EB) != Card (#FFFFFF) */
+  --background: 0 0% 100%;              /* White tab strip and base surface */
+  --background-deep: 216 21.74% 95.49%;     /* #F1F3F6 matches layout content canvas */
+  --foreground: 210 6% 21%;
   --card: 0 0% 100%;                  /* #FFFFFF Surface White */
   --card-foreground: 220 17% 14%;
   --popover: 0 0% 100%;
   --popover-foreground: 220 17% 14%;
-  --primary: 222 100% 54%;            /* #165DFF Arco Blue */
+  --primary: 212 100% 45%;            /* #006BE6 Arco Blue */
   --primary-foreground: 0 0% 100%;    /* #FFFFFF */
   --secondary: 220 14% 95.5%;         /* #F2F3F5 Control Fill */
   --secondary-foreground: 215 15% 36%; /* #4E5969 Ink Secondary */
   --muted: 220 20% 97.5%;             /* #F7F8FA Surface Hover */
   --muted-foreground: 215 15% 42%;    /* #5C6878 WCAG AA >= 4.5:1 on #F2F3F5 */
-  --accent: 220 14% 95.5%;            /* #F2F3F5 Neutral hover tint */
-  --accent-foreground: 215 15% 36%;   /* #4E5969 Calm inactive tabs/menu */
-  --border: 220 13% 91%;              /* #E5E7EB Hairline Border (distinct from #F5F6F8) */
+  --accent: 240 5% 96%;            /* #F2F3F5 Neutral hover tint */
+  --accent-foreground: 240 6% 10%;    /* Inactive tab labels */
+  --border: 240 5.9% 90%;              /* #E5E7EB Hairline Border (distinct from #F1F3F6) */
   --input: 220 14% 95.5%;             /* #F2F3F5 Filled control surface */
-  --ring: 222 100% 54%;               /* #165DFF */
+  --ring: 212 100% 45%;               /* #006BE6 */
   --header: 0 0% 100%;                /* #FFFFFF */
-  --sidebar: 220 17% 14%;             /* #1D2129 Dark Sidebar */
+  --sidebar: 223 11% 12%;             /* #1D2129 Dark Sidebar */
   --sidebar-deep: 220 17% 12%;
 
   /* Unified Typography Stacks (Latin-first for crisp Windows Segoe UI / Inter + CJK fallback) */
   --font-family:
-    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
   --font-mono:
     'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo,
     Consolas, monospace;
 
   /* TDesign Brand Palette -> Arco Blue */
-  --td-brand-color-1: #e8f3ff;
+  --td-brand-color-1: #e5f0fc;
   --td-brand-color-2: #bedaff;
   --td-brand-color-3: #94bfff;
   --td-brand-color-4: #6aa1ff;
   --td-brand-color-5: #4080ff;
-  --td-brand-color-6: #165dff;
-  --td-brand-color-7: #165dff;
+  --td-brand-color-6: #006be6;
+  --td-brand-color-7: #006be6;
   --td-brand-color-8: #0e42d2;
   --td-brand-color-9: #072ca6;
   --td-brand-color-10: #031a79;
-  --td-brand-color: #165dff;
+  --td-brand-color: #006be6;
   --td-brand-color-hover: #4080ff;
-  --td-brand-color-focus: #e8f3ff;
+  --td-brand-color-focus: #e5f0fc;
   --td-brand-color-active: #0e42d2;
   --td-brand-color-disabled: #94bfff;
-  --td-brand-color-light: #e8f3ff;
+  --td-brand-color-light: #d9e9fb;
   --td-brand-color-light-hover: #bedaff;
 
   /* TDesign Semantic Colors */
@@ -74,7 +75,7 @@
   --td-bg-color-container: #ffffff;
   --td-bg-color-container-hover: #f7f8fa;
   --td-bg-color-container-active: #f2f3f5;
-  --td-bg-color-container-select: #e8f3ff;
+  --td-bg-color-container-select: #e5f0fc;
   --td-bg-color-secondarycontainer: #f2f3f5;
   --td-bg-color-secondarycontainer-hover: #e5e6eb;
   --td-bg-color-component: #f2f3f5;
@@ -88,19 +89,19 @@
   --td-border-level-2-color: #e5e7eb;
 
   /* TDesign Text Hierarchy (Light - WCAG AA verified) */
-  --td-text-color-primary: #1d2129;
+  --td-text-color-primary: #1c1e23;
   --td-text-color-secondary: #4e5969;
   --td-text-color-placeholder: #5c6878;
   --td-text-color-disabled: #c9cdd4;
   --td-text-color-anti: #ffffff;
-  --td-text-color-brand: #165dff;
-  --td-text-color-link: #165dff;
+  --td-text-color-brand: #006be6;
+  --td-text-color-link: #006be6;
 
   /* Crisp Arco Geometry (2px tags, 4px controls, 6px sheets/cards, 8px large modals) */
   --td-radius-small: 2px;
-  --td-radius-default: 4px;
+  --td-radius-default: 6px;
   --td-radius-medium: 4px;
-  --td-radius-large: 6px;
+  --td-radius-large: 8px;
   --td-radius-extraLarge: 8px;
   --td-font-family: var(--font-family);
   --td-font-family-medium: var(--font-family);
@@ -219,13 +220,13 @@ samp,
 }
 
 /* ==========================================================================
-   Dark Sidebar (semiDarkSidebar): Obsidian #1D2129 + Crisp #165DFF Active Pill
+   Dark Sidebar (semiDarkSidebar): Obsidian #1D2129 + Crisp #006BE6 Active Pill
    ========================================================================== */
 aside.dark {
-  --sidebar: 220 17% 14%;
+  --sidebar: 223 11% 12%;
   --sidebar-deep: 220 17% 12%;
-  --menu: 220 17% 14%;
-  --background: 220 17% 14%;
+  --menu: 223 11% 12%;
+  --background: 223 11% 12%;
   --accent: 220 15% 20%;
   --accent-foreground: 0 0% 96%;
   border-right: 1px solid rgba(255, 255, 255, 0.06);
@@ -233,27 +234,27 @@ aside.dark {
 
 aside.dark .vben-menu.is-dark,
 .vben-menu.is-dark {
-  --menu-background-color: #1d2129;
+  --menu-background-color: #1c1e23;
   --menu-font-size: 14px;
   --menu-item-height: 38px;
   --menu-item-margin-x: 8px;
   --menu-item-margin-y: 2px;
-  --menu-item-radius: 6px;
-  --menu-item-color: #a9aeb8;
+  --menu-item-radius: 8px;
+  --menu-item-color: rgb(255 255 255 / 80%);
   --menu-item-hover-color: #ffffff;
   --menu-item-hover-background-color: rgba(255, 255, 255, 0.07);
   --menu-item-active-color: #ffffff;
-  --menu-item-active-background-color: #165dff;
+  --menu-item-active-background-color: #2e3033;
   --menu-submenu-hover-color: #ffffff;
   --menu-submenu-hover-background-color: rgba(255, 255, 255, 0.07);
   --menu-submenu-active-color: #ffffff;
 }
 
-.dark .vben-menu.is-dark,
+:root.dark .vben-menu.is-dark,
 :root[theme-mode='dark'] .vben-menu.is-dark {
   --menu-background-color: #232324;
   --menu-item-hover-background-color: #2e2e30;
-  --menu-item-active-background-color: #3c7eff;
+  --menu-item-active-background-color: #323639;
 }
 
 body .vben-menu.is-dark .vben-menu-item.is-active {
@@ -271,6 +272,15 @@ body .vben-menu.is-light .vben-menu-item.is-active {
   background-color: var(--td-brand-color-light);
   color: var(--td-brand-color);
   font-weight: 500;
+}
+
+.dg-workbench { gap: 16px; }
+.dg-workbench-panel {
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card));
+  padding: clamp(16px, 2vw, 24px);
 }
 
 /* Fix collapsed (60px) sidebar icon centering so active blue pills never clip */
@@ -301,7 +311,7 @@ body .vben-tabs-content .tab-item span {
 }
 
 body .vben-tabs-content .tab-item.is-active {
-  background-color: var(--td-bg-color-container);
+  background-color: var(--td-brand-color-light);
   color: var(--td-brand-color);
   font-weight: 500;
 }
@@ -342,15 +352,14 @@ body .t-form.t-form-inline:has(> div > .grid) > div > .grid {
   color: var(--td-text-color-secondary);
 }
 
-body .grid .t-form__item,
-body .t-form-inline .grid .t-form__item {
+/* Only grids inside the form supply their own field spacing. */
+body :is(.t-form.grid, .t-form .grid) .t-form__item {
   margin: 0;
   min-width: 0;
   width: 100%;
 }
 
-body .grid .t-form__controls,
-body .t-form-inline .grid .t-form__controls {
+body :is(.t-form.grid, .t-form .grid) .t-form__controls {
   flex: 1 1 0%;
   min-width: 0;
 }
@@ -371,7 +380,7 @@ body .t-form-inline .grid .t-form__controls {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid hsl(var(--border));
   background-color: hsl(var(--card));
 }
@@ -392,9 +401,161 @@ body .t-form-inline .grid .t-form__controls {
   padding: 16px 20px;
 }
 
+/* Tree and list share one frame. Standalone forms keep their own layout. */
+.dg-crud-split {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+}
+.dg-crud-split > .dg-side-panel {
+  border-radius: 8px 0 0 8px;
+  border-inline-end: 0;
+}
+.dg-crud-split > .dg-crud-sheet {
+  border-radius: 0 8px 8px 0;
+}
+.dg-crud-sheet > .dg-crud-filter {
+  background-color: hsl(var(--muted) / 0.28);
+}
+.dg-crud-sheet > .dg-crud-filter .grid .t-form__item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.dg-crud-sheet > .dg-crud-filter .grid .t-form__label {
+  width: auto !important; /* TDesign sets the horizontal label width inline. */
+  height: auto;
+  padding: 0;
+  line-height: 18px;
+  text-align: start;
+  font-size: 12px;
+  font-weight: 500;
+}
+.dg-crud-sheet > .dg-crud-filter .grid .t-form__controls {
+  margin-inline-start: 0 !important;
+}
+.dg-crud-body > .mb-3.flex.justify-between {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dg-crud-body > .mb-3.flex.justify-between > .t-space {
+  flex-wrap: wrap;
+}
+@media (max-width: 767px) {
+  .dg-crud-split { flex-direction: column; }
+  .dg-crud-split > .dg-side-panel {
+    width: 100%;
+    height: 9rem;
+    flex: none;
+    overflow: auto;
+    border: 1px solid hsl(var(--border));
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+  .dg-crud-split > .dg-side-panel > .w-56 { width: 100%; }
+  .dg-crud-split > .dg-crud-sheet { border-radius: 0 0 8px 8px; }
+  .dg-crud-sheet > .dg-crud-filter { max-height: 38dvh; overflow-y: auto; }
+}
+
+/* The filter and results share a grid surface separated by a canvas gutter. */
+.dg-crud-sheet.dg-list-page {
+  container: crud-list / inline-size;
+  gap: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: hsl(var(--background-deep));
+}
+.dg-crud-split:has(> .dg-list-page) { gap: 16px; }
+.dg-crud-split:has(> .dg-list-page) > .dg-side-panel {
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+}
+@media (max-width: 767px) {
+  .dg-user-split { overflow-y: auto; }
+  .dg-user-split > .dg-list-page { flex: 1 0 auto; height: auto; }
+  .dg-user-split > .dg-list-page > .dg-crud-body { flex: 1 0 auto; min-height: 26rem; }
+}
+@media (min-width: 768px) {
+  .dg-user-split > .dg-side-panel { flex: 0 0 clamp(180px, 25%, 360px); }
+}
+.dg-list-page > :is(.dg-crud-filter, .dg-crud-body) {
+  background: hsl(var(--card));
+  border: 0;
+}
+.dg-list-page > .dg-crud-body { padding: 8px; }
+.dg-list-page > .dg-crud-filter { padding: 20px 8px; }
+.dg-grid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.dg-grid-toolbar > h2 { margin-inline-end: auto; font-size: 16px; font-weight: 600; }
+.dg-grid-toolbar > .t-space { min-width: 0; flex-wrap: wrap; }
+@container crud-list (max-width: 640px) {
+  .dg-grid-toolbar { justify-content: flex-start; }
+  .dg-grid-toolbar > h2 { width: 100%; }
+  .dg-list-page .t-pagination { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  .dg-list-page .t-pagination__total { flex: 1 0 100%; text-align: center; }
+  .dg-list-page .t-table__pagination { padding-top: 4px; }
+  .dg-list-page .dg-crud-filter .col-span-2 { grid-column: 1 / -1; }
+}
+.dg-list-page .dg-crud-filter .t-form:has(> .grid),
+.dg-list-page .dg-crud-filter .t-form > div:has(> .grid) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+.dg-list-page .dg-crud-filter .t-form .grid { display: contents; }
+.dg-list-page > .dg-crud-filter .grid .t-form__item {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.dg-list-page > .dg-crud-filter .grid .t-form__label {
+  flex: 0 0 6em;
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(var(--card-foreground));
+  text-align: end;
+}
+.dg-list-page .dg-crud-filter :is(.t-input, .t-range-input):not(.t-is-disabled, .t-is-focused, .t-is-error, [class*='--status-']):not(:hover):not(:focus-within) {
+  background-color: hsl(var(--card));
+  border-color: hsl(var(--border));
+}
+.dg-list-page :is(.dg-crud-body, .dg-crud-filter) .t-button:not(.t-size-s, .t-size-l, .t-button--shape-circle) {
+  height: 32px;
+  border-radius: 6px;
+}
+@container crud-list (max-width: 960px) {
+  .dg-list-page .dg-crud-filter .t-form:has(> .grid),
+  .dg-list-page .dg-crud-filter .t-form > div:has(> .grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container crud-list (max-width: 600px) {
+  .dg-list-page .dg-crud-filter .t-form:has(> .grid),
+  .dg-list-page .dg-crud-filter .t-form > div:has(> .grid) { grid-template-columns: 1fr; }
+  .dg-list-page > .dg-crud-filter .grid .t-form__item { flex-direction: column; align-items: stretch; gap: 4px; }
+  .dg-list-page > .dg-crud-filter .grid .t-form__label { flex-basis: auto; text-align: start; }
+}
+
+.dg-crud-body > .dg-table-frame,
+.dg-crud-body > .flex-1:has(> .dg-table-frame),
+.dg-crud-body > .flex-1 > .dg-table-frame {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+}
+.dg-crud-body > .flex-1 > .dg-table-frame > .t-table { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.dg-crud-body > .flex-1 > .dg-table-frame > .t-table > .t-table__content { flex: 1; overflow: auto; }
 /* Anchored table viewport: pagination stays pinned cleanly at sheet bottom */
 .dg-crud-body > .t-table,
-.dg-crud-body > .flex-1 > .t-table {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table {
   display: flex;
   flex: 1 1 0%;
   flex-direction: column;
@@ -412,7 +573,7 @@ body .t-form-inline .grid .t-form__controls {
 }
 
 .dg-crud-body > .t-table > .t-table__content,
-.dg-crud-body > .flex-1 > .t-table > .t-table__content {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -421,38 +582,38 @@ body .t-form-inline .grid .t-form__controls {
 }
 
 .dark .dg-crud-body > .t-table > .t-table__content,
-.dark .dg-crud-body > .flex-1 > .t-table > .t-table__content,
+.dark .dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content,
 [theme-mode='dark'] .dg-crud-body > .t-table > .t-table__content,
-[theme-mode='dark'] .dg-crud-body > .flex-1 > .t-table > .t-table__content {
+[theme-mode='dark'] .dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content {
   scrollbar-color: #48484c transparent;
 }
 
 .dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar,
-.dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 .dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb,
-.dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content::-webkit-scrollbar-thumb {
   border-radius: 4px;
   background-color: #c9cdd4;
 }
 
 .dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb:hover,
-.dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb:hover {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content::-webkit-scrollbar-thumb:hover {
   background-color: #86909c;
 }
 
 .dark .dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb,
-.dark .dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb,
+.dark .dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content::-webkit-scrollbar-thumb,
 [theme-mode='dark'] .dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb,
-[theme-mode='dark'] .dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb {
+[theme-mode='dark'] .dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content::-webkit-scrollbar-thumb {
   background-color: #48484c;
 }
 
 .dg-crud-body > .t-table > .t-table__content thead,
-.dg-crud-body > .flex-1 > .t-table > .t-table__content thead {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content thead {
   position: sticky;
   top: 0;
   z-index: 35;
@@ -460,13 +621,13 @@ body .t-form-inline .grid .t-form__controls {
 
 .dg-crud-body > .t-table > .t-table__content thead th.t-table__cell--fixed-left,
 .dg-crud-body > .t-table > .t-table__content thead th.t-table__cell--fixed-right,
-.dg-crud-body > .flex-1 > .t-table > .t-table__content thead th.t-table__cell--fixed-left,
-.dg-crud-body > .flex-1 > .t-table > .t-table__content thead th.t-table__cell--fixed-right {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content thead th.t-table__cell--fixed-left,
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__content thead th.t-table__cell--fixed-right {
   z-index: 40;
 }
 
 .dg-crud-body > .t-table > .t-table__pagination,
-.dg-crud-body > .flex-1 > .t-table > .t-table__pagination {
+.dg-crud-body > :is(.flex-1, .dg-table-frame) > .t-table > .t-table__pagination {
   flex-shrink: 0;
 }
 
@@ -478,7 +639,7 @@ body .t-form-inline .grid .t-form__controls {
 }
 
 /* ==========================================================================
-   Classic Arco Filled Inputs (#F2F3F5) -> White + Blue Border + 2px Focus Ring
+   Outlined form fields with a shared hover and focus treatment
    Explicit Error State (.t-is-error / .t-input--status-error) Preserved
    ========================================================================== */
 body .t-input,
@@ -488,8 +649,8 @@ body .t-select .t-input,
 body .t-date-picker .t-input,
 body .t-range-input {
   border-radius: var(--td-radius-default);
-  background-color: var(--td-bg-color-component);
-  border-color: transparent;
+  background-color: var(--td-bg-color-container);
+  border-color: var(--td-component-border);
   transition:
     background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
     border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
@@ -500,8 +661,8 @@ body .t-input:hover:not(.t-is-disabled),
 body .t-input.t-is-readonly:hover:not(.t-is-disabled),
 body .t-textarea__inner:hover:not(:disabled),
 body .t-range-input:hover:not(.t-is-disabled) {
-  background-color: var(--td-bg-color-component-hover);
-  border-color: transparent;
+  background-color: var(--td-bg-color-container);
+  border-color: var(--td-brand-color-hover);
 }
 
 body .t-input.t-input--focused,
@@ -587,7 +748,8 @@ textarea::placeholder,
    Buttons: Primary Solid Blue vs Secondary White Outline (Zero Input Collision)
    ========================================================================== */
 body .t-button {
-  border-radius: var(--td-radius-default);
+  font-size: 13px;
+  line-height: 20px;
   font-weight: 400;
   transition:
     background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
@@ -596,12 +758,25 @@ body .t-button {
     box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+body .t-button:not(.t-button--shape-circle, .t-button--shape-round) {
+  border-radius: 8px;
+}
+body .t-button:not(.t-size-s, .t-size-l, .t-button--shape-square, .t-button--shape-circle, .t-button--variant-text) {
+  min-height: 32px;
+  padding-inline: 12px;
+}
+body .t-button .t-icon { font-size: 14px; }
+body .t-button :is(.t-icon, .t-loading) + .t-button__text:not(:empty) { margin-inline-start: 6px; }
+body .t-tabs__nav-item.t-size-m { font-size: 13px; }
+body .t-tabs__nav-item.t-is-active { font-weight: 500; }
+
 body .t-button:focus-visible {
   outline: none;
   box-shadow: var(--dg-focus-ring);
 }
 
-body .t-button.t-button--variant-base.t-button--theme-primary {
+body .t-button.t-button--variant-base.t-button--theme-primary:not(.t-is-disabled) {
+  font-weight: 500;
   background-color: var(--td-brand-color);
   border-color: var(--td-brand-color);
   color: #ffffff;
@@ -622,14 +797,14 @@ body .t-button.t-button--variant-base.t-button--theme-default,
 body .t-button.t-button--variant-outline.t-button--theme-default {
   background-color: var(--td-bg-color-container);
   border-color: var(--td-component-border);
-  color: var(--td-text-color-secondary);
+  color: var(--td-text-color-primary);
 }
 
 body .t-button.t-button--variant-base.t-button--theme-default:hover:not(.t-is-disabled),
 body .t-button.t-button--variant-outline.t-button--theme-default:hover:not(.t-is-disabled) {
   background-color: var(--td-bg-color-container-hover);
-  border-color: var(--td-brand-color);
-  color: var(--td-brand-color);
+  border-color: var(--td-text-color-placeholder);
+  color: var(--td-text-color-primary);
 }
 
 /* Calm Disabled Secondary Buttons */
@@ -653,25 +828,31 @@ body .t-table {
 }
 
 body .t-table th {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--td-text-color-secondary);
-  background-color: var(--td-bg-color-container-hover);
+  font-size: 13px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--accent));
   border-bottom: 1px solid var(--td-component-stroke);
   padding-top: 11px;
   padding-bottom: 11px;
 }
 
 body .t-table td {
-  font-size: 14px;
-  color: var(--td-text-color-primary);
+  font-size: 13px;
+  color: hsl(var(--foreground));
   background-color: var(--td-bg-color-container);
   border-bottom: 1px solid var(--td-component-stroke);
-  padding-top: 12px;
-  padding-bottom: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
-body .t-table .t-button--size-small {
+body .t-table thead th:not(:last-child) {
+  background-image: linear-gradient(hsl(var(--border)), hsl(var(--border)));
+  background-position: right center;
+  background-repeat: no-repeat;
+  background-size: 1px 20px;
+}
+body .t-table .t-button.t-size-s {
   font-size: 13px;
 }
 
@@ -681,9 +862,12 @@ body .t-table__empty {
   color: var(--td-text-color-placeholder);
 }
 
-/* Flush white rows without noisy zebra striping */
-body .t-table.t-table--striped tbody tr:nth-of-type(odd) td {
-  background-color: var(--td-bg-color-container);
+/* Opaque alternating rows also cover sticky columns during horizontal scroll. */
+body .t-table tbody tr:nth-child(even):not(.t-is-selected):not(:hover) > td {
+  background-color: color-mix(in srgb, hsl(var(--accent)) 60%, hsl(var(--card)));
+}
+body .t-table tbody tr.t-is-selected > td {
+  background-color: var(--td-bg-color-container-select);
 }
 
 body .t-table.t-table--hoverable tbody tr:hover td {
@@ -693,7 +877,7 @@ body .t-table.t-table--hoverable tbody tr:hover td {
 /* Crisp opaque backdrop & hairline divider on horizontally pinned table columns */
 body .t-table th.t-table__cell--fixed-left,
 body .t-table th.t-table__cell--fixed-right {
-  background-color: var(--td-bg-color-container-hover);
+  background-color: hsl(var(--accent));
 }
 
 body .t-table td.t-table__cell--fixed-left,
@@ -711,7 +895,7 @@ body .t-table .t-table__cell--fixed-right-first {
   box-shadow: -4px 0 8px -4px rgba(0, 0, 0, 0.08);
 }
 
-/* Pagination: Soft Arcoblue Pill (#E8F3FF + #165DFF) Anchored Cleanly */
+/* Pagination: Soft Arcoblue Pill (#E8F3FF + #006BE6) Anchored Cleanly */
 body .t-table__pagination {
   padding: 14px 4px 2px;
   border-top: 1px solid var(--td-component-stroke);
@@ -805,24 +989,24 @@ body [role='dialog'] > div:last-child:has(button) {
 
 body [role='dialog'] > div:last-child button {
   height: 32px;
-  padding-left: 16px;
-  padding-right: 16px;
-  border-radius: var(--td-radius-default);
-  font-size: 14px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 400;
 }
 
 /* VbenModal Cancel Button -> Consistent White Outline Secondary Button */
 body [role='dialog'] > div:last-child button:not(.bg-primary) {
   background-color: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
+  color: var(--td-text-color-primary);
   border: 1px solid var(--td-component-border);
 }
 
 body [role='dialog'] > div:last-child button:not(.bg-primary):hover:not(:disabled) {
   background-color: var(--td-bg-color-container-hover);
-  border-color: var(--td-brand-color);
-  color: var(--td-brand-color);
+  border-color: var(--td-text-color-placeholder);
+  color: var(--td-text-color-primary);
 }
 
 body [role='dialog'] > div:last-child button.bg-primary {
@@ -899,6 +1083,24 @@ body .t-input-number .t-input-number__decrease:hover:not(.t-is-disabled),
 body .t-input-number .t-input-number__increase:hover:not(.t-is-disabled) {
   background-color: var(--td-bg-color-component-hover);
   color: var(--td-text-color-primary);
+}
+
+/* Inline sort values use one field with native stacked steppers. */
+body .t-table .dg-sort-input.t-input-number {
+  width: 72px;
+  max-width: 100%;
+  background: transparent;
+  vertical-align: middle;
+}
+body .t-table .dg-sort-input.t-input-number :is(.t-input-number__increase, .t-input-number__decrease) {
+  width: 20px;
+  height: calc(50% - 1px);
+  min-height: 0;
+  padding: 0;
+}
+.dg-sort-input:focus-within :is(.t-input-number__increase, .t-input-number__decrease) {
+  opacity: 1;
+  visibility: visible;
 }
 
 /* Radio & Checkbox */

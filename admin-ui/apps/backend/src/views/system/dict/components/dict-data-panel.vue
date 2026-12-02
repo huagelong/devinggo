@@ -1,4 +1,10 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import { logger } from '#/utils/logger';
 import type { DictApi } from '#/api/system/dict';
 
@@ -8,7 +14,7 @@ import { useVbenModal } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import { MessagePlugin } from 'tdesign-vue-next';
-import { AddIcon, DeleteIcon, SearchIcon } from '#/components/icons';
+import { AddIcon, DeleteIcon, RecycleBinIcon, RollbackIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -21,6 +27,7 @@ import {
   Space,
   Switch,
   Table,
+  Tooltip,
 } from 'tdesign-vue-next';
 
 import {
@@ -247,7 +254,7 @@ async function handleSortChange(value: number | string, row: DictDataListItem) {
 
 const [PanelModal, panelModalApi] = useVbenModal({
   footer: false,
-  class: 'w-[1200px]',
+  class: 'w-[1200px] max-w-[calc(100vw-2rem)]',
   onClosed: () => {
     currentDict.value = undefined;
     tableData.value = [];
@@ -280,16 +287,16 @@ defineExpose({
 
 <template>
   <PanelModal>
-    <div class="flex flex-col gap-4">
+    <div class="dg-crud-sheet dg-list-page dict-data-list">
       <div class="rounded-md bg-muted/50 p-3 text-sm text-foreground">
         {{ $t('system.dict.currentDict') }}：{{ currentDict ? currentDict.name : '-' }}（{{
           currentDict ? currentDict.code : '-'
         }}）
       </div>
 
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="90px" layout="inline" colon>
-          <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+      <div class="dg-crud-filter">
+        <Form :data="searchForm" layout="inline" @submit="handleSearch">
+          <div class="grid grid-cols-1 gap-x-4 gap-y-3">
             <FormItem :label="$t('system.dict.label')" name="label">
               <Input
                 v-model="searchForm.label"
@@ -325,17 +332,16 @@ defineExpose({
               />
             </FormItem>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
+          <CrudFilterActions>
             <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
-            <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
+            <Button theme="primary" type="submit">
+              {{ $t('common.search') }}
             </Button>
-          </div>
+          </CrudFilterActions>
         </Form>
       </div>
 
-      <div class="rounded-md bg-card p-4">
+      <div class="dg-crud-body">
         <div class="mb-3 flex items-center justify-between">
           <Space>
             <template v-if="!isRecycleBin">
@@ -369,65 +375,87 @@ defineExpose({
             </template>
           </Space>
 
-          <Button variant="outline" @click="handleToggleRecycleBin()">
-            {{ isRecycleBin ? $t('common.backToList') : $t('common.viewRecycleBin') }}
-          </Button>
+          <Tooltip
+            :content="isRecycleBin ? $t('common.backToList') : $t('common.viewRecycleBin')"
+          >
+            <Button
+              :aria-label="isRecycleBin ? $t('common.backToList') : $t('common.viewRecycleBin')"
+              :theme="isRecycleBin ? 'warning' : 'default'"
+              :variant="isRecycleBin ? 'base' : 'outline'"
+              shape="square"
+              @click="handleToggleRecycleBin()"
+            >
+              <template #icon>
+                <RollbackIcon v-if="isRecycleBin" />
+                <RecycleBinIcon v-else />
+              </template>
+            </Button>
+          </Tooltip>
         </div>
 
-        <Table
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          :pagination="pagination"
-          :selected-row-keys="selectedRowKeys"
-          row-key="id"
-          hover
-          stripe
-          table-layout="fixed"
-          @page-change="handlePageChange"
-          @select-change="handleSelectChange"
-        >
-          <template #sort="{ row }">
-            <InputNumber
-              :value="row.sort"
-              :min="0"
-              :max="1000"
-              size="small"
-              :disabled="isRecycleBin"
-              @change="(value: number | string) => handleSortChange(value, row)"
-            />
-          </template>
-          <template #status="{ row }">
-            <Switch
-              :disabled="isRecycleBin"
-              :value="Number(row.status) === 1"
-              @change="(value: unknown) => handleStatusSwitchChange(row, value)"
-            />
-          </template>
-          <template #action="{ row }">
-            <div class="flex items-center justify-center gap-1">
-              <template v-if="!isRecycleBin">
-                <Button size="small" theme="primary" variant="outline" @click="handleEdit(row)">
-                  {{ $t('common.edit') }}
-                </Button>
-                <Popconfirm :content="$t('system.dict.confirmDeleteData')" @confirm="handleDelete(row)">
-                  <Button size="small" theme="danger" variant="outline">{{ $t('common.delete') }}</Button>
-                </Popconfirm>
-              </template>
-              <template v-else>
-                <Popconfirm :content="$t('system.dict.confirmRecovery')" @confirm="handleRecovery(row)">
-                  <Button size="small" theme="primary" variant="outline">{{ $t('common.recovery') }}</Button>
-                </Popconfirm>
-                <Popconfirm :content="$t('system.dict.confirmPermanentDelete')" @confirm="handleDelete(row)">
-                  <Button size="small" theme="danger" variant="outline">{{ $t('common.permanentDelete') }}</Button>
-                </Popconfirm>
-              </template>
-            </div>
-          </template>
-        </Table>
+        <CrudTableFrame :columns="columns" @refresh="fetchTableData" v-slot="{ columns: visibleTableColumns }">
+          <Table
+            :columns="visibleTableColumns"
+            :data="tableData"
+            :loading="loading"
+            :pagination="pagination"
+            :selected-row-keys="selectedRowKeys"
+            row-key="id"
+            hover
+            stripe
+            table-layout="fixed"
+            @page-change="handlePageChange"
+            @select-change="handleSelectChange"
+          >
+            <template #topContent><CrudTopScrollbar /></template>
+            <template #sort="{ row }">
+              <InputNumber class="dg-sort-input" theme="column"
+                :value="row.sort"
+                :min="0"
+                :max="1000"
+                size="small"
+                :disabled="isRecycleBin"
+                @change="(value: number | string) => handleSortChange(value, row)"
+              />
+            </template>
+            <template #status="{ row }">
+              <Switch
+                :disabled="isRecycleBin"
+                :value="Number(row.status) === 1"
+                @change="(value: unknown) => handleStatusSwitchChange(row, value)"
+              />
+            </template>
+            <template #action="{ row }">
+              <div class="flex items-center justify-center gap-1">
+                <template v-if="!isRecycleBin">
+                  <Button size="small" theme="primary" variant="outline" @click="handleEdit(row)">
+                    {{ $t('common.edit') }}
+                  </Button>
+                  <Popconfirm :content="$t('system.dict.confirmDeleteData')" @confirm="handleDelete(row)">
+                    <Button size="small" theme="danger" variant="outline">{{ $t('common.delete') }}</Button>
+                  </Popconfirm>
+                </template>
+                <template v-else>
+                  <Popconfirm :content="$t('system.dict.confirmRecovery')" @confirm="handleRecovery(row)">
+                    <Button size="small" theme="primary" variant="outline">{{ $t('common.recovery') }}</Button>
+                  </Popconfirm>
+                  <Popconfirm :content="$t('system.dict.confirmPermanentDelete')" @confirm="handleDelete(row)">
+                    <Button size="small" theme="danger" variant="outline">{{ $t('common.permanentDelete') }}</Button>
+                  </Popconfirm>
+                </template>
+              </div>
+            </template>
+          </Table>
+        </CrudTableFrame>
       </div>
 
       <DictDataFormModal ref="dictDataModalRef" @success="fetchTableData" />
     </div>
   </PanelModal>
 </template>
+
+<style scoped>
+.dict-data-list { flex: none; }
+.dict-data-list > .dg-crud-body { flex: none; }
+.dict-data-list :deep(.t-table) { flex: none; }
+</style>

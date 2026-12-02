@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import type { DataMaintainApi } from '#/api/system/data-maintain';
 import type { MonitorApi } from '#/api/system/monitor';
 
@@ -408,8 +410,8 @@ async function fetchTableInfo(options?: { reset?: boolean }) {
   }
 }
 
-async function loadTableDetail(tableName: string) {
-  if (!activeGroup.value || tableDetailMap.value[tableName] || tableDetailLoadingMap.value[tableName]) {
+async function loadTableDetail(tableName: string, force = false) {
+  if (!activeGroup.value || (!force && tableDetailMap.value[tableName]) || tableDetailLoadingMap.value[tableName]) {
     return;
   }
 
@@ -759,62 +761,66 @@ onUnmounted(() => {
                 </Tag>
               </div>
 
-              <Table
-                row-key="name"
-                expand-on-row-click
-                hover
-                stripe
-                :columns="tableColumns"
-                :data="tableInfoList"
-                :expanded-row-keys="expandedTableKeys"
-                :loading="tableInfoLoading"
-                size="small"
-                @expand-change="handleTableExpandChange"
-              >
-                <template #comment="{ row }">
-                  <span :title="row.comment || '-'">{{ row.comment || '-' }}</span>
-                </template>
-                <template #data_length="{ row }">
-                  {{ formatBytes(row.data_length ?? 0) }}
-                </template>
-                <template #expandedRow="{ row }">
-                  <div class="rounded-lg border border-border/70 bg-muted/10 p-4">
-                    <div class="mb-3 grid grid-cols-2 gap-3 text-sm tabular-nums text-muted-foreground xl:grid-cols-5">
-                      <div>{{ $t('system.dataMaintain.engine') }}: {{ row.engine || '-' }}</div>
-                      <div>{{ $t('system.dataMaintain.collation') }}: {{ row.collation || '-' }}</div>
-                      <div>{{ $t('system.dataMaintain.rows') }}: {{ row.rows ?? '-' }}</div>
-                      <div>{{ $t('system.dataMaintain.tableSize') }}: {{ formatBytes(row.data_length ?? 0) }}</div>
-                      <div>{{ $t('common.updateTime') }}: {{ formatQueueMonitorTime(row.update_time) || '-' }}</div>
-                    </div>
+              <CrudTableFrame :columns="tableColumns" @refresh="fetchTableInfo()" v-slot="{ columns: visibleTableColumns }">
+                <Table
+                  row-key="name"
+                  expand-on-row-click
+                  hover
+                  stripe
+                  :columns="visibleTableColumns"
+                  :data="tableInfoList"
+                  :expanded-row-keys="expandedTableKeys"
+                  :loading="tableInfoLoading"
+                  size="small"
+                  @expand-change="handleTableExpandChange"
+                >
+                  <template #comment="{ row }">
+                    <span :title="row.comment || '-'">{{ row.comment || '-' }}</span>
+                  </template>
+                  <template #data_length="{ row }">
+                    {{ formatBytes(row.data_length ?? 0) }}
+                  </template>
+                  <template #expandedRow="{ row }">
+                    <div class="rounded-lg border border-border/70 bg-muted/10 p-4">
+                      <div class="mb-3 grid grid-cols-2 gap-3 text-sm tabular-nums text-muted-foreground xl:grid-cols-5">
+                        <div>{{ $t('system.dataMaintain.engine') }}: {{ row.engine || '-' }}</div>
+                        <div>{{ $t('system.dataMaintain.collation') }}: {{ row.collation || '-' }}</div>
+                        <div>{{ $t('system.dataMaintain.rows') }}: {{ row.rows ?? '-' }}</div>
+                        <div>{{ $t('system.dataMaintain.tableSize') }}: {{ formatBytes(row.data_length ?? 0) }}</div>
+                        <div>{{ $t('common.updateTime') }}: {{ formatQueueMonitorTime(row.update_time) || '-' }}</div>
+                      </div>
 
-                    <Table
-                      row-key="field"
-                      size="small"
-                      :bordered="false"
-                      :columns="detailTableColumns"
-                      :data="tableDetailMap[row.name] ?? []"
-                      :loading="!!tableDetailLoadingMap[row.name]"
-                    >
-                      <template #nullable="{ row: columnRow }">
-                        <Tag :theme="columnRow.nullable ? 'success' : 'default'" variant="light">
-                          {{ columnRow.nullable ? $t('system.dataMaintain.yes') : $t('system.dataMaintain.no') }}
-                        </Tag>
-                      </template>
-                      <template #default_value="{ row: columnRow }">
-                        {{ columnRow.default_value || '-' }}
-                      </template>
-                      <template #key="{ row: columnRow }">
-                        <Tag :theme="fieldKeyTheme(columnRow.key)" variant="light">
-                          {{ fieldKeyLabel(columnRow.key) }}
-                        </Tag>
-                      </template>
-                      <template #comment="{ row: columnRow }">
-                        {{ columnRow.comment || '-' }}
-                      </template>
-                    </Table>
-                  </div>
-                </template>
-              </Table>
+                      <CrudTableFrame :columns="detailTableColumns" @refresh="loadTableDetail(row.name, true)" v-slot="{ columns: visibleTableColumns }">
+                        <Table
+                          row-key="field"
+                          size="small"
+                          :bordered="false"
+                          :columns="visibleTableColumns"
+                          :data="tableDetailMap[row.name] ?? []"
+                          :loading="!!tableDetailLoadingMap[row.name]"
+                        >
+                          <template #nullable="{ row: columnRow }">
+                            <Tag :theme="columnRow.nullable ? 'success' : 'default'" variant="light">
+                              {{ columnRow.nullable ? $t('system.dataMaintain.yes') : $t('system.dataMaintain.no') }}
+                            </Tag>
+                          </template>
+                          <template #default_value="{ row: columnRow }">
+                            {{ columnRow.default_value || '-' }}
+                          </template>
+                          <template #key="{ row: columnRow }">
+                            <Tag :theme="fieldKeyTheme(columnRow.key)" variant="light">
+                              {{ fieldKeyLabel(columnRow.key) }}
+                            </Tag>
+                          </template>
+                          <template #comment="{ row: columnRow }">
+                            {{ columnRow.comment || '-' }}
+                          </template>
+                        </Table>
+                      </CrudTableFrame>
+                    </div>
+                  </template>
+                </Table>
+              </CrudTableFrame>
 
               <div
                 v-if="!tableInfoLoading && tableInfoList.length === 0"

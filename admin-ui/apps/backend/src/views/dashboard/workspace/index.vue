@@ -222,24 +222,6 @@ function formatTime(time: string) {
   return date.toLocaleDateString(preferences.app.locale || 'zh-CN');
 }
 
-const greetingText = computed(() => {
-  const hour = new Date().getHours();
-  if (hour < 6) return $t('dashboard.workspace.greetingDawn');
-  if (hour < 12) return $t('dashboard.workspace.greetingMorning');
-  if (hour < 14) return $t('dashboard.workspace.greetingNoon');
-  if (hour < 18) return $t('dashboard.workspace.greetingAfternoon');
-  return $t('dashboard.workspace.greetingEvening');
-});
-
-const formattedToday = computed(() => {
-  return new Date().toLocaleDateString(preferences.app.locale || 'zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  });
-});
-
 onMounted(() => {
   void fetchUnreadMessages();
   void fetchNoticeList();
@@ -247,284 +229,254 @@ onMounted(() => {
 </script>
 
 <template>
-  <Page>
-    <div class="flex flex-col gap-4">
-      <!-- Welcome Header -->
-      <div
-        class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card px-6 py-5"
-      >
-        <div class="flex items-center gap-4">
+  <Page auto-content-height>
+    <div
+      class="workspace-sheet dg-workbench flex min-h-full flex-col"
+    >
+      <header class="workspace-identity dg-workbench-panel">
+        <VbenIcon
+          icon="lucide:circle-user-round"
+          class="h-8 w-8 shrink-0 text-primary"
+        />
+        <div class="min-w-0 flex-1">
+          <h1 class="break-words text-base font-semibold">
+            {{ userStore.userInfo?.realName || userStore.userInfo?.username }}
+          </h1>
           <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted"
+            class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground"
           >
-            <img
-              :src="userStore.userInfo?.avatar || preferences.app.defaultAvatar"
-              :alt="
-                userStore.userInfo?.realName ||
-                userStore.userInfo?.username ||
-                'avatar'
-              "
-              class="h-full w-full object-cover"
-            />
-          </div>
-          <div>
-            <h1 class="text-xl font-semibold tracking-tight text-foreground">
-              {{ greetingText }}，{{
-                userStore.userInfo?.realName || userStore.userInfo?.username
-              }}
-            </h1>
-            <p class="mt-0.5 text-sm text-muted-foreground">
-              {{ $t('dashboard.workspace.welcomeDesc') }}
-            </p>
+            <span>{{ userStore.userInfo?.username }}</span>
+            <span v-if="userStore.userInfo?.roles?.length"
+              >{{ $t('system.user.role') }} ·
+              {{ userStore.userInfo.roles.join(', ') }}</span
+            >
+            <span v-if="userStore.userInfo?.email" class="break-all">{{
+              userStore.userInfo.email
+            }}</span>
           </div>
         </div>
-
-        <div
-          class="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium tabular-nums text-muted-foreground"
+        <Button
+          theme="default"
+          variant="outline"
+          @click="navigateTo('/dashboard/profile')"
+          >{{ $t('dashboard.workspace.editProfile') }}</Button
         >
-          <VbenIcon icon="lucide:calendar-days" class="h-3.5 w-3.5" />
-          <span class="text-foreground">{{ formattedToday }}</span>
+      </header>
+      <!-- Quick Nav -->
+      <section class="dg-workbench-panel">
+        <h2 class="mb-4 text-base font-medium tracking-tight text-foreground">
+          {{ $t('dashboard.workspace.quickNav') }}
+        </h2>
+        <div
+          v-if="quickNavItems.length === 0"
+          class="py-8 text-center text-sm text-muted-foreground"
+        >
+          {{ $t('dashboard.workspace.noQuickNav') }}
         </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <!-- Left Main Area -->
-        <div class="flex flex-col gap-4 lg:col-span-8">
-          <!-- Quick Nav -->
-          <section class="rounded-lg border border-border bg-card p-5">
-            <h2 class="mb-4 text-base font-medium tracking-tight text-foreground">
-              {{ $t('dashboard.workspace.quickNav') }}
-            </h2>
+        <div v-else class="quick-directory">
+          <button
+            v-for="item in quickNavItems"
+            :key="item.path"
+            type="button"
+            class="quick-entry group rounded-md border border-border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            @click="navigateTo(item.path)"
+          >
             <div
-              v-if="quickNavItems.length === 0"
-              class="py-8 text-center text-sm text-muted-foreground"
+              class="row-span-2 flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary/10 group-hover:text-primary"
             >
-              {{ $t('dashboard.workspace.noQuickNav') }}
+              <VbenIcon :icon="item.icon" class="h-4 w-4" fallback />
+            </div>
+            <div class="text-sm font-medium text-foreground">
+              {{ item.title }}
             </div>
             <div
-              v-else
-              class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+              class="col-start-2 text-xs leading-relaxed text-muted-foreground"
             >
-              <button
-                v-for="item in quickNavItems"
-                :key="item.path"
-                type="button"
-                class="group flex flex-col items-start rounded-md border border-border bg-card p-3.5 text-left transition-colors hover:border-primary/40 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                @click="navigateTo(item.path)"
+              {{ item.description }}
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <div class="workspace-feeds">
+        <!-- Unread Messages -->
+        <section class="dg-workbench-panel">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-medium tracking-tight text-foreground">
+                {{ $t('dashboard.workspace.myMessages') }}
+              </h2>
+              <span
+                v-if="unreadCount > 0"
+                class="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium tabular-nums text-primary"
               >
-                <div
-                  class="mb-2.5 flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary"
-                >
-                  <VbenIcon :icon="item.icon" class="h-4 w-4" fallback />
-                </div>
-                <div class="text-sm font-medium text-foreground">
-                  {{ item.title }}
-                </div>
-                <div class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                  {{ item.description }}
-                </div>
-              </button>
+                {{ unreadCount }} {{ $t('dashboard.workspace.unreadCount') }}
+              </span>
             </div>
-          </section>
+            <Button
+              size="small"
+              theme="default"
+              variant="text"
+              @click="goToMessageCenter"
+            >
+              {{ $t('dashboard.workspace.viewAll') }}
+            </Button>
+          </div>
 
-          <!-- Unread Messages -->
-          <section class="flex flex-1 flex-col rounded-lg border border-border bg-card p-5">
-            <div class="mb-3 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <h2 class="text-base font-medium tracking-tight text-foreground">
-                  {{ $t('dashboard.workspace.myMessages') }}
-                </h2>
-                <span
-                  v-if="unreadCount > 0"
-                  class="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium tabular-nums text-primary"
-                >
-                  {{ unreadCount }} {{ $t('dashboard.workspace.unreadCount') }}
-                </span>
+          <div
+            v-if="loading.messages"
+            class="flex items-center gap-2 py-5 text-sm text-muted-foreground"
+          >
+            {{ $t('common.loading') }}
+          </div>
+
+          <div
+            v-else-if="unreadMessages.length === 0"
+            class="flex items-center gap-2 py-5 text-sm text-muted-foreground"
+          >
+            <VbenIcon icon="lucide:inbox" class="h-4 w-4" />
+            {{ $t('dashboard.workspace.noUnreadMessages') }}
+          </div>
+
+          <div v-else class="divide-y divide-border">
+            <div
+              v-for="msg in unreadMessages"
+              :key="msg.id"
+              class="-mx-2 flex items-start gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/50"
+            >
+              <span
+                class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-foreground"
+              ></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="truncate text-sm font-medium text-foreground">
+                    {{ msg.title }}
+                  </h3>
+                  <span
+                    class="shrink-0 text-xs tabular-nums text-muted-foreground"
+                  >
+                    {{ formatTime(msg.created_at) }}
+                  </span>
+                </div>
+                <p class="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                  {{ stripHtml(msg.content) }}
+                </p>
               </div>
               <Button
                 size="small"
-                theme="default"
-                variant="text"
-                @click="goToMessageCenter"
-              >
-                {{ $t('dashboard.workspace.viewAll') }}
-              </Button>
-            </div>
-
-            <div
-              v-if="loading.messages"
-              class="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground"
-            >
-              {{ $t('common.loading') }}
-            </div>
-
-            <div
-              v-else-if="unreadMessages.length === 0"
-              class="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground"
-            >
-              {{ $t('dashboard.workspace.noUnreadMessages') }}
-            </div>
-
-            <div v-else class="divide-y divide-border">
-              <div
-                v-for="msg in unreadMessages"
-                :key="msg.id"
-                class="-mx-2 flex items-start gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/50"
-              >
-                <span
-                  class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-foreground"
-                ></span>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <h3 class="truncate text-sm font-medium text-foreground">
-                      {{ msg.title }}
-                    </h3>
-                    <span
-                      class="shrink-0 text-xs tabular-nums text-muted-foreground"
-                    >
-                      {{ formatTime(msg.created_at) }}
-                    </span>
-                  </div>
-                  <p class="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                    {{ stripHtml(msg.content) }}
-                  </p>
-                </div>
-                <Button
-                  size="small"
-                  theme="default"
-                  variant="outline"
-                  class="shrink-0"
-                  @click.stop="markAsRead(msg)"
-                >
-                  {{ $t('dashboard.workspace.markAsRead') }}
-                </Button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- Right Sidebar -->
-        <div class="flex flex-col gap-4 lg:col-span-4">
-          <!-- My Info Card -->
-          <section class="rounded-lg border border-border bg-card p-5">
-            <h2 class="mb-3 text-base font-medium tracking-tight text-foreground">
-              {{ $t('dashboard.workspace.myInfo') }}
-            </h2>
-            <div class="divide-y divide-border text-sm">
-              <div class="flex items-center justify-between gap-2 py-2.5">
-                <span class="text-xs text-muted-foreground">
-                  {{ $t('system.user.username') }}
-                </span>
-                <span class="font-medium text-foreground">
-                  {{ userStore.userInfo?.username || '-' }}
-                </span>
-              </div>
-              <div class="flex items-center justify-between gap-2 py-2.5">
-                <span class="text-xs text-muted-foreground">
-                  {{ $t('system.user.nickname') }}
-                </span>
-                <span class="font-medium text-foreground">
-                  {{ userStore.userInfo?.realName || '-' }}
-                </span>
-              </div>
-              <div class="flex items-center justify-between gap-2 py-2.5">
-                <span class="text-xs text-muted-foreground">
-                  {{ $t('system.user.role') }}
-                </span>
-                <span class="truncate font-medium text-foreground">
-                  {{ userStore.userInfo?.roles?.join(', ') || '-' }}
-                </span>
-              </div>
-              <div
-                v-if="userStore.userInfo?.email"
-                class="flex items-center justify-between gap-2 py-2.5"
-              >
-                <span class="text-xs text-muted-foreground">
-                  {{ $t('page.profile.email') }}
-                </span>
-                <span class="truncate font-medium text-foreground">
-                  {{ userStore.userInfo.email }}
-                </span>
-              </div>
-            </div>
-            <div class="mt-4 pt-1">
-              <Button
-                block
                 theme="default"
                 variant="outline"
-                @click="navigateTo('/dashboard/profile')"
+                class="shrink-0"
+                @click.stop="markAsRead(msg)"
               >
-                {{ $t('dashboard.workspace.editProfile') }}
+                {{ $t('dashboard.workspace.markAsRead') }}
               </Button>
             </div>
-          </section>
-
-          <!-- System Notices -->
-          <section class="flex flex-1 flex-col rounded-lg border border-border bg-card p-5">
-            <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-base font-medium tracking-tight text-foreground">
-                {{ $t('dashboard.workspace.systemNotice') }}
-              </h2>
-              <Button
-                v-if="noticePath"
-                size="small"
-                theme="default"
-                variant="text"
-                @click="navigateTo(noticePath)"
-              >
-                {{ $t('dashboard.workspace.more') }}
-              </Button>
-            </div>
-
-            <div
-              v-if="loading.notices"
-              class="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground"
+          </div>
+        </section>
+        <!-- System Notices -->
+        <section class="dg-workbench-panel">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-base font-medium tracking-tight text-foreground">
+              {{ $t('dashboard.workspace.systemNotice') }}
+            </h2>
+            <Button
+              v-if="noticePath"
+              size="small"
+              theme="default"
+              variant="text"
+              @click="navigateTo(noticePath)"
             >
-              {{ $t('common.loading') }}
-            </div>
+              {{ $t('dashboard.workspace.more') }}
+            </Button>
+          </div>
 
-            <div
-              v-else-if="noticeList.length === 0"
-              class="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground"
+          <div
+            v-if="loading.notices"
+            class="flex items-center gap-2 py-5 text-sm text-muted-foreground"
+          >
+            {{ $t('common.loading') }}
+          </div>
+
+          <div
+            v-else-if="noticeList.length === 0"
+            class="flex items-center gap-2 py-5 text-sm text-muted-foreground"
+          >
+            {{ $t('dashboard.workspace.noNotice') }}
+          </div>
+
+          <div v-else class="divide-y divide-border">
+            <button
+              v-for="notice in noticeList"
+              :key="notice.id"
+              type="button"
+              :disabled="!noticePath"
+              class="-mx-2 flex w-full items-center justify-between gap-3 rounded-md px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:hover:bg-transparent"
+              @click="noticePath && navigateTo(noticePath)"
             >
-              {{ $t('dashboard.workspace.noNotice') }}
-            </div>
-
-            <div v-else class="divide-y divide-border">
-              <button
-                v-for="notice in noticeList"
-                :key="notice.id"
-                type="button"
-                :disabled="!noticePath"
-                class="-mx-2 flex w-full items-center justify-between gap-3 rounded-md px-2 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:hover:bg-transparent"
-                @click="noticePath && navigateTo(noticePath)"
-              >
-                <div class="flex min-w-0 items-center gap-2">
-                  <span
-                    class="shrink-0 rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-                  >
-                    {{ $t('dashboard.workspace.announcement') }}
-                  </span>
-                  <span class="truncate text-sm font-medium text-foreground">
-                    {{ notice.title }}
-                  </span>
-                </div>
+              <div class="flex min-w-0 items-center gap-2">
                 <span
-                  class="shrink-0 text-xs tabular-nums text-muted-foreground"
+                  class="shrink-0 rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
                 >
-                  {{
-                    notice.created_at
-                      ? new Date(notice.created_at).toLocaleDateString(
-                          preferences.app.locale || 'zh-CN',
-                        )
-                      : ''
-                  }}
+                  {{ $t('dashboard.workspace.announcement') }}
                 </span>
-              </button>
-            </div>
-          </section>
-        </div>
+                <span class="truncate text-sm font-medium text-foreground">
+                  {{ notice.title }}
+                </span>
+              </div>
+              <span class="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {{
+                  notice.created_at
+                    ? new Date(notice.created_at).toLocaleDateString(
+                        preferences.app.locale || 'zh-CN',
+                      )
+                    : ''
+                }}
+              </span>
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   </Page>
 </template>
+
+<style scoped>
+.workspace-sheet {
+  container-type: inline-size;
+}
+.workspace-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+}
+.quick-directory {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.quick-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 3px 12px;
+}
+.workspace-feeds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@container (max-width: 960px) {
+  .quick-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 600px) {
+  .quick-directory,
+  .workspace-feeds {
+    grid-template-columns: 1fr;
+  }
+
+}
+</style>

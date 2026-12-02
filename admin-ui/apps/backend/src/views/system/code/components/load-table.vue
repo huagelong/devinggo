@@ -1,4 +1,6 @@
 ﻿<script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import type { GenerateApi } from '#/api/system/generate';
 
 import { ref } from 'vue';
@@ -92,19 +94,21 @@ defineExpose({ open });
         {{ $t('system.code.loadTableTip') }}
       </div>
 
-      <Table
-        :columns="columns"
-        :data="tableData"
-        :loading="tableLoading"
-        :row-selection="{
-          type: 'multiple',
-          selectedRowKeys: selectedNames,
-          onChange: handleRowSelectionChange,
-        }"
-        row-key="name"
-        hover
-        stripe
-      />
+      <CrudTableFrame :columns="columns" @refresh="fetchTableList" v-slot="{ columns: visibleTableColumns }">
+        <Table
+          :columns="visibleTableColumns"
+          :data="tableData"
+          :loading="tableLoading"
+          :row-selection="{
+            type: 'multiple',
+            selectedRowKeys: selectedNames,
+            onChange: handleRowSelectionChange,
+          }"
+          row-key="name"
+          hover
+          stripe
+        />
+      </CrudTableFrame>
 
       <div class="text-sm text-muted-foreground">
         {{ $t('system.code.selectedTableCount', { count: selectedNames.length }) }}

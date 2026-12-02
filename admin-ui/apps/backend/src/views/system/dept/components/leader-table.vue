@@ -1,4 +1,6 @@
 ﻿<script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import { computed } from 'vue';
 
 import { $t } from '@vben/locales';
@@ -31,6 +33,7 @@ interface Props {
 }
 
 interface Emits {
+  (e: 'refresh'): void;
   (e: 'page-change', pageInfo: { current: number; pageSize: number }): void;
   (e: 'select-change', keys: Array<number | string>): void;
   (e: 'delete', id: number): void;
@@ -81,34 +84,36 @@ function handleDelete(id: number) {
 
 <template>
   <div class="rounded-md border border-border bg-card p-4">
-    <Table
-      :columns="columns"
-      :data="data"
-      :loading="loading"
-      :pagination="pagination"
-      :selected-row-keys="selectedRowKeys"
-      :scroll="scrollConfig"
-      row-key="id"
-      hover
-      stripe
-      size="small"
-      @page-change="handlePageChange"
-      @select-change="handleSelectChange"
-    >
-      <template #status="{ row }">
-        <span>{{ Number(row.status) === 1 ? $t('common.statusEnabled') : $t('common.statusDisabled') }}</span>
-      </template>
+    <CrudTableFrame :columns="columns" @refresh="emit('refresh')" v-slot="{ columns: visibleTableColumns }">
+      <Table
+        :columns="visibleTableColumns"
+        :data="data"
+        :loading="loading"
+        :pagination="pagination"
+        :selected-row-keys="selectedRowKeys"
+        :scroll="scrollConfig"
+        row-key="id"
+        hover
+        stripe
+        size="small"
+        @page-change="handlePageChange"
+        @select-change="handleSelectChange"
+      >
+        <template #status="{ row }">
+          <span>{{ Number(row.status) === 1 ? $t('common.statusEnabled') : $t('common.statusDisabled') }}</span>
+        </template>
 
-      <template #action="{ row }">
-        <Popconfirm
-          :content="$t('system.dept.confirmDeleteLeader')"
-          @confirm="handleDelete(Number(row.id))"
-        >
-          <Button size="small" theme="danger" variant="outline">
-            {{ $t('common.delete') }}
-          </Button>
-        </Popconfirm>
-      </template>
-    </Table>
+        <template #action="{ row }">
+          <Popconfirm
+            :content="$t('system.dept.confirmDeleteLeader')"
+            @confirm="handleDelete(Number(row.id))"
+          >
+            <Button size="small" theme="danger" variant="outline">
+              {{ $t('common.delete') }}
+            </Button>
+          </Popconfirm>
+        </template>
+      </Table>
+    </CrudTableFrame>
   </div>
 </template>

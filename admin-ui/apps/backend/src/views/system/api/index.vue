@@ -1,5 +1,5 @@
 ﻿<script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -37,8 +37,6 @@ type ApiModalInstance = {
 };
 
 const apiModalRef = ref<ApiModalInstance>();
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 
 const columns: ApiTableColumn[] = createApiTableColumns();
 const columnOptions = createApiTableColumnOptions(columns);
@@ -115,17 +113,7 @@ const {
 
 const { getDictOptions } = useDictOptions();
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 function toIds(keys: Array<number | string>) {
   return keys.map((key) => Number(key)).filter((id) => !Number.isNaN(id));
@@ -267,17 +255,14 @@ function resolveAuthModeLabel(value?: number | string) {
 onMounted(() => {
   void fetchFilterOptions();
   void fetchTableData();
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <ApiSearchForm
         :form-data="searchForm"
         :group-options="groupOptions"
@@ -293,13 +278,11 @@ onUnmounted(() => {
         <ApiActionToolbar
           :is-recycle-bin="isRecycleBin"
           :selected-count="selectedRowKeys.length"
-          :is-fullscreen="isFullscreen"
           :visible-columns="visibleColumns"
           :column-options="columnOptions"
           @add="handleAdd"
           @batch-delete="handleBatchDelete"
           @batch-recovery="handleBatchRecovery"
-          @toggle-fullscreen="toggleFullscreen"
           @refresh="fetchTableData"
           @toggle-recycle="toggleRecycleBin"
           @update:visible-columns="(val) => (visibleColumns = val)"

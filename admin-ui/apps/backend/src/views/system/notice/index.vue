@@ -1,5 +1,9 @@
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -9,9 +13,6 @@ import {
   AddIcon,
   DeleteIcon,
   EditIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
-  SearchIcon,
 } from '#/components/icons';
 import {
   Button,
@@ -23,10 +24,10 @@ import {
   Select,
   Space,
   Table,
-  Tooltip,
 } from 'tdesign-vue-next';
 
 import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import {
   deleteNotice,
@@ -48,8 +49,6 @@ import { useNoticeCrud } from './use-notice-crud';
 
 defineOptions({ name: 'SystemNotice' });
 
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 
 type NoticeModalInstance = {
   open: (data?: NoticeListItem) => void;
@@ -209,36 +208,23 @@ function handleTableSelectChange(keys: Array<number | string>) {
   handleSelectChange(keys);
 }
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 onMounted(() => {
   void fetchNoticeTypeDict();
   void fetchTableData();
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
-          <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-12">
-            <FormItem :label="$t('system.notice.title')" class="xl:col-span-3" name="title">
+          <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
+            <FormItem :label="$t('system.notice.title')" name="title">
               <Input
                 v-model="searchForm.title"
                 :placeholder="$t('ui.placeholder.inputField', [$t('system.notice.title')])"
@@ -246,7 +232,7 @@ onUnmounted(() => {
                 @enter="handleSearch"
               />
             </FormItem>
-            <FormItem :label="$t('system.notice.type')" class="xl:col-span-3" name="type">
+            <FormItem :label="$t('system.notice.type')" name="type">
               <Select
                 v-model="searchForm.type"
                 :options="noticeTypeOptions"
@@ -255,7 +241,7 @@ onUnmounted(() => {
                 class="w-full"
               />
             </FormItem>
-            <FormItem :label="$t('common.createTime')" class="sm:col-span-2 xl:col-span-4" name="created_at">
+            <FormItem :label="$t('common.createTime')" name="created_at">
               <DateRangePicker
                 v-model="searchForm.created_at"
                 :placeholder="[$t('common.startTime'), $t('common.endTime')]"
@@ -263,20 +249,20 @@ onUnmounted(() => {
                 class="w-full"
               />
             </FormItem>
-            <div class="flex items-center justify-end gap-2 sm:col-span-2 xl:col-span-2">
+            <CrudFilterActions>
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
+                {{ $t('common.search') }}
               </Button>
-            </div>
+            </CrudFilterActions>
           </div>
         </Form>
       </div>
 
       <div class="dg-crud-body">
         <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
-        <div class="mb-3 flex items-center justify-between">
+        <div class="dg-grid-toolbar">
+          <CrudListTitle />
           <Space>
             <template v-if="!isRecycleBin">
               <Button theme="primary" @click="handleAdd">
@@ -321,19 +307,6 @@ onUnmounted(() => {
           </Space>
 
           <div class="flex items-center gap-2">
-            <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button
-                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-                shape="square"
-                variant="outline"
-                @click="toggleFullscreen"
-              >
-                <template #icon>
-                  <FullscreenExitIcon v-if="isFullscreen" />
-                  <FullscreenIcon v-else />
-                </template>
-              </Button>
-            </Tooltip>
 
             <CrudToolbar
               v-model="visibleColumns"
@@ -421,6 +394,7 @@ onUnmounted(() => {
               </template>
             </div>
           </template>
+          <template #topContent><CrudTopScrollbar /></template>
         </Table>
       </div>
     </div>

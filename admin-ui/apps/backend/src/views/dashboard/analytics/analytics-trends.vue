@@ -1,48 +1,27 @@
 <script lang="ts" setup>
 import type { EchartsUIType } from '@vben/plugins/echarts';
+import type { DashboardLoginChart } from '#/api/core/dashboard';
 
-import { nextTick, onMounted, ref, watch } from 'vue';
-
+import { onMounted, ref, watch } from 'vue';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 import { usePreferences } from '@vben/preferences';
-
-import { getDashboardLoginChartApi } from '#/api/core/dashboard';
 import { $t } from '#/locales';
-import { logger } from '#/utils/logger';
 
-import { Button, Skeleton } from 'tdesign-vue-next';
-
-interface Props {
-  days?: number;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  days: 10,
-});
-
-const emit = defineEmits<{
-  loaded: [total: number];
-}>();
-
+const props = defineProps<{ data: DashboardLoginChart }>();
 const { isDark } = usePreferences();
 const chartRef = ref<EchartsUIType>();
 const { renderEcharts } = useEcharts(chartRef);
 
-const loading = ref(true);
-const loadError = ref(false);
-const chartPayload = ref<{ chartsData: number[]; xAxis: string[] } | null>(
-  null,
-);
-
 function drawChart() {
-  if (!chartPayload.value || !chartRef.value) return;
+  if (!chartRef.value) return;
   const dark = isDark.value;
   const primaryColor = dark ? '#3c7eff' : '#165dff';
   const gridLineColor = dark ? '#333335' : '#e5e6eb';
   const axisLineColor = dark ? '#333335' : '#e5e6eb';
-  const labelColor = dark ? 'rgba(255,255,255,0.65)' : '#86909c';
+  const labelColor = dark ? 'rgba(255,255,255,0.65)' : '#596778';
 
   renderEcharts({
+    animation: false,
     tooltip: {
       trigger: 'axis',
       backgroundColor: dark ? '#2e2e30' : '#ffffff',
@@ -71,7 +50,7 @@ function drawChart() {
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: chartPayload.value.xAxis,
+      data: props.data.xAxis,
       axisLabel: {
         color: labelColor,
         fontSize: 12,
@@ -107,11 +86,11 @@ function drawChart() {
       {
         name: $t('dashboard.analytics.loginTimes'),
         type: 'line',
-        smooth: 0.35,
+        smooth: false,
         showSymbol: false,
         symbol: 'circle',
         symbolSize: 6,
-        data: chartPayload.value.chartsData,
+        data: props.data.chartsData,
         lineStyle: {
           color: primaryColor,
           width: 2,
@@ -149,63 +128,25 @@ function drawChart() {
   });
 }
 
-async function loadChartData() {
-  loading.value = true;
-  loadError.value = false;
-  try {
-    const data = await getDashboardLoginChartApi(props.days);
-    const series = data.chartsData || [];
-    chartPayload.value = {
-      xAxis: data.xAxis || [],
-      chartsData: series,
-    };
-    const sum = series.reduce((acc, n) => acc + Number(n || 0), 0);
-    emit('loaded', sum);
-    loading.value = false;
-    await nextTick();
-    drawChart();
-  } catch (error) {
-    loadError.value = true;
-    loading.value = false;
-    logger.error('Failed to load dashboard login chart', error);
-  }
-}
-
-watch(
-  () => props.days,
-  () => {
-    void loadChartData();
-  },
-);
-
-watch(isDark, () => {
-  drawChart();
-});
-
-onMounted(() => {
-  void loadChartData();
-});
+watch([isDark, () => props.data], drawChart);
+onMounted(drawChart);
 </script>
 
 <template>
-  <div class="relative h-[310px] w-full min-w-0 overflow-hidden">
-    <div
-      v-if="loadError"
-      class="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground"
-    >
-      <span>{{ $t('common.loadFailed') }}</span>
-      <Button size="small" variant="outline" @click="loadChartData">
-        {{ $t('common.retry') }}
-      </Button>
-    </div>
-    <template v-else>
-      <EchartsUI ref="chartRef" class="h-[310px] w-full" />
+  <EchartsUI ref="chartRef" height="clamp(240px, 30cqi, 340px)" class="mt-3 grow" />
+  <details class="mt-2 text-xs text-muted-foreground">
+    <summary class="w-fit cursor-pointer">
+      {{ $t('dashboard.analytics.dailyBreakdown') }}
+    </summary>
+    <dl class="mt-2 tabular-nums">
       <div
-        v-if="loading && !chartPayload"
-        class="absolute inset-0 flex flex-col justify-center gap-4 rounded-md bg-card p-6"
+        v-for="(day, index) in data.xAxis"
+        :key="day"
+        class="flex justify-between border-b border-border py-1"
       >
-        <Skeleton :loading="true" animation="gradient" :row-col="[{ width: '35%' }, { width: '100%', height: '180px' }]" />
+        <dt>{{ day }}</dt>
+        <dd>{{ data.chartsData[index] }}</dd>
       </div>
-    </template>
-  </div>
+    </dl>
+  </details>
 </template>

@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import { computed } from 'vue';
 
 import { $t } from '@vben/locales';
@@ -47,6 +49,14 @@ interface Emits {
 
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
+
+const tableColumns = computed(() => {
+  const onlyBuiltInRole = props.data.length > 0 && props.data.every((row) => row.code === 'superAdmin');
+  if (!props.isRecycleBin && onlyBuiltInRole) {
+    return props.columns.filter((column) => column.colKey !== 'action');
+  }
+  return props.columns;
+});
 
 // 虚拟滚动配置：当数据量大于100条时启用虚拟滚动
 const scrollConfig = computed(() => {
@@ -103,7 +113,7 @@ function handleUpdateDisplayColumns(value: string[]) {
 <template>
   <Table
     :display-columns="displayColumns"
-    :columns="columns"
+    :columns="tableColumns"
     :data="data"
     :loading="loading"
     :pagination="pagination"
@@ -121,7 +131,7 @@ function handleUpdateDisplayColumns(value: string[]) {
     </template>
 
     <template #sort="{ row }">
-      <InputNumber
+      <InputNumber class="dg-sort-input" theme="column"
         :disabled="isRecycleBin"
         :value="row?.sort"
         :min="0"
@@ -200,5 +210,6 @@ function handleUpdateDisplayColumns(value: string[]) {
         </template>
       </div>
     </template>
+    <template #topContent><CrudTopScrollbar /></template>
   </Table>
 </template>

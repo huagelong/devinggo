@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
 import { logger } from '#/utils/logger';
 import type { UserApi } from '#/api/system/user';
 
@@ -268,19 +270,21 @@ watch(
         </Form>
       </div>
 
-      <Table
-        :columns="columns"
-        :data="userList"
-        :loading="loading"
-        :pagination="pagination"
-        :selected-row-keys="selectedRowKeys"
-        row-key="id"
-        hover
-        stripe
-        :reserve-selected-row-on-paginate="true"
-        @page-change="handlePageChange"
-        @select-change="handleSelectChange"
-      />
+      <CrudTableFrame :columns="columns" @refresh="fetchUserList(pagination.current)" v-slot="{ columns: visibleTableColumns }">
+        <Table
+          :columns="visibleTableColumns"
+          :data="userList"
+          :loading="loading"
+          :pagination="pagination"
+          :selected-row-keys="selectedRowKeys"
+          row-key="id"
+          hover
+          stripe
+          :reserve-selected-row-on-paginate="true"
+          @page-change="handlePageChange"
+          @select-change="handleSelectChange"
+        />
+      </CrudTableFrame>
 
       <div class="flex justify-end gap-2">
         <Button theme="default" variant="outline" @click="dialogVisible = false">

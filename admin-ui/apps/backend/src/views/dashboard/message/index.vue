@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { MessageApi } from '#/api/core/message';
 import type { PrimaryTableCol, RadioValue } from 'tdesign-vue-next';
 
@@ -17,9 +21,8 @@ import {
   RadioButton,
   RadioGroup,
   Table,
-  Tooltip,
 } from 'tdesign-vue-next';
-import { DeleteIcon, RefreshIcon, SearchIcon } from '#/components/icons';
+import { DeleteIcon } from '#/components/icons';
 
 import {
   deleteQueueMessageApi,
@@ -224,11 +227,11 @@ watch(latestNotification, (notification) => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full w-full gap-3.5">
-      <!-- Left Menu -->
+    <div class="inbox dg-workbench flex h-full w-full flex-col">
+      <!-- Message categories -->
       <nav
         :aria-label="$t('dashboard.message.title')"
-        class="dg-side-panel flex h-full w-48 shrink-0 flex-col py-2"
+        class="inbox-types flex shrink-0 gap-1 overflow-x-auto rounded-lg border border-border bg-card px-4"
       >
         <button
           type="button"
@@ -256,11 +259,11 @@ watch(latestNotification, (notification) => {
       </nav>
 
       <!-- Right Content -->
-      <div class="dg-crud-sheet h-full">
+      <div class="dg-crud-sheet inbox-content">
         <!-- Search Card -->
         <div class="dg-crud-filter">
           <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <div class="flex flex-wrap items-center gap-4">
+            <div class="inbox-fields flex flex-wrap items-center gap-4">
               <div class="flex items-center gap-2">
                 <span class="shrink-0 whitespace-nowrap text-muted-foreground">
                   {{ $t('dashboard.message.msgTitle') }}
@@ -290,8 +293,7 @@ watch(latestNotification, (notification) => {
                 {{ $t('common.reset') }}
               </Button>
               <Button theme="primary" @click="onSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
+                {{ $t('common.search') }}
               </Button>
             </div>
           </div>
@@ -320,57 +322,49 @@ watch(latestNotification, (notification) => {
                 <RadioButton value="2">{{ $t('dashboard.message.read') }}</RadioButton>
               </RadioGroup>
             </div>
-            <Tooltip :content="$t('common.refresh')">
-              <Button
-                :aria-label="$t('common.refresh')"
-                theme="default"
-                variant="outline"
-                shape="square"
-                @click="onSearch"
-              >
-                <template #icon><RefreshIcon /></template>
-              </Button>
-            </Tooltip>
           </div>
 
           <div class="min-h-0 flex-1 overflow-auto">
-            <Table
-              row-key="id"
-              :data="tableData"
-              :columns="columns"
-              :loading="tableLoading"
-              :pagination="pagination"
-              :selected-row-keys="selectedRowKeys"
-              :row-class-name="({ row }: { row: MessageApi.QueueMessageItem }) => (row.read_status === 1 || (row as any).read_status_int === 1) ? 'unread-row' : ''"
-              table-layout="fixed"
-              hover
-              @page-change="onPageChange"
-              @select-change="onSelectChange"
-            >
-              <template #content_type="{ row }">
-                {{ getTypeName(row?.content_type) }}
-              </template>
-              <template #action="{ row }">
-                <div class="flex items-center justify-center gap-1">
-                  <Button
-                    size="small"
-                    theme="primary"
-                    variant="text"
-                    @click="handleDetail(row)"
-                  >
-                    {{ $t('common.detail') }}
-                  </Button>
-                  <Button
-                    size="small"
-                    theme="danger"
-                    variant="text"
-                    @click="handleDelete(row)"
-                  >
-                    {{ $t('common.delete') }}
-                  </Button>
-                </div>
-              </template>
-            </Table>
+            <CrudTableFrame :columns="columns" @refresh="fetchData" v-slot="{ columns: visibleTableColumns }">
+              <Table
+                row-key="id"
+                :data="tableData"
+                :columns="visibleTableColumns"
+                :loading="tableLoading"
+                :pagination="pagination"
+                :selected-row-keys="selectedRowKeys"
+                :row-class-name="({ row }: { row: MessageApi.QueueMessageItem }) => (row.read_status === 1 || (row as any).read_status_int === 1) ? 'unread-row' : ''"
+                table-layout="fixed"
+                hover
+                @page-change="onPageChange"
+                @select-change="onSelectChange"
+              >
+                <template #content_type="{ row }">
+                  {{ getTypeName(row?.content_type) }}
+                </template>
+                <template #action="{ row }">
+                  <div class="flex items-center justify-center gap-1">
+                    <Button
+                      size="small"
+                      theme="primary"
+                      variant="text"
+                      @click="handleDetail(row)"
+                    >
+                      {{ $t('common.detail') }}
+                    </Button>
+                    <Button
+                      size="small"
+                      theme="danger"
+                      variant="text"
+                      @click="handleDelete(row)"
+                    >
+                      {{ $t('common.delete') }}
+                    </Button>
+                  </div>
+                </template>
+                <template #topContent><CrudTopScrollbar /></template>
+              </Table>
+            </CrudTableFrame>
           </div>
         </div>
       </div>
@@ -381,7 +375,7 @@ watch(latestNotification, (notification) => {
         :close-btn="true"
         :header="$t('dashboard.message.msgDetail')"
         :footer="false"
-        size="640px"
+        :size="'min(640px, 100vw)'"
         destroy-on-close
       >
         <div class="flex flex-col gap-4 py-2">
@@ -401,20 +395,21 @@ watch(latestNotification, (notification) => {
 </template>
 
 <style scoped>
+.inbox { container-type: inline-size; }
+
 .menu-item {
   display: flex;
-  width: calc(100% - 16px);
+  flex: none;
   gap: 8px;
   align-items: center;
-  padding: 10px 16px;
-  margin: 2px 8px;
+  padding: 10px 12px;
   font-size: 14px;
   color: hsl(var(--muted-foreground));
   text-align: left;
   cursor: pointer;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-bottom: 2px solid transparent;
   transition: background-color 0.2s, color 0.2s;
 }
 
@@ -431,7 +426,7 @@ watch(latestNotification, (notification) => {
 .menu-item.active {
   font-weight: 500;
   color: hsl(var(--primary));
-  background-color: hsl(var(--primary) / 0.1);
+  border-bottom-color: hsl(var(--primary));
 }
 
 :deep(.unread-row) {
@@ -440,5 +435,12 @@ watch(latestNotification, (notification) => {
 
 :deep(.unread-row:hover) {
   background-color: hsl(var(--primary) / 0.15) !important;
+}
+@container (max-width: 600px) {
+  .inbox-fields, .inbox-fields > div { width: 100%; }
+  .inbox-fields > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); }
+  .inbox-fields :is(.w-48, .w-64) { width: 100%; }
+  .inbox-content { overflow: auto; }
+  .dg-crud-body { flex: 1 0 330px; }
 }
 </style>

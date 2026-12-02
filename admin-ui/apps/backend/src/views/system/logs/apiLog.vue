@@ -1,4 +1,10 @@
 <script lang="ts" setup>
+import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
+
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { LogApi } from '#/api/system/log';
 
 import { onMounted, ref } from 'vue';
@@ -10,7 +16,6 @@ import { message } from '#/adapter/tdesign';
 import { getApiLogPageList } from '#/api/system/log';
 import { logger } from '#/utils/logger';
 
-import { SearchIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -99,7 +104,7 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
           <div class="grid grid-cols-4 gap-x-4 gap-y-3">
@@ -133,39 +138,41 @@ onMounted(() => {
               />
             </FormItem>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
+          <CrudFilterActions>
             <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
             <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
+              {{ $t('common.search') }}
             </Button>
-          </div>
+          </CrudFilterActions>
         </Form>
       </div>
 
       <div class="dg-crud-body">
-        <Table
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          :pagination="pagination"
-          row-key="id"
-          hover
-          stripe
-          @page-change="handlePageChange"
-        >
-        <template #response_code="{ row }">
-          <Tag :theme="String(row.response_code) === '200' ? 'success' : 'danger'" variant="light">
-            {{ row.response_code }}
-          </Tag>
-        </template>
+        <CrudTableFrame :columns="columns" @refresh="fetchTableData" v-slot="{ columns: visibleTableColumns }">
+          <Table
+            :columns="visibleTableColumns"
+            :data="tableData"
+            :loading="loading"
+            :pagination="pagination"
+            row-key="id"
+            hover
+            stripe
+            @page-change="handlePageChange"
+          >
+          <template #response_code="{ row }">
+            <Tag :theme="String(row.response_code) === '200' ? 'success' : 'danger'" variant="light">
+              {{ row.response_code }}
+            </Tag>
+          </template>
 
-        <template #remark="{ row }">
-          <span class="block max-w-[320px] truncate">
-            {{ row?.remark || '-' }}
-          </span>
-        </template>
-        </Table>
+          <template #remark="{ row }">
+            <span class="block max-w-[320px] truncate">
+              {{ row?.remark || '-' }}
+            </span>
+          </template>
+            <template #topContent><CrudTopScrollbar /></template>
+          </Table>
+        </CrudTableFrame>
       </div>
     </div>
   </Page>

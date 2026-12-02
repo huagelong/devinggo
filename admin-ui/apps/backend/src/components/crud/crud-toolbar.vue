@@ -1,11 +1,14 @@
 <script lang="ts" setup>
 import type { OptionItem } from '#/types/common';
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { useFullscreen } from '@vueuse/core';
 
 import { $t } from '@vben/locales';
 
 import {
+  FullscreenExitIcon,
+  FullscreenIcon,
   RecycleBinIcon,
   RefreshIcon,
   RollbackIcon,
@@ -34,6 +37,14 @@ const emit = defineEmits<{
   (e: 'toggle-recycle'): void;
   (e: 'update:modelValue', value: string[]): void;
 }>();
+
+const tools = ref<HTMLElement>();
+const target = computed(() => tools.value?.closest<HTMLElement>('.dg-table-frame, .dg-crud-sheet'));
+const { isFullscreen, toggle } = useFullscreen(target);
+
+function popupContainer() {
+  return document.fullscreenElement as HTMLElement || document.body;
+}
 
 const selectedColumns = computed({
   get: () => props.modelValue || [],
@@ -68,7 +79,12 @@ function handleSelectAllChange(value: unknown) {
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
+  <div ref="tools" class="dg-table-tools flex items-center gap-2">
+    <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
+      <Button shape="square" variant="outline" :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')" @click="toggle()">
+        <template #icon><FullscreenExitIcon v-if="isFullscreen" /><FullscreenIcon v-else /></template>
+      </Button>
+    </Tooltip>
     <Tooltip :content="$t('common.refresh')">
       <Button
         :aria-label="$t('common.refresh')"
@@ -99,7 +115,7 @@ function handleSelectAllChange(value: unknown) {
     </Tooltip>
 
     <Tooltip v-if="columnOptions.length > 0" :content="$t('common.columnConfig')">
-      <Popup placement="bottom-right" trigger="click">
+      <Popup :attach="popupContainer" placement="bottom-right" trigger="click">
         <Button
           :aria-label="$t('common.columnConfig')"
           shape="square"

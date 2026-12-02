@@ -1,7 +1,11 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { CodeListItem } from './model';
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -9,6 +13,7 @@ import { $t } from '@vben/locales';
 import { dialog, message } from '#/adapter/tdesign';
 import { logger } from '#/utils/logger';
 import { deleteCode, generateCode, syncTable } from '#/api/system/generate';
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import { downloadResponseBlob } from '#/utils/download';
 
@@ -17,10 +22,7 @@ import {
   CodeIcon,
   EditIcon,
   ExportIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
   MoreIcon,
-  SearchIcon,
 } from '#/components/icons';
 import {
   Button,
@@ -32,7 +34,6 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
 } from 'tdesign-vue-next';
 
 import EditInfo from './components/edit-info.vue';
@@ -48,8 +49,6 @@ import { useCodeCrud } from './use-code-crud';
 
 defineOptions({ name: 'SystemCode' });
 
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 
 type LoadTableInstance = {
   open: () => void;
@@ -203,31 +202,18 @@ function handleSuccess() {
   void fetchTableData();
 }
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 onMounted(() => {
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
   void fetchTableData();
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
           <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -247,19 +233,19 @@ onUnmounted(() => {
                 clearable
               />
             </FormItem>
-            <div class="flex items-center justify-end gap-2">
+            <CrudFilterActions>
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
+                {{ $t('common.search') }}
               </Button>
-            </div>
+            </CrudFilterActions>
           </div>
         </Form>
       </div>
 
       <div class="dg-crud-body">
-        <div class="mb-3 flex items-center justify-between">
+        <div class="dg-grid-toolbar">
+          <CrudListTitle />
           <Space>
             <Button theme="primary" @click="handleOpenLoadTable">
               <template #icon><ExportIcon /></template>
@@ -277,19 +263,6 @@ onUnmounted(() => {
           </Space>
 
           <div class="flex items-center gap-2">
-            <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button
-                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-                shape="square"
-                variant="outline"
-                @click="toggleFullscreen"
-              >
-                <template #icon>
-                  <FullscreenExitIcon v-if="isFullscreen" />
-                  <FullscreenIcon v-else />
-                </template>
-              </Button>
-            </Tooltip>
 
             <CrudToolbar
               v-model="visibleColumns"
@@ -353,6 +326,7 @@ onUnmounted(() => {
               </Dropdown>
             </div>
           </template>
+          <template #topContent><CrudTopScrollbar /></template>
         </Table>
       </div>
     </div>

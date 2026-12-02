@@ -1,5 +1,12 @@
 {
   "analytics": {
+    "dailyBreakdown": "逐日登录次数",
+    "scheduledTasks": "定时任务",
+    "overview": "运行概览",
+    "metricsFailed": "指标加载失败",
+    "trendFailed": "登录趋势加载失败",
+    "noticesFailed": "公告加载失败",
+    "noTrend": "该时段暂无登录数据",
     "totalUsers": "用户总人数",
     "newUsers": "用户新增数",
     "totalAttachments": "附件总数",

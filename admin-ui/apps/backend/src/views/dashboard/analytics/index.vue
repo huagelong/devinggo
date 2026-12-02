@@ -1,92 +1,97 @@
 <script lang="ts" setup>
-import type { NoticeApi } from '#/api/system/notice';
+import type { MenuRecordRaw } from '@vben/types';
 
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import { Page, VbenIcon } from '@vben/common-ui';
 import { preferences } from '@vben/preferences';
 import { useAccessStore } from '@vben/stores';
+import { useNow } from '@vueuse/core';
+import { Button } from 'tdesign-vue-next';
 
-import { getDashboardStatisticsApi } from '#/api/core/dashboard';
-import { getNoticeList } from '#/api/system/common';
-import { $t } from '#/locales';
-import { logger } from '#/utils/logger';
-
+import {
+  getDashboardLoginChartApi,
+  getDashboardStatisticsApi,
+} from '#/api/core/dashboard';
+import { getQueueMessageReceiveListApi } from '#/api/core/message';
 import { RefreshIcon } from '#/components/icons';
-import { Button, Skeleton } from 'tdesign-vue-next';
+import { $t } from '#/locales';
+import { sanitizeHtml } from '#/utils/sanitize';
 
 import AnalyticsTrends from './analytics-trends.vue';
+import { useOverviewSection } from './use-overview-section';
 
 defineOptions({ name: 'DashboardAnalytics' });
 
-interface OverviewMetric {
-  icon: string;
-  key: string;
-  title: string;
-  totalTitle: string;
-  totalValue: number;
-  value: number;
+const accessStore = useAccessStore();
+const ranges = [7, 10, 30] as const;
+const days = ref<(typeof ranges)[number]>(7);
+const now = useNow({ interval: 60_000 });
+const today = computed(() =>
+  now.value.toLocaleDateString(preferences.app.locale, {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'short',
+  }),
+);
+const number = computed(() => new Intl.NumberFormat(preferences.app.locale));
+const metrics = [
+  ['loginStats', 'loginCount', 'totalLoginCount'],
+  ['userStats', 'userCount', 'totalUserCount'],
+  ['operationStats', 'operationCount', 'totalOperationCount'],
+  ['attachmentStats', 'attachmentCount', 'totalAttachmentCount'],
+] as const;
+
+const {
+  data: stats,
+  load: loadStats,
+  status: statsStatus,
+} = useOverviewSection(getDashboardStatisticsApi);
+const {
+  data: trend,
+  load: loadTrend,
+  status: trendStatus,
+} = useOverviewSection((signal) =>
+  getDashboardLoginChartApi(days.value, signal),
+);
+const {
+  data: notices,
+  load: loadNotices,
+  status: noticeStatus,
+} = useOverviewSection(async () => {
+  const list = await getQueueMessageReceiveListApi({
+    page: 1,
+    pageSize: 3,
+    orderType: 'desc',
+    content_type: 'announcement',
+    read_status: 'all',
+  });
+  return list.items ?? [];
+});
+const trendTotal = computed(() =>
+  trend.value?.chartsData.reduce((sum, n) => sum + n, 0),
+);
+const busy = computed(() =>
+  [statsStatus.value, trendStatus.value, noticeStatus.value].includes(
+    'loading',
+  ),
+);
+
+function refresh() {
+  void loadStats();
+  void loadTrend();
+  void loadNotices();
 }
 
-const router = useRouter();
-const accessStore = useAccessStore();
+watch(days, loadTrend);
+watch(() => now.value.toDateString(), refresh);
+onMounted(refresh);
 
-const loading = ref(true);
-const loadError = ref(false);
-const daysRange = ref<7 | 10 | 30>(10);
-const periodLoginTotal = ref(0);
-const notices = ref<NoticeApi.ListItem[]>([]);
-
-const rangeOptions: Array<7 | 10 | 30> = [7, 10, 30];
-
-const stats = ref({
-  usersNew: 0,
-  usersTotal: 0,
-  attachmentsNew: 0,
-  attachmentsTotal: 0,
-  loginsNew: 0,
-  loginsTotal: 0,
-  operationsNew: 0,
-  operationsTotal: 0,
-});
-
-const overviewItems = computed<OverviewMetric[]>(() => [
-  {
-    key: 'users',
-    icon: 'lucide:users',
-    title: $t('dashboard.analytics.userCount'),
-    totalTitle: $t('dashboard.analytics.totalUserCount'),
-    value: stats.value.usersNew,
-    totalValue: stats.value.usersTotal,
-  },
-  {
-    key: 'logins',
-    icon: 'lucide:log-in',
-    title: $t('dashboard.analytics.loginCount'),
-    totalTitle: $t('dashboard.analytics.totalLoginCount'),
-    value: stats.value.loginsNew,
-    totalValue: stats.value.loginsTotal,
-  },
-  {
-    key: 'operations',
-    icon: 'lucide:activity',
-    title: $t('dashboard.analytics.operationCount'),
-    totalTitle: $t('dashboard.analytics.totalOperationCount'),
-    value: stats.value.operationsNew,
-    totalValue: stats.value.operationsTotal,
-  },
-  {
-    key: 'attachments',
-    icon: 'lucide:paperclip',
-    title: $t('dashboard.analytics.attachmentCount'),
-    totalTitle: $t('dashboard.analytics.totalAttachmentCount'),
-    value: stats.value.attachmentsNew,
-    totalValue: stats.value.attachmentsTotal,
-  },
-]);
-
-function findMenu(menus: any[], matchPaths: string[], matchTitle: string): any {
+function findMenu(
+  menus: MenuRecordRaw[],
+  matchPaths: string[],
+  matchTitle: string,
+): MenuRecordRaw | undefined {
   for (const menu of menus) {
     const path = String(menu.path || '');
     if (
@@ -95,7 +100,7 @@ function findMenu(menus: any[], matchPaths: string[], matchTitle: string): any {
     ) {
       return menu;
     }
-    if (menu.children?.length > 0) {
+    if (menu.children?.length) {
       const found = findMenu(menu.children, matchPaths, matchTitle);
       if (found) return found;
     }
@@ -133,7 +138,7 @@ const quickLinks = computed(() => {
       icon: 'lucide:clock',
       matchPaths: ['/system/crontab', '/crontab'],
       matchTitle: '定时任务',
-      title: $t('system.crontab.title'),
+      title: $t('dashboard.analytics.scheduledTasks'),
     },
     {
       icon: 'lucide:settings',
@@ -147,270 +152,291 @@ const quickLinks = computed(() => {
       const m = findMenu(accessStore.accessMenus, c.matchPaths, c.matchTitle);
       if (!m) return null;
       return {
-        icon: m.icon || c.icon,
-        path: m.path as string,
-        title: (m.name as string) || c.title,
+        icon: c.icon,
+        path: m.path,
+        title: c.title,
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
 });
-
-const noticeMenuPath = computed(() => {
-  const m = findMenu(
-    accessStore.accessMenus,
-    ['/system/notice', '/notice'],
-    '系统公告',
-  );
-  return m?.path as string | undefined;
-});
-
-const formattedToday = computed(() =>
-  new Date().toLocaleDateString(preferences.app.locale || 'zh-CN', {
-    month: 'short',
-    day: 'numeric',
-    weekday: 'short',
-  }),
-);
-
-async function initData() {
-  loading.value = true;
-  loadError.value = false;
-  try {
-    const [data, noticeRes] = await Promise.all([
-      getDashboardStatisticsApi(),
-      getNoticeList({ page: 1, pageSize: 3 }).catch(() => ({ items: [] })),
-    ]);
-    stats.value = {
-      usersNew: data.userStats?.new || 0,
-      usersTotal: data.userStats?.total || 0,
-      attachmentsNew: data.attachmentStats?.new || 0,
-      attachmentsTotal: data.attachmentStats?.total || 0,
-      loginsNew: data.loginStats?.new || 0,
-      loginsTotal: data.loginStats?.total || 0,
-      operationsNew: data.operationStats?.new || 0,
-      operationsTotal: data.operationStats?.total || 0,
-    };
-    notices.value = noticeRes.items || [];
-  } catch (error) {
-    loadError.value = true;
-    logger.error('Failed to load dashboard statistics', error);
-  } finally {
-    loading.value = false;
-  }
-}
-
-onMounted(() => {
-  void initData();
-});
 </script>
 
 <template>
-  <Page>
-    <div class="flex flex-col gap-4">
-      <!-- Page Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <h1 class="text-xl font-semibold tracking-tight text-foreground">
-            {{ $t('page.dashboard.analytics') }}
-          </h1>
-          <span
-            class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-normal tabular-nums text-muted-foreground"
-          >
-            <VbenIcon icon="lucide:calendar" class="h-3.5 w-3.5" />
-            {{ formattedToday }}
-          </span>
-        </div>
-        <Button
-          :loading="loading"
-          size="small"
-          variant="outline"
-          @click="initData"
-        >
-          <template #icon><RefreshIcon /></template>
-          {{ $t('common.refresh') }}
-        </Button>
+  <Page auto-content-height>
+    <article
+      class="overview dg-workbench flex min-h-full flex-col text-card-foreground"
+    >
+      <div class="dg-workbench-panel">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+          <span class="text-sm font-medium tabular-nums">{{ today }}</span>
+          <div>
+            <Button
+              :loading="busy"
+              size="small"
+              variant="outline"
+              @click="refresh"
+            >
+              <template #icon><RefreshIcon /></template>{{ $t('common.refresh') }}
+            </Button>
+          </div>
+        </header>
+
+        <section class="metrics" :aria-busy="statsStatus === 'loading'">
+          <dl class="metric-list">
+            <div
+              v-for="[key, label, totalLabel] in metrics"
+              :key="key"
+              class="metric"
+            >
+              <dt>{{ $t(`dashboard.analytics.${label}`) }}</dt>
+              <dd class="metric-value">
+                {{ stats ? number.format(stats[key].new) : '—' }}
+              </dd>
+              <dd class="text-xs text-muted-foreground">
+                {{ $t(`dashboard.analytics.${totalLabel}`) }} ·
+                {{ stats ? number.format(stats[key].total) : '—' }}
+              </dd>
+            </div>
+          </dl>
+          <div v-if="statsStatus === 'error'" role="alert" class="section-state">
+            {{ $t('dashboard.analytics.metricsFailed') }}
+            <Button size="small" variant="outline" @click="loadStats">{{
+              $t('common.retry')
+            }}</Button>
+          </div>
+        </section>
+
       </div>
 
-      <div
-        v-if="loadError"
-        role="alert"
-        class="flex items-center justify-between rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-      >
-        <span>{{ $t('common.loadFailed') }}</span>
-        <Button size="small" theme="danger" variant="outline" @click="initData">
-          {{ $t('common.retry') }}
-        </Button>
-      </div>
-
-      <!-- Arco Design Pro KPI Strip (Restrained Neutral Hierarchy) -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div
-          v-for="item in overviewItems"
-          :key="item.key"
-          class="rounded-lg border border-border bg-card p-5"
-        >
-          <Skeleton :loading="loading" animation="gradient">
-            <div class="flex items-center justify-between pb-2">
-              <span class="text-sm font-medium text-muted-foreground">
-                {{ item.title }}
-              </span>
-              <span
-                class="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground"
+      <div class="overview-body flex-1">
+        <section class="dg-workbench-panel flex min-w-0 flex-col">
+          <header class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2>{{ $t('dashboard.analytics.loginChart') }}</h2>
+              <p
+                v-if="trend && trend.xAxis.length && trendTotal !== undefined"
+                class="mt-1 text-xs tabular-nums text-muted-foreground"
               >
-                <VbenIcon :icon="item.icon" class="h-4 w-4 shrink-0" />
-              </span>
-            </div>
-            <div
-              class="text-2xl font-semibold tracking-tight tabular-nums text-foreground"
-            >
-              {{ item.value.toLocaleString() }}
-            </div>
-            <div
-              class="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-xs text-muted-foreground"
-            >
-              <span>{{ item.totalTitle }}</span>
-              <span class="font-medium tabular-nums text-foreground">
-                {{ item.totalValue.toLocaleString() }}
-              </span>
-            </div>
-          </Skeleton>
-        </div>
-      </div>
-
-      <!-- Main Asymmetric Content: 2/3 Chart + 1/3 Quick Access & Notices -->
-      <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <!-- Login Trends Card -->
-        <section class="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-5 xl:col-span-2">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-baseline gap-2.5">
-              <h2 class="text-base font-medium tracking-tight text-foreground">
-                {{ $t('dashboard.analytics.loginChart') }}
-              </h2>
-              <span class="text-xs tabular-nums text-muted-foreground">
+                {{ trend.xAxis[0] }} – {{ trend.xAxis.at(-1) }} ·
                 {{
                   $t('dashboard.analytics.periodTotal', [
-                    periodLoginTotal.toLocaleString(),
+                    number.format(trendTotal),
                   ])
                 }}
-              </span>
+              </p>
             </div>
-
-            <!-- Range Segmented Control -->
             <div
               role="group"
               :aria-label="$t('dashboard.analytics.loginChart')"
-              class="inline-flex items-center rounded-md bg-muted p-0.5"
+              class="flex rounded-md bg-muted p-0.5"
             >
               <button
-                v-for="d in rangeOptions"
+                v-for="d in ranges"
                 :key="d"
                 type="button"
-                :aria-pressed="daysRange === d"
-                class="rounded-sm px-2.5 py-1 text-xs font-medium tabular-nums transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                :class="
-                  daysRange === d
-                    ? 'bg-card text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                "
-                @click="daysRange = d"
+                :aria-pressed="days === d"
+                class="range"
+                @click="days = d"
               >
                 {{ d }} {{ $t('common.daysUnit') }}
               </button>
             </div>
+          </header>
+          <AnalyticsTrends v-if="trend && trend.xAxis.length" :data="trend" />
+          <div v-else class="trend-state section-state" aria-live="polite">
+            <template v-if="trendStatus === 'error'"
+              >{{ $t('dashboard.analytics.trendFailed') }}
+              <Button size="small" variant="outline" @click="loadTrend">{{
+                $t('common.retry')
+              }}</Button></template
+            >
+            <template v-else>{{
+              $t(
+                trendStatus === 'loading'
+                  ? 'common.loading'
+                  : 'dashboard.analytics.noTrend',
+              )
+            }}</template>
           </div>
-
-          <AnalyticsTrends
-            :days="daysRange"
-            @loaded="(sum) => (periodLoginTotal = sum)"
-          />
         </section>
 
-        <!-- Right Column: Quick Access + Recent Notices -->
-        <div class="flex flex-col gap-4">
-          <section class="rounded-lg border border-border bg-card p-5">
-            <div class="mb-3.5 flex items-center justify-between">
-              <h2 class="text-base font-medium tracking-tight text-foreground">
-                {{ $t('dashboard.analytics.quickAccess') }}
-              </h2>
-              <button
-                type="button"
-                class="text-xs font-medium text-muted-foreground underline-offset-4 transition hover:text-primary hover:underline"
-                @click="router.push('/workspace')"
-              >
-                {{ $t('dashboard.workspace.more') }}
-              </button>
+        <aside class="dg-workbench-panel overview-rail">
+          <section>
+            <header class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2>{{ $t('dashboard.analytics.recentNotices') }}</h2>
+              <RouterLink class="quiet-link" to="/dashboard/message">{{
+                $t('page.dashboard.message')
+              }}</RouterLink>
+            </header>
+            <div
+              v-if="noticeStatus === 'error'"
+              class="section-state"
+              role="alert"
+            >
+              {{ $t('dashboard.analytics.noticesFailed') }}
+              <Button size="small" variant="outline" @click="loadNotices">{{
+                $t('common.retry')
+              }}</Button>
             </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <button
+            <p
+              v-else-if="!notices?.length"
+              class="py-4 text-sm text-muted-foreground"
+              role="status"
+            >
+              {{
+                $t(
+                  noticeStatus === 'loading'
+                    ? 'common.loading'
+                    : 'dashboard.workspace.noNotice',
+                )
+              }}
+            </p>
+            <details v-for="notice in notices" :key="notice.id" class="notice">
+              <summary>{{ notice.title }}</summary>
+              <div
+                class="notice-content"
+                v-html="sanitizeHtml(notice.content)"
+              />
+            </details>
+          </section>
+          <section v-if="quickLinks.length" class="mt-6">
+            <header class="flex items-baseline justify-between gap-2">
+              <h2>{{ $t('dashboard.analytics.quickAccess') }}</h2>
+              <RouterLink class="quiet-link" to="/workspace">{{
+                $t('dashboard.workspace.more')
+              }}</RouterLink>
+            </header>
+            <div class="mt-2 grid grid-cols-2 gap-x-3">
+              <RouterLink
                 v-for="link in quickLinks"
                 :key="link.path"
-                type="button"
-                class="flex items-center gap-2.5 rounded-md border border-border bg-card px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                @click="router.push(link.path)"
-              >
-                <VbenIcon
+                :to="link.path"
+                class="quick-link"
+                ><VbenIcon
                   :icon="link.icon"
                   class="h-4 w-4 shrink-0 text-muted-foreground"
-                  fallback
-                />
-                <span class="truncate">{{ link.title }}</span>
-              </button>
+                />{{ link.title }}</RouterLink
+              >
             </div>
           </section>
-
-          <section
-            class="flex flex-1 flex-col rounded-lg border border-border bg-card p-5"
-          >
-            <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-base font-medium tracking-tight text-foreground">
-                {{ $t('dashboard.analytics.recentNotices') }}
-              </h2>
-              <button
-                v-if="noticeMenuPath"
-                type="button"
-                class="text-xs font-medium text-muted-foreground underline-offset-4 transition hover:text-primary hover:underline"
-                @click="router.push(noticeMenuPath)"
-              >
-                {{ $t('dashboard.workspace.viewAll') }}
-              </button>
-            </div>
-
-            <div
-              v-if="notices.length === 0"
-              class="flex flex-1 items-center justify-center py-6 text-xs text-muted-foreground"
-            >
-              {{ $t('dashboard.workspace.noNotice') }}
-            </div>
-
-            <div v-else class="divide-y divide-border">
-              <button
-                v-for="notice in notices"
-                :key="notice.id"
-                type="button"
-                :disabled="!noticeMenuPath"
-                class="flex w-full items-center justify-between gap-3 py-2.5 text-left transition hover:text-primary disabled:cursor-default"
-                @click="noticeMenuPath && router.push(noticeMenuPath)"
-              >
-                <span class="truncate text-sm font-medium text-foreground">
-                  {{ notice.title }}
-                </span>
-                <span
-                  class="shrink-0 text-xs tabular-nums text-muted-foreground"
-                >
-                  {{
-                    notice.created_at
-                      ? new Date(notice.created_at).toLocaleDateString(
-                          preferences.app.locale || 'zh-CN',
-                        )
-                      : ''
-                  }}
-                </span>
-              </button>
-            </div>
-          </section>
-        </div>
+        </aside>
       </div>
-    </div>
+    </article>
   </Page>
 </template>
+
+<style scoped>
+.overview {
+  container-type: inline-size;
+}
+.overview h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.metrics {
+  margin-block-start: 12px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid hsl(var(--border));
+}
+.metric-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric + .metric {
+  padding-inline-start: clamp(0.85rem, 2vw, 2rem);
+  border-inline-start: 1px solid hsl(var(--border));
+}
+.metric-value {
+  font-size: clamp(1.65rem, 3.6cqi, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.overview-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.overview-rail {
+  min-width: 0;
+
+}
+.range {
+  border-radius: 0.25rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8125rem;
+  color: hsl(var(--muted-foreground));
+}
+.range[aria-pressed='true'] {
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+.quiet-link {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+}
+.quick-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.notice {
+  border-bottom: 1px solid hsl(var(--border));
+}
+.notice summary {
+  padding-block: 0.75rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.notice summary::marker {
+  color: hsl(var(--muted-foreground));
+}
+.notice-content {
+  padding-block-end: 1rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.notice-content :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+.overview :is(a, summary):hover {
+  color: hsl(var(--primary));
+}
+.overview :is(a, button, summary):focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+.section-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  color: hsl(var(--muted-foreground));
+}
+.trend-state {
+  min-height: 260px;
+  justify-content: center;
+}
+@container (max-width: 680px) {
+  .overview-body {
+    grid-template-columns: 1fr;
+  }
+
+}
+@container (max-width: 520px) {
+  .metric-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+  .metric:nth-child(odd) {
+    padding-inline-start: 0;
+    border: 0;
+  }
+}
+</style>

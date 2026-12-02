@@ -1,8 +1,12 @@
 <script lang="ts" setup>
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
 import type { DictApi } from '#/api/system/dict';
 import type { DictOption } from '#/composables/crud/use-dict-options';
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -16,6 +20,7 @@ import {
   recoveryDictType,
 } from '#/api/system/dict';
 import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import { useDictOptions } from '#/composables/crud/use-dict-options';
 
@@ -23,9 +28,6 @@ import {
   AddIcon,
   DeleteIcon,
   EditIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
-  SearchIcon,
 } from '#/components/icons';
 import {
   Button,
@@ -38,7 +40,6 @@ import {
   Space,
   Switch,
   Table,
-  Tooltip,
 } from 'tdesign-vue-next';
 
 import DictDataPanel from './components/dict-data-panel.vue';
@@ -52,8 +53,6 @@ import { useDictTypeCrud } from './use-dict-type-crud';
 
 defineOptions({ name: 'SystemDict' });
 
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 
 type DictTypeModalInstance = {
   open: (data?: DictApi.DictTypeSubmitPayload) => void;
@@ -97,17 +96,7 @@ const {
 
 const { getDictOptions } = useDictOptions();
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 function toIds(keys: Array<number | string>) {
   return keys.map((key) => Number(key));
@@ -218,17 +207,14 @@ function handleSuccess() {
 onMounted(() => {
   void fetchStatusOptions();
   void fetchTableData();
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+    <div class="dg-crud-sheet dg-list-page h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="90px" layout="inline">
           <div class="grid grid-cols-4 gap-x-4 gap-y-3">
@@ -266,19 +252,19 @@ onUnmounted(() => {
               />
             </FormItem>
           </div>
-          <div class="flex justify-end gap-2 pt-3">
+          <CrudFilterActions>
             <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
             <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
+              {{ $t('common.search') }}
             </Button>
-          </div>
+          </CrudFilterActions>
         </Form>
       </div>
 
       <div class="dg-crud-body">
         <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
-        <div class="mb-3 flex items-center justify-between">
+        <div class="dg-grid-toolbar">
+          <CrudListTitle />
           <Space>
             <template v-if="!isRecycleBin">
               <Button theme="primary" @click="handleAdd">
@@ -323,19 +309,6 @@ onUnmounted(() => {
           </Space>
 
           <div class="flex items-center gap-2">
-            <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button
-                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
-                shape="square"
-                variant="outline"
-                @click="toggleFullscreen"
-              >
-                <template #icon>
-                  <FullscreenExitIcon v-if="isFullscreen" />
-                  <FullscreenIcon v-else />
-                </template>
-              </Button>
-            </Tooltip>
 
             <CrudToolbar
             v-model="visibleColumns"
@@ -427,6 +400,7 @@ onUnmounted(() => {
               </template>
             </div>
           </template>
+          <template #topContent><CrudTopScrollbar /></template>
         </Table>
         </div>
       </div>

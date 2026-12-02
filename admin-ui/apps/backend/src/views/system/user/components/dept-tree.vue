@@ -98,7 +98,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex h-full w-56 flex-col bg-card">
+  <div class="flex h-full w-full flex-col bg-card">
     <div
       class="flex items-center justify-between gap-2 border-b border-border p-3"
     >
