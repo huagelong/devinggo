@@ -336,8 +336,10 @@ redis:
 
 ### WebSocket端点
 
-- **WebSocket连接**: `ws://localhost:8070/system/ws`
+- **WebSocket连接**: `ws://localhost:8070/app/{app_key}?protocol=7`
 - **HTTP认证端点**: `POST http://localhost:8070/system/pusher/auth`
+
+> `app_key` 取自系统应用表 `system_app.app_key`（需 `status=1`）；连接时未携带 `protocol` 参数时服务端默认按协议版本 7 处理。
 
 ### 频道命名规则
 
@@ -534,7 +536,7 @@ curl http://localhost:8070/health
 netstat -ano | findstr "8070"
 
 # 3. 确认WebSocket端点
-# 端点: ws://localhost:8070/system/ws
+# 端点: ws://localhost:8070/app/{app_key}?protocol=7
 ```
 
 ### 2. Private频道认证失败

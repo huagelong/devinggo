@@ -4,8 +4,8 @@
 <p align="center">
  <img src="https://svg.hamm.cn/badge.svg?key=License&value=Apache-2.0%20%2F%20MIT" />
   <img src="https://svg.hamm.cn/badge.svg?key=Version&value=2.0.0%20LTS" />
-	<img src="https://img.shields.io/badge/goframe-2.9-green" alt="goframe">
-	<img src="https://img.shields.io/badge/golang-1.23.4-blue" alt="golang">
+	<img src="https://img.shields.io/badge/goframe-2.10-green" alt="goframe">
+	<img src="https://img.shields.io/badge/golang-1.25.0-blue" alt="golang">
 	<img src="https://img.shields.io/badge/postgresql-13%2B-blue" alt="postgresql">
 </p>
 <p  align="center">
@@ -16,7 +16,7 @@
 
 ## 简介
 
-`DevingGo` 是基于 **GoFrame v2.9** 的企业级前后端一体化开发框架，采用模块化架构，内置权限管理、代码生成、任务调度等功能，支持 **Vibe Coding**（AI 辅助编程）一键生成前后端代码。
+`DevingGo` 是基于 **GoFrame v2.10** 的企业级前后端一体化开发框架，采用模块化架构，内置权限管理、代码生成、任务调度等功能，支持 **Vibe Coding**（AI 辅助编程）一键生成前后端代码。
 
 **核心特性：**
 
@@ -44,7 +44,7 @@
 
 | 类别 | 后端 | 前端 (admin-ui) |
 |------|------|------|
-| 核心 | GoFrame v2.9 / Go 1.23.4 | Vue 3 + TypeScript |
+| 核心 | GoFrame v2.10 / Go 1.25.0 | Vue 3 + TypeScript |
 | 数据库 | PostgreSQL >= 13 | — |
 | 缓存/队列 | Redis >= 5 / Asynq v0.24.1 | — |
 | 构建 | — | Vite |
@@ -85,7 +85,7 @@ devinggo/
 
 ### 环境要求
 
-Go >= 1.23.4、PostgreSQL >= 13、Redis >= 5、Make（推荐）
+Go >= 1.25.0、PostgreSQL >= 13、Redis >= 5、Make（推荐）
 
 > Windows 需安装 make，可通过 [Chocolatey](https://chocolatey.org/)、[Scoop](https://scoop.sh/) 或下载 [MinGW](https://www.mingw-w64.org/) make 并加入 PATH。
 
