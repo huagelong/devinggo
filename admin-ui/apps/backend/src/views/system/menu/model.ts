@@ -60,6 +60,7 @@ export type MenuColumnOptionItem = OptionItem<string>;
 export interface MenuTableColumn {
   align?: 'left' | 'center' | 'right';
   colKey: string;
+  ellipsis?: boolean;
   fixed?: 'left' | 'right';
   minWidth?: number;
   title?: string;

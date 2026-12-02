@@ -237,25 +237,25 @@ onUnmounted(() => {
     <div ref="tableContainerRef" class="dg-crud-sheet h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
-          <div class="grid grid-cols-4 gap-x-4 gap-y-3">
-            <FormItem :label="$t('system.notice.title')" name="title">
+          <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-12">
+            <FormItem :label="$t('system.notice.title')" class="xl:col-span-3" name="title">
               <Input
                 v-model="searchForm.title"
-                :placeholder="$t('ui.placeholder.input')"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.notice.title')])"
                 clearable
                 @enter="handleSearch"
               />
             </FormItem>
-            <FormItem :label="$t('system.notice.type')" name="type">
+            <FormItem :label="$t('system.notice.type')" class="xl:col-span-3" name="type">
               <Select
                 v-model="searchForm.type"
                 :options="noticeTypeOptions"
-                :placeholder="$t('ui.placeholder.select')"
+                :placeholder="$t('ui.placeholder.selectField', [$t('system.notice.type')])"
                 clearable
                 class="w-full"
               />
             </FormItem>
-            <FormItem :label="$t('common.createTime')" name="created_at">
+            <FormItem :label="$t('common.createTime')" class="sm:col-span-2 xl:col-span-4" name="created_at">
               <DateRangePicker
                 v-model="searchForm.created_at"
                 :placeholder="[$t('common.startTime'), $t('common.endTime')]"
@@ -263,13 +263,13 @@ onUnmounted(() => {
                 class="w-full"
               />
             </FormItem>
-          </div>
-          <div class="flex justify-end gap-2 pt-3">
-            <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
-            <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
-            </Button>
+            <div class="flex items-center justify-end gap-2 sm:col-span-2 xl:col-span-2">
+              <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
+              <Button theme="primary" @click="handleSearch">
+                <template #icon><SearchIcon /></template>
+                {{ $t('common.query') }}
+              </Button>
+            </div>
           </div>
         </Form>
       </div>

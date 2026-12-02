@@ -32,11 +32,16 @@ const filteredIcons = computed(() => {
 });
 
 function toLucideIcon(name?: string) {
-  return name ? `lucide:${name}` : '';
+  if (!name) return '';
+  return name.includes(':') ? name : `lucide:${name}`;
+}
+
+function isSelected(name: string) {
+  return props.modelValue === name || props.modelValue === `lucide:${name}`;
 }
 
 function handleSelect(name: string) {
-  emit('update:modelValue', name);
+  emit('update:modelValue', `lucide:${name}`);
   popupVisible.value = false;
 }
 
@@ -49,17 +54,18 @@ function handleSelect(name: string) {
     placement="bottom-left"
     :overlay-style="{ width: '320px' }"
   >
-    <div class="flex items-center gap-2">
+    <div class="flex w-full items-center gap-2">
       <Input
         :value="modelValue"
         :placeholder="placeholder || $t('ui.placeholder.input')"
+        class="flex-1"
         clearable
         readonly
         @clear="emit('update:modelValue', '')"
       />
       <span
         v-if="modelValue"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-gray-200"
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border bg-muted/40 text-foreground"
       >
         <VbenIcon :icon="toLucideIcon(modelValue)" class="size-4" />
       </span>
@@ -78,7 +84,8 @@ function handleSelect(name: string) {
           <div
             v-for="name in filteredIcons"
             :key="name"
-            class="flex h-9 cursor-pointer flex-col items-center justify-center rounded hover:bg-primary/10"
+            class="flex h-9 cursor-pointer flex-col items-center justify-center rounded transition-colors hover:bg-primary/10 hover:text-primary"
+            :class="isSelected(name) ? 'bg-primary/15 text-primary' : 'text-foreground'"
             :title="name"
             @click="handleSelect(name)"
           >

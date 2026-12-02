@@ -592,7 +592,7 @@ onUnmounted(() => {
           :key="card.label"
           class="rounded-lg border border-border bg-card px-4 py-3.5"
         >
-          <div class="text-[13px] font-medium text-muted-foreground">
+          <div class="text-sm font-medium text-muted-foreground">
             {{ card.label }}
           </div>
           <div class="mt-2 text-xl font-semibold tabular-nums" :class="card.tone">
@@ -641,13 +641,13 @@ onUnmounted(() => {
             </div>
             <div v-else class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
               <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-4">
-                <div class="mb-3 text-[13px] font-medium text-foreground">
+                <div class="mb-3 text-sm font-semibold text-foreground">
                   {{ $t('system.monitor.db.tps') }}
                 </div>
                 <EchartsUI ref="tpsChartRef" class="h-80 w-full" />
               </div>
               <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-4">
-                <div class="mb-3 text-[13px] font-medium text-foreground">
+                <div class="mb-3 text-sm font-semibold text-foreground">
                   {{ $t('system.monitor.db.avgQueryMs') }}
                 </div>
                 <div
@@ -678,7 +678,7 @@ onUnmounted(() => {
               </div>
 
               <div class="rounded-lg border border-border bg-muted/20 p-4">
-                <div class="text-[13px] font-medium text-foreground">
+                <div class="text-sm font-semibold text-foreground">
                   {{ $t('common.enabled') }}
                 </div>
                 <div class="mt-3 flex flex-wrap gap-2">
@@ -694,7 +694,7 @@ onUnmounted(() => {
               </div>
 
               <div class="rounded-lg border border-border bg-muted/20 p-4">
-                <div class="text-[13px] font-medium text-foreground">
+                <div class="text-sm font-semibold text-foreground">
                   {{ $t('common.disabled') }}
                 </div>
                 <div

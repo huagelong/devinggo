@@ -251,7 +251,7 @@ onMounted(() => {
         >
           <Skeleton :loading="loading" animation="gradient">
             <div class="flex items-center justify-between pb-2">
-              <span class="text-[13px] font-medium text-muted-foreground">
+              <span class="text-sm font-medium text-muted-foreground">
                 {{ item.title }}
               </span>
               <span
@@ -346,7 +346,7 @@ onMounted(() => {
                 v-for="link in quickLinks"
                 :key="link.path"
                 type="button"
-                class="flex items-center gap-2.5 rounded-md border border-border bg-card px-3 py-2.5 text-left text-[13px] font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                class="flex items-center gap-2.5 rounded-md border border-border bg-card px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 @click="router.push(link.path)"
               >
                 <VbenIcon
@@ -392,7 +392,7 @@ onMounted(() => {
                 class="flex w-full items-center justify-between gap-3 py-2.5 text-left transition hover:text-primary disabled:cursor-default"
                 @click="noticeMenuPath && router.push(noticeMenuPath)"
               >
-                <span class="truncate text-[13px] font-medium text-foreground">
+                <span class="truncate text-sm font-medium text-foreground">
                   {{ notice.title }}
                 </span>
                 <span

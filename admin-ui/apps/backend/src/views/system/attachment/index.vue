@@ -334,46 +334,49 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full gap-3.5">
-      <!-- Left Tree Slider -->
-      <div class="dg-side-panel w-52 flex-shrink-0">
-        <div class="mb-2 px-2 text-xs font-semibold text-foreground">{{ $t('system.attachment.resourceType') }}</div>
-        <div class="mb-2">
+    <div class="flex h-full min-w-0 gap-4">
+      <!-- Left Tree Panel -->
+      <div class="dg-side-panel flex w-56 flex-shrink-0 flex-col">
+        <div class="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
+          {{ $t('system.attachment.resourceType') }}
+        </div>
+        <div class="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
           <Input
             v-model="treeSearchKeyword"
             :placeholder="$t('ui.placeholder.search')"
             clearable
-            size="small"
           >
             <template #prefix-icon>
               <SearchIcon />
             </template>
           </Input>
+          <div class="min-h-0 flex-1 overflow-auto">
+            <Tree
+              v-model:value="selectedTreeKey"
+              :data="filteredTreeData"
+              :keys="{ value: 'key', label: 'title', children: 'children' }"
+              activable
+              hover
+              expand-all
+              @click="handleTreeClick"
+            >
+              <template #icon="{ node }">
+                <component :is="renderTreeIcon(node.data)" />
+              </template>
+            </Tree>
+          </div>
         </div>
-        <Tree
-          v-model:value="selectedTreeKey"
-          :data="filteredTreeData"
-          :keys="{ value: 'key', label: 'title', children: 'children' }"
-          activable
-          hover
-          expand-all
-          @click="handleTreeClick"
-        >
-          <template #icon="{ node }">
-            <component :is="renderTreeIcon(node.data)" />
-          </template>
-        </Tree>
       </div>
 
       <!-- Main Content -->
       <div ref="tableContainerRef" class="dg-crud-sheet h-full">
         <div class="dg-crud-filter">
           <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
-            <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+            <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
               <FormItem :label="$t('system.attachment.originName')" name="origin_name">
                 <Input
                   v-model="searchForm.origin_name"
-                  :placeholder="$t('ui.placeholder.input')"
+                  :placeholder="$t('ui.placeholder.inputField', [$t('system.attachment.originName')])"
                   clearable
                   @enter="handleSearch"
                 />
@@ -382,12 +385,12 @@ onUnmounted(() => {
                 <Select
                   v-model="searchForm.storage_mode"
                   :options="storageModeDictOptions.map((item) => ({ label: item.title, value: Number(item.key) }))"
-                  :placeholder="$t('ui.placeholder.select')"
+                  :placeholder="$t('ui.placeholder.selectField', [$t('system.attachment.storageMode')])"
                   clearable
                   class="w-full"
                 />
               </FormItem>
-              <FormItem :label="$t('common.createTime')" name="created_at" class="col-span-2">
+              <FormItem :label="$t('common.createTime')" name="created_at">
                 <DateRangePicker
                   v-model="searchForm.created_at"
                   :placeholder="[$t('common.startTime'), $t('common.endTime')]"
@@ -395,13 +398,13 @@ onUnmounted(() => {
                   class="w-full"
                 />
               </FormItem>
-            </div>
-            <div class="flex justify-end gap-2 pt-3">
-              <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
-              <Button theme="primary" @click="handleSearch">
-                <template #icon><SearchIcon /></template>
-                {{ $t('common.query') }}
-              </Button>
+              <div class="flex items-center justify-end gap-2">
+                <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
+                <Button theme="primary" @click="handleSearch">
+                  <template #icon><SearchIcon /></template>
+                  {{ $t('common.query') }}
+                </Button>
+              </div>
             </div>
           </Form>
         </div>
@@ -485,7 +488,7 @@ onUnmounted(() => {
           </div>
 
           <!-- List View -->
-          <div v-if="viewMode === 'list'" class="min-h-0 flex-1 overflow-auto">
+          <div v-if="viewMode === 'list'" class="min-h-0 min-w-0 flex-1 overflow-auto">
             <Table
               v-model:display-columns="displayColumns"
               :columns="columns"
@@ -495,7 +498,6 @@ onUnmounted(() => {
               :selected-row-keys="selectedRowKeys"
               row-key="id"
               hover
-              stripe
               @page-change="handlePageChange"
               @select-change="handleSelectChange"
             >

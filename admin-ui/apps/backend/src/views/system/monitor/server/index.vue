@@ -159,43 +159,43 @@ onUnmounted(() => {
           </template>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div>
-              <div class="mb-1.5 flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+              <div class="mb-1.5 flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <DesktopIcon />
                 {{ $t('system.monitor.server.os') }}
               </div>
               <div class="font-mono text-sm text-foreground">{{ serverInfo?.os || '-' }}</div>
             </div>
             <div>
-              <div class="mb-1.5 flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+              <div class="mb-1.5 flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <ServerIcon />
                 {{ $t('system.monitor.server.arch') }}
               </div>
               <div class="font-mono text-sm text-foreground">{{ serverInfo?.arch || '-' }}</div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.hostname') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.hostname') }}</div>
               <div class="font-mono text-sm text-foreground">{{ serverInfo?.hostname || '-' }}</div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.uptime') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.uptime') }}</div>
               <div class="text-sm tabular-nums text-foreground">
                 {{ serverInfo?.uptime ? formatUptime(serverInfo.uptime) : '-' }}
               </div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.serverTime') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.serverTime') }}</div>
               <div class="font-mono text-sm tabular-nums text-foreground">{{ formatQueueMonitorTime(serverInfo?.server_time) || '-' }}</div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.goVersion') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.goVersion') }}</div>
               <div class="font-mono text-sm tabular-nums text-foreground">{{ serverInfo?.go_runtime?.go_version || '-' }}</div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.goroutines') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.goroutines') }}</div>
               <div class="font-mono text-sm tabular-nums text-foreground">{{ serverInfo?.go_runtime?.goroutines || '-' }}</div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.gcStats') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.gcStats') }}</div>
               <div class="font-mono text-sm tabular-nums text-foreground">{{ serverInfo?.go_runtime?.gc_stats || '-' }}</div>
             </div>
           </div>
@@ -287,19 +287,19 @@ onUnmounted(() => {
         <Card :title="$t('system.monitor.server.goRuntime')">
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.heapAlloc') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.heapAlloc') }}</div>
               <div class="font-mono text-sm tabular-nums text-foreground">
                 {{ formatBytes(serverInfo?.go_runtime?.heap_alloc ?? 0) }}
               </div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.heapSysMemory') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.heapSysMemory') }}</div>
               <div class="font-mono text-sm tabular-nums text-foreground">
                 {{ formatBytes(serverInfo?.go_runtime?.heap_sys ?? 0) }}
               </div>
             </div>
             <div>
-              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.stackInUse') }}</div>
+              <div class="mb-1.5 text-sm font-medium text-muted-foreground">{{ $t('system.monitor.server.stackInUse') }}</div>
               <div class="font-mono text-sm tabular-nums text-foreground">
                 {{ formatBytes(serverInfo?.go_runtime?.stack_in_use ?? 0) }}
               </div>

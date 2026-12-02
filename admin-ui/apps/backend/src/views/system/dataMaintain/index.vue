@@ -198,8 +198,8 @@ onUnmounted(() => {
   <Page auto-content-height>
     <div ref="tableContainerRef" class="dg-crud-sheet h-full">
       <div class="dg-crud-filter">
-        <Form :colon="false" :data="searchForm" label-width="90px" layout="inline">
-          <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+        <Form :colon="false" :data="searchForm" label-width="88px" layout="inline">
+          <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
             <FormItem :label="$t('system.dataMaintain.dbGroup')" name="group_name">
               <Input
                 v-model="searchForm.group_name"
@@ -211,18 +211,18 @@ onUnmounted(() => {
             <FormItem :label="$t('system.dataMaintain.tableName')" name="name">
               <Input
                 v-model="searchForm.name"
-                :placeholder="$t('ui.placeholder.input')"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.dataMaintain.tableName')])"
                 clearable
                 @enter="handleSearch"
               />
             </FormItem>
-          </div>
-          <div class="flex justify-end gap-2 pt-3">
-            <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
-            <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
-            </Button>
+            <div class="flex items-center justify-end gap-2 sm:col-span-2">
+              <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
+              <Button theme="primary" @click="handleSearch">
+                <template #icon><SearchIcon /></template>
+                {{ $t('common.query') }}
+              </Button>
+            </div>
           </div>
         </Form>
       </div>

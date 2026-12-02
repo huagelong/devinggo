@@ -1,0 +1,293 @@
+<style data-app-loading="inject-css">
+  #__app-loading__ {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background-color: #f5f6f8;
+    font-family:
+      'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.36s ease;
+  }
+
+  #__app-loading__.hidden {
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  #__app-loading__.hidden .dg-splash-stage {
+    transform: scale(1.02);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Architectural dot-grid backdrop with soft radial edge fade */
+  .dg-splash-grid {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(29, 33, 41, 0.09) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse 56% 56% at 50% 48%, #1d2129 18%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse 56% 56% at 50% 48%, #1d2129 18%, transparent 80%);
+    pointer-events: none;
+  }
+
+  /* Subtle top-center brand light wash */
+  .dg-splash-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 480px;
+    height: 320px;
+    transform: translate(-50%, -62%);
+    background: radial-gradient(
+      ellipse at center,
+      rgba(22, 93, 255, 0.08) 0%,
+      rgba(22, 93, 255, 0) 70%
+    );
+    pointer-events: none;
+  }
+
+  .dg-splash-stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Precision orbital ring + DevingGo DG emblem */
+  .dg-splash-emblem {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+  }
+
+  .dg-splash-ring {
+    position: absolute;
+    inset: 0;
+    width: 88px;
+    height: 88px;
+  }
+
+  .dg-splash-ring-track {
+    stroke: rgba(29, 33, 41, 0.08);
+  }
+
+  .dg-splash-ring-arc {
+    stroke: #165dff;
+    stroke-linecap: round;
+    transform-origin: 44px 44px;
+    animation: dg-splash-orbit 1.5s cubic-bezier(0.65, 0.05, 0.36, 1) infinite;
+  }
+
+  .dg-splash-mark {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 8px;
+    background: #165dff;
+    color: #ffffff;
+    box-shadow:
+      0 1px 2px rgba(22, 93, 255, 0.24),
+      0 10px 24px -8px rgba(22, 93, 255, 0.36);
+    animation: dg-splash-breathe 2.4s ease-in-out infinite;
+  }
+
+  .dg-splash-mark svg {
+    width: 34px;
+    height: 34px;
+    display: block;
+  }
+
+  /* Brand wordmark */
+  .dg-splash-title {
+    margin-top: 22px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: #1d2129;
+  }
+
+  /* Sleek indeterminate precision progress bar */
+  .dg-splash-bar {
+    position: relative;
+    width: 144px;
+    height: 2px;
+    margin-top: 16px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: #e5e7eb;
+  }
+
+  .dg-splash-bar-beam {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44%;
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, rgba(22, 93, 255, 0.15), #165dff, rgba(22, 93, 255, 0.15));
+    animation: dg-splash-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .dg-splash-caption {
+    margin-top: 12px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    color: #5c6878;
+  }
+
+  /* Dark theme support (matches Arco Dark #17171A / #3C7EFF) */
+  .dark #__app-loading__ {
+    background-color: #17171a;
+  }
+
+  .dark .dg-splash-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  }
+
+  .dark .dg-splash-glow {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(60, 126, 255, 0.16) 0%,
+      rgba(60, 126, 255, 0) 70%
+    );
+  }
+
+  .dark .dg-splash-ring-track {
+    stroke: rgba(255, 255, 255, 0.1);
+  }
+
+  .dark .dg-splash-ring-arc {
+    stroke: #3c7eff;
+  }
+
+  .dark .dg-splash-mark {
+    background: #3c7eff;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.4),
+      0 12px 28px -8px rgba(60, 126, 255, 0.45);
+  }
+
+  .dark .dg-splash-title {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .dark .dg-splash-bar {
+    background-color: #2e2e30;
+  }
+
+  .dark .dg-splash-bar-beam {
+    background: linear-gradient(90deg, rgba(60, 126, 255, 0.15), #3c7eff, rgba(60, 126, 255, 0.15));
+  }
+
+  .dark .dg-splash-caption {
+    color: rgba(255, 255, 255, 0.56);
+  }
+
+  @keyframes dg-splash-orbit {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes dg-splash-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(0.97);
+    }
+  }
+
+  @keyframes dg-splash-slide {
+    0% {
+      transform: translateX(-110%);
+    }
+    100% {
+      transform: translateX(250%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dg-splash-ring-arc,
+    .dg-splash-mark,
+    .dg-splash-bar-beam {
+      animation: none;
+    }
+    .dg-splash-bar-beam {
+      left: 28%;
+      transform: none;
+    }
+  }
+</style>
+
+<div id="__app-loading__" class="loading" role="status" aria-live="polite">
+  <div class="dg-splash-grid" aria-hidden="true"></div>
+  <div class="dg-splash-glow" aria-hidden="true"></div>
+  <div class="dg-splash-stage">
+    <div class="dg-splash-emblem" aria-hidden="true">
+      <svg class="dg-splash-ring" viewBox="0 0 88 88" fill="none">
+        <circle
+          class="dg-splash-ring-track"
+          cx="44"
+          cy="44"
+          r="41"
+          stroke-width="1.5"
+        />
+        <circle
+          class="dg-splash-ring-arc"
+          cx="44"
+          cy="44"
+          r="41"
+          stroke-width="2"
+          stroke-dasharray="56 202"
+        />
+      </svg>
+      <div class="dg-splash-mark">
+        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+          <text
+            x="50%"
+            y="50%"
+            dominant-baseline="central"
+            text-anchor="middle"
+            font-family="Inter, Helvetica, Arial, sans-serif"
+            font-weight="700"
+            fill="#FFFFFF"
+            font-size="312"
+            letter-spacing="-10"
+          >DG</text>
+        </svg>
+      </div>
+    </div>
+    <div class="dg-splash-title"><%= VITE_APP_TITLE %></div>
+    <div class="dg-splash-bar" aria-hidden="true">
+      <div class="dg-splash-bar-beam"></div>
+    </div>
+    <div class="dg-splash-caption">正在载入工作台</div>
+  </div>
+</div>

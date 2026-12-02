@@ -4,7 +4,7 @@ import type { DictOption } from '#/composables/crud/use-dict-options';
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { Page, VbenIcon } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import { message } from '#/adapter/tdesign';
@@ -240,11 +240,11 @@ onUnmounted(() => {
     <div ref="tableContainerRef" class="dg-crud-sheet h-full">
       <div class="dg-crud-filter">
         <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
-          <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
             <FormItem :label="$t('system.menu.title')" name="name">
               <Input
                 v-model="searchForm.name"
-                :placeholder="$t('ui.placeholder.input')"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.menu.title')])"
                 clearable
                 @enter="handleSearch"
               />
@@ -252,7 +252,7 @@ onUnmounted(() => {
             <FormItem :label="$t('system.menu.code')" name="code">
               <Input
                 v-model="searchForm.code"
-                :placeholder="$t('ui.placeholder.input')"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.menu.code')])"
                 clearable
                 @enter="handleSearch"
               />
@@ -261,12 +261,12 @@ onUnmounted(() => {
               <Select
                 v-model="searchForm.status"
                 :options="statusOptions"
-                :placeholder="$t('ui.placeholder.select')"
+                :placeholder="$t('ui.placeholder.selectField', [$t('common.status')])"
                 clearable
                 class="w-full"
               />
             </FormItem>
-            <FormItem :label="$t('common.createTime')" name="created_at">
+            <FormItem :label="$t('common.createTime')" class="xl:col-span-2" name="created_at">
               <DateRangePicker
                 v-model="searchForm.created_at"
                 :placeholder="[$t('common.startTime'), $t('common.endTime')]"
@@ -274,13 +274,13 @@ onUnmounted(() => {
                 class="w-full"
               />
             </FormItem>
-          </div>
-          <div class="flex justify-end gap-2 pt-3">
-            <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
-            <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
-            </Button>
+            <div class="flex items-center justify-end gap-2">
+              <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
+              <Button theme="primary" @click="handleSearch">
+                <template #icon><SearchIcon /></template>
+                {{ $t('common.query') }}
+              </Button>
+            </div>
           </div>
         </Form>
       </div>
@@ -378,12 +378,24 @@ onUnmounted(() => {
             </Tag>
           </template>
 
+          <template #icon="{ row }">
+            <Tooltip v-if="row?.icon" :content="row.icon">
+              <span class="inline-flex items-center justify-center rounded bg-muted px-1.5 py-1 text-muted-foreground">
+                <VbenIcon :icon="row.icon.includes(':') ? row.icon : `lucide:${row.icon}`" class="size-4" />
+              </span>
+            </Tooltip>
+            <span v-else class="text-muted-foreground">-</span>
+          </template>
+
           <template #sort="{ row }">
             <InputNumber
               :value="row?.sort"
               :min="0"
               :max="1000"
               size="small"
+              theme="normal"
+              align="center"
+              class="mx-auto w-16"
               :disabled="isRecycleBin"
               @change="(value: number | string) => handleSortChange(value, row)"
             />

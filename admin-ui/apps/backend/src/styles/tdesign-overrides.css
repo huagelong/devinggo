@@ -209,6 +209,16 @@ samp,
 }
 
 /* ==========================================================================
+   Viewport Containment: Prevent Wide Tables from Blowing Out Main Content
+   ========================================================================== */
+#__vben_main_content,
+#__vben_main_content > div,
+#__vben_main_content > div > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ==========================================================================
    Dark Sidebar (semiDarkSidebar): Obsidian #1D2129 + Crisp #165DFF Active Pill
    ========================================================================== */
 aside.dark {
@@ -218,19 +228,24 @@ aside.dark {
   --background: 220 17% 14%;
   --accent: 220 15% 20%;
   --accent-foreground: 0 0% 96%;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 aside.dark .vben-menu.is-dark,
 .vben-menu.is-dark {
   --menu-background-color: #1d2129;
-  --menu-item-radius: 4px;
-  --menu-item-color: rgba(255, 255, 255, 0.78);
+  --menu-font-size: 14px;
+  --menu-item-height: 38px;
+  --menu-item-margin-x: 8px;
+  --menu-item-margin-y: 2px;
+  --menu-item-radius: 6px;
+  --menu-item-color: #a9aeb8;
   --menu-item-hover-color: #ffffff;
-  --menu-item-hover-background-color: #2b2f3a;
+  --menu-item-hover-background-color: rgba(255, 255, 255, 0.07);
   --menu-item-active-color: #ffffff;
   --menu-item-active-background-color: #165dff;
   --menu-submenu-hover-color: #ffffff;
-  --menu-submenu-hover-background-color: #2b2f3a;
+  --menu-submenu-hover-background-color: rgba(255, 255, 255, 0.07);
   --menu-submenu-active-color: #ffffff;
 }
 
@@ -274,8 +289,41 @@ body .vben-menu.is-collapse .vben-menu-tooltip__trigger {
 }
 
 /* ==========================================================================
-   Form Layout & Labels (Integer 13px Label, Full-Width Grid Controls)
+   Tabbar Polish: Crisp White Active Tab + 2px Brand Underline (No Muddy Wash)
    ========================================================================== */
+body .vben-tabs-content .tab-item {
+  font-size: 13px;
+  color: var(--td-text-color-secondary);
+}
+
+body .vben-tabs-content .tab-item span {
+  font-size: 13px;
+}
+
+body .vben-tabs-content .tab-item.is-active {
+  background-color: var(--td-bg-color-container);
+  color: var(--td-brand-color);
+  font-weight: 500;
+}
+
+body .vben-tabs-content .tab-item::after {
+  height: 2px;
+}
+
+/* ==========================================================================
+   Form Layout & Labels (Unified 14px Baseline, Full-Width Grid Controls)
+   ========================================================================== */
+body .t-form.t-form-inline:has(> .grid),
+body .t-form.t-form-inline:has(> div > .grid) {
+  display: block;
+  width: 100%;
+}
+
+body .t-form.t-form-inline:has(> .grid) > .grid,
+body .t-form.t-form-inline:has(> div > .grid) > div > .grid {
+  width: 100%;
+}
+
 .t-form .t-date-picker,
 .t-form .t-date-range-picker,
 .t-form .t-input,
@@ -289,16 +337,22 @@ body .vben-menu.is-collapse .vben-menu-tooltip__trigger {
 }
 
 .t-form__label {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--td-text-color-secondary);
 }
 
 body .grid .t-form__item,
 body .t-form-inline .grid .t-form__item {
-  margin-right: 0;
+  margin: 0;
   min-width: 0;
   width: 100%;
+}
+
+body .grid .t-form__controls,
+body .t-form-inline .grid .t-form__controls {
+  flex: 1 1 0%;
+  min-width: 0;
 }
 
 .t-form__controls {
@@ -312,6 +366,8 @@ body .t-form-inline .grid .t-form__item {
   display: flex;
   flex: 1 1 0%;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
@@ -336,7 +392,7 @@ body .t-form-inline .grid .t-form__item {
   padding: 16px 20px;
 }
 
-/* Natural height for sparse tables (no 450px chasm), sticky scroll for dense tables */
+/* Anchored table viewport: pagination stays pinned cleanly at sheet bottom */
 .dg-crud-body > .t-table,
 .dg-crud-body > .flex-1 > .t-table {
   display: flex;
@@ -344,18 +400,20 @@ body .t-form-inline .grid .t-form__item {
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  width: 100%;
   overflow: hidden;
 }
 
 .dg-crud-body > .flex-1:has(> .t-table) {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 
 .dg-crud-body > .t-table > .t-table__content,
 .dg-crud-body > .flex-1 > .t-table > .t-table__content {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
@@ -583,7 +641,7 @@ body .t-button.t-is-disabled.t-button--variant-base.t-button--theme-default {
 }
 
 /* ==========================================================================
-   Arco Design Pro Table: #F2F3F5 Crisp Header, Integer 13px/14px Type
+   Arco Design Pro Table: #F7F8FA Soft Header, Unified 14px Type Baseline
    ========================================================================== */
 body .t-table {
   font-variant-numeric: tabular-nums;
@@ -595,13 +653,13 @@ body .t-table {
 }
 
 body .t-table th {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  color: var(--td-text-color-primary);
-  background-color: var(--td-bg-color-secondarycontainer);
+  color: var(--td-text-color-secondary);
+  background-color: var(--td-bg-color-container-hover);
   border-bottom: 1px solid var(--td-component-stroke);
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: 11px;
+  padding-bottom: 11px;
 }
 
 body .t-table td {
@@ -609,8 +667,18 @@ body .t-table td {
   color: var(--td-text-color-primary);
   background-color: var(--td-bg-color-container);
   border-bottom: 1px solid var(--td-component-stroke);
-  padding-top: 11px;
-  padding-bottom: 11px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+body .t-table .t-button--size-small {
+  font-size: 13px;
+}
+
+body .t-table__empty {
+  min-height: 220px;
+  font-size: 14px;
+  color: var(--td-text-color-placeholder);
 }
 
 /* Flush white rows without noisy zebra striping */
@@ -625,7 +693,7 @@ body .t-table.t-table--hoverable tbody tr:hover td {
 /* Crisp opaque backdrop & hairline divider on horizontally pinned table columns */
 body .t-table th.t-table__cell--fixed-left,
 body .t-table th.t-table__cell--fixed-right {
-  background-color: var(--td-bg-color-secondarycontainer);
+  background-color: var(--td-bg-color-container-hover);
 }
 
 body .t-table td.t-table__cell--fixed-left,
@@ -643,15 +711,28 @@ body .t-table .t-table__cell--fixed-right-first {
   box-shadow: -4px 0 8px -4px rgba(0, 0, 0, 0.08);
 }
 
-/* Pagination: Soft Arcoblue Pill (#E8F3FF + #165DFF) */
+/* Pagination: Soft Arcoblue Pill (#E8F3FF + #165DFF) Anchored Cleanly */
 body .t-table__pagination {
   padding: 14px 4px 2px;
+  border-top: 1px solid var(--td-component-stroke);
   background-color: transparent;
 }
 
 body .t-pagination__number.t-is-current {
   background-color: var(--td-brand-color-light);
   border-color: transparent;
+  color: var(--td-brand-color);
+  font-weight: 500;
+}
+
+/* Side-Panel Tree: Unified 14px Items + Clean Arco Blue Active Pill */
+body .t-tree__item {
+  font-size: 14px;
+  border-radius: var(--td-radius-default);
+}
+
+body .t-tree__item.t-is-active > .t-tree__label {
+  background-color: var(--td-brand-color-light);
   color: var(--td-brand-color);
   font-weight: 500;
 }

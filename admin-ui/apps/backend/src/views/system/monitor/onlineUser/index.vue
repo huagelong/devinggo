@@ -171,12 +171,12 @@ onUnmounted(() => {
   <Page auto-content-height>
     <div ref="tableContainerRef" class="dg-crud-sheet h-full">
       <div class="dg-crud-filter">
-        <Form :colon="false" :data="searchForm" label-width="100px" layout="inline">
-          <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-4">
+        <Form :colon="false" :data="searchForm" label-width="88px" layout="inline">
+          <div class="grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
             <FormItem :label="$t('system.user.username')" name="username">
               <Input
                 v-model="searchForm.username"
-                :placeholder="$t('ui.placeholder.input')"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.user.username')])"
                 clearable
                 @enter="handleSearch"
               />
@@ -185,20 +185,20 @@ onUnmounted(() => {
               <Select
                 v-model="searchForm.app_id"
                 :options="appOptions"
-                :placeholder="$t('ui.placeholder.select')"
+                :placeholder="$t('ui.placeholder.selectField', [$t('system.monitor.onlineUser.app')])"
                 clearable
                 class="w-full"
               />
             </FormItem>
-          </div>
-          <div class="flex justify-end gap-2 pt-3">
-            <Button theme="default" @click="handleReset">
-              {{ $t('common.reset') }}
-            </Button>
-            <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
-            </Button>
+            <div class="flex items-center justify-end gap-2 sm:col-span-2">
+              <Button theme="default" @click="handleReset">
+                {{ $t('common.reset') }}
+              </Button>
+              <Button theme="primary" @click="handleSearch">
+                <template #icon><SearchIcon /></template>
+                {{ $t('common.query') }}
+              </Button>
+            </div>
           </div>
         </Form>
       </div>

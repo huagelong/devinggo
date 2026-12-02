@@ -142,17 +142,21 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full gap-4">
-      <!-- Left Tree Slider -->
-      <div class="dg-side-panel w-52 flex-shrink-0 p-3">
-        <div class="mb-2 px-2 text-[13px] font-medium text-foreground">{{ $t('system.upload.fileType') }}</div>
-        <Tree
-          v-model:value="selectedTreeKey"
-          :data="treeData"
-          hover
-          expand-all
-          @change="handleTreeChange"
-        />
+    <div class="flex h-full min-w-0 gap-4">
+      <!-- Left Tree Panel -->
+      <div class="dg-side-panel flex w-56 flex-shrink-0 flex-col">
+        <div class="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">
+          {{ $t('system.upload.fileType') }}
+        </div>
+        <div class="min-h-0 flex-1 overflow-auto p-3">
+          <Tree
+            v-model:value="selectedTreeKey"
+            :data="treeData"
+            hover
+            expand-all
+            @change="handleTreeChange"
+          />
+        </div>
       </div>
 
       <!-- Main Content -->
