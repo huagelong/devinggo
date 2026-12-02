@@ -21,7 +21,7 @@ description: DevingGo 项目初始化与本地开发环境配置流程。用于�
 - 前端在 `admin-ui/`，开发命令是 `pnpm dev:backend`，默认端口来自 `admin-ui/apps/backend/.env.development`，常见值为 `5999`。
 - 前端开发代理在 `admin-ui/apps/backend/vite.config.ts`，`/api` 转发到 `http://localhost:8070`。
 - 前端要求来自 `admin-ui/package.json`：Node `>=20.19.0`，pnpm `>=10.0.0`，声明包管理器 `pnpm@10.32.1`。
-- 后端要求来自 `go.mod`：Go `1.25.0`。GoFrame 依赖为 `github.com/gogf/gf/v2 v2.10.6`。
+- 后端要求来自 `go.mod`：Go `1.26.11`。GoFrame 依赖为 `github.com/gogf/gf/v2 v2.10.6`。
 - 必需外部服务：PostgreSQL `>=13`、Redis `>=5`。
 - 配置样例：`manifest/config/config.example.yaml`、`hack/config.example.yaml`。真实配置通常是 `manifest/config/config.yaml`、`hack/config.yaml`。
 
@@ -53,7 +53,7 @@ description: DevingGo 项目初始化与本地开发环境配置流程。用于�
      psql --version
      redis-cli --version
      ```
-   - 版本判断：Go 必须满足 `1.25.0` 或兼容的更高版本；Node 必须 `>=20.19.0`；pnpm 必须 `>=10.0.0`，优先使用 `corepack prepare pnpm@10.32.1 --activate` 对齐项目声明；PostgreSQL 必须 `>=13`；Redis 必须 `>=5`。
+   - 版本判断：Go 必须满足 `1.26.11` 或兼容的更高版本；Node 必须 `>=20.19.0`；pnpm 必须 `>=10.0.0`，优先使用 `corepack prepare pnpm@10.32.1 --activate` 对齐项目声明；PostgreSQL 必须 `>=13`；Redis 必须 `>=5`。
    - 如果工具已安装且版本满足要求，不要重复安装。
 
 3. 检查 GoFrame CLI
