@@ -20,12 +20,12 @@ Unlike generic frontend-only admin templates or backend-only Go boilerplates, De
 
 ## Operating Context
 
-- **Primary environment:** Desktop web browser used during local development (`admin-ui` Vite dev server on `:5999` proxying GoFrame API on `:8070`) and production deployment (embedded or Nginx-served SPA backed by the GoFrame binary).
+- **Primary environment:** Desktop web browser used during local development (`ui` Vite dev server on `:5999` proxying GoFrame API on `:8070`) and production deployment (embedded or Nginx-served SPA backed by the GoFrame binary).
 - **Core workflows:**
   - System administration: users, departments, posts, roles, menus, dictionaries, system config groups, apps, and APIs (RBAC + data scope).
   - Operations & observability: Cron scheduled tasks (`crontab`), Asynq queue monitor, database/cache/server/online-user/Pusher monitoring, and operation/login/API logs.
   - Developer tooling: code generator (`system/code`), data maintenance (`system/dataMaintain`), and AI Skill-driven CRUD/module/worker generation.
-- **Repository architecture:** Backend and frontend share one repository (`modules/` in Go, `admin-ui/apps/backend/` in Vue 3 + TypeScript). Development happens on the `dev` branch; `master` holds verified releases.
+- **Repository architecture:** Backend and frontend share one repository (`modules/` in Go, `ui/apps/backend/` in Vue 3 + TypeScript). Development happens on the `dev` branch; `master` holds verified releases.
 
 ## Capabilities and Constraints
 
@@ -38,7 +38,7 @@ Unlike generic frontend-only admin templates or backend-only Go boilerplates, De
 ## Brand Commitments
 
 - **Name:** `DevingGo` (preserve exact capitalization in user-facing product chrome rather than lowercase `devinggo`).
-- **Assets:** Brand mark at `admin-ui/apps/backend/public/logo.svg` (canonical copy at `docs/logo.svg`).
+- **Assets:** Brand mark at `ui/apps/backend/public/logo.svg` (canonical copy at `docs/logo.svg`).
 - **Voice:** Direct, technical, developer-oriented, and pragmatic—clear labels and operational terminology over marketing fluff.
 - **Binding visual anchor (user-confirmed):** Classic Arco Design Pro dark-sidebar administration aesthetic (`#1D2129` dark sidebar with `#165DFF` active highlight, light `#F5F6F8` content canvas, unified flat cards, clear separation between inputs and buttons).
 
@@ -46,9 +46,9 @@ Unlike generic frontend-only admin templates or backend-only Go boilerplates, De
 
 - Project overview, architecture, and feature list: `README.md`
 - Engineering & branch rules: `AGENTS.md`
-- Brand logo asset: `admin-ui/apps/backend/public/logo.svg` and `docs/logo.svg`
-- Admin console application: `admin-ui/apps/backend/src/` (login, dashboard analytics/workspace/profile/message, system RBAC/CRUD, code generator, config, crontab, logs, and server/db/cache/queue/pusher monitors)
-- Bilingual locale bundles: `admin-ui/apps/backend/src/locales/langs/zh-CN/` and `admin-ui/apps/backend/src/locales/langs/en-US/`
+- Brand logo asset: `ui/apps/backend/public/logo.svg` and `docs/logo.svg`
+- Admin console application: `ui/apps/backend/src/` (login, dashboard analytics/workspace/profile/message, system RBAC/CRUD, code generator, config, crontab, logs, and server/db/cache/queue/pusher monitors)
+- Bilingual locale bundles: `ui/apps/backend/src/locales/langs/zh-CN/` and `ui/apps/backend/src/locales/langs/en-US/`
 - AI scaffolding skills: `.agents/skills/devinggo-generator/` and `.agents/skills/devinggo-project-init/`
 - **Absences not to fabricate:** No customer testimonials, case studies, pricing tiers, SLA claims, or benchmark numbers exist in the repository.
 

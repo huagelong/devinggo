@@ -18,8 +18,8 @@ node scripts/gen-crud/src/index.ts --name=user --module=system --cn-name=用户
 # Generate with custom fields
 node scripts/gen-crud/src/index.ts --name=product --module=system --cn-name=产品 --fields=id,name,code,status,sort,price,remark
 
-# Run from admin-ui directory
-cd admin-ui
+# Run from ui directory
+cd ui
 node scripts/gen-crud/src/index.ts --name=category --module=system --cn-name=分类
 ```
 

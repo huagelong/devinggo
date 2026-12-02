@@ -42,7 +42,7 @@
 
 ## 技术栈
 
-| 类别 | 后端 | 前端 (admin-ui) |
+| 类别 | 后端 | 前端 (ui) |
 |------|------|------|
 | 核心 | GoFrame v2.10 / Go 1.25.0 | Vue 3 + TypeScript |
 | 数据库 | PostgreSQL >= 13 | — |
@@ -58,7 +58,7 @@ devinggo/
 ├── api/                    # 全局 API 定义
 ├── internal/               # 内部核心（cmd/controller/logic/service/dao/model/router）
 ├── modules/                # 业务模块（插件化，含 system 核心模块）
-├── admin-ui/               # 前端管理界面（Vue3 + Vite）
+├── ui/               # 前端管理界面（Vue3 + Vite）
 ├── hack/generator/         # 代码生成器
 ├── .agents/skills/          # AI Skill 真源（Agent Skills 开放标准，Codex / opencode 等直接可用）
 ├── .claude/skills/          # Claude Code Skill 副本（make skills 生成）
@@ -243,7 +243,7 @@ asynq:
 
 - **QQ群**：483122520 ｜ 感谢 [GoFrame](https://github.com/gogf/gf)、[Asynq](https://github.com/hibiken/asynq)、[PostgreSQL](https://www.postgresql.org/)、[Redis](https://redis.io/)、[OpenTelemetry](https://opentelemetry.io/) 等开源项目
 - **后端协议**：[Apache License 2.0](LICENSE)
-- **前端协议**：[MIT License](admin-ui/LICENSE)（基于 Vue Vben Admin）
+- **前端协议**：[MIT License](ui/LICENSE)（基于 Vue Vben Admin）
 
 如果项目对您有帮助，欢迎点右上角 Star 收藏支持！
 

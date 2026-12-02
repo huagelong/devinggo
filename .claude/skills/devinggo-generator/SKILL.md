@@ -164,9 +164,9 @@ make cli
 | `worker:create` | `-module <模块> -name <名称> [-type task/cron/both]` | 创建 Worker 任务 |
 | `crud:generate` | `-m <模块> -t <表名> -n <中文名> [--frontend]` | 生成 CRUD 代码 |
 
-### 5. 前端 admin-ui CLI
+### 5. 前端 ui CLI
 
-进入 `admin-ui/` 目录执行：
+进入 `ui/` 目录执行：
 
 | 命令 | 说明 |
 |------|------|
@@ -300,7 +300,7 @@ modules/{module}/
 
 **生成的前端文件**（使用 `--frontend`）：
 ```
-admin-ui/apps/backend/src/
+ui/apps/backend/src/
 ├── api/{module}/{resource}.ts                           # 前端API
 ├── views/{module}/{resource}/
 │   ├── index.vue                                        # 页面组件
@@ -324,7 +324,7 @@ make ctrl
 # 将 resource/migrations/menu_*.sql 导入数据库
 
 # 4. 检查 i18n 翻译（前端页面显示需要）
-# 翻译会自动生成到 admin-ui/apps/backend/src/locales/langs/{zh-CN,en-US}/system.json
+# 翻译会自动生成到 ui/apps/backend/src/locales/langs/{zh-CN,en-US}/system.json
 # 如需调整，请手动修改对应语言文件
 ```
 
@@ -494,8 +494,8 @@ CREATE TABLE test_cms (
 ```
 
 **检查位置**：
-- `admin-ui/apps/backend/src/locales/langs/zh-CN/system.json`
-- `admin-ui/apps/backend/src/locales/langs/en-US/system.json`
+- `ui/apps/backend/src/locales/langs/zh-CN/system.json`
+- `ui/apps/backend/src/locales/langs/en-US/system.json`
 
 **自动生成的翻译示例**：
 ```json

@@ -1,7 +1,7 @@
 /* ==========================================================================
    DevingGo Unified Design System Bridge (Vben Shell <-> TDesign Vue Next)
    Reference: SCRM admin workspace (Arco Blue #006BE6 + Dark Sidebar #1D2129)
-   Normative Spec: admin-ui/apps/backend/DESIGN.md
+   Normative Spec: ui/apps/backend/DESIGN.md
    Architecture: Token-first styling; avoid !important on component states so
    native TDesign error/disabled/active modifiers work predictably.
    ========================================================================== */
