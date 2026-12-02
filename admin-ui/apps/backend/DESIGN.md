@@ -1,6 +1,6 @@
 ---
 name: DevingGo Admin Console
-description: 面向开发者与运维人员的管理控制台，沿用 SCRM 混合导航、描边表单与紧凑数据表。
+description: 面向开发者与运维人员的管理控制台，采用 SCRM 混合导航与紧凑数据表，表单使用 Arco 风格的填充控件。
 colors:
   arco-blue: "#006be6"
   arco-blue-hover: "#4080ff"
@@ -103,16 +103,20 @@ components:
     backgroundColor: "{colors.surface-hover}"
     textColor: "{colors.ink-primary}"
     rounded: "{rounded.lg}"
-  input-outlined:
-    backgroundColor: "{colors.surface-white}"
+  input-filled:
+    backgroundColor: "{colors.control-fill}"
     textColor: "{colors.ink-primary}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.md}"
     padding: "0 12px"
     height: "32px"
-  input-outlined-focus:
+  input-filled-hover:
+    backgroundColor: "{colors.control-fill-hover}"
+    textColor: "{colors.ink-primary}"
+    rounded: "{rounded.md}"
+  input-filled-focus:
     backgroundColor: "{colors.surface-white}"
     textColor: "{colors.ink-primary}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.md}"
   tag-light-primary:
     backgroundColor: "{colors.arco-blue-tint}"
     textColor: "{colors.arco-blue}"
@@ -263,6 +267,8 @@ DevingGo 使用深色模块导航、浅灰内容画布和白色工作区。列�
 - **Focus:** 转为主题表面色（浅色 `#ffffff`） + `1px solid #006be6` 边框 + `2px` 聚焦环（`0 0 0 2px rgba(22, 93, 255, 0.16)`）。
 - **Error / Disabled:** 错误态切换 `#f53f3f` 边框与浅红聚焦环；禁用态使用 `#f7f8fa` 底色与 `#c9cdd4` 文字。代码编辑器随亮/暗主题同步切换浅色/深色编辑器主题。
 
+表单适配器的 `InputNumber` 默认使用 `theme="column"`。直接引用的数字框也使用这个属性，右侧上下箭头用于增减。代码生成器的数值配置和表格排序沿用同款填充。表格排序列采用 72px 宽的紧凑数字输入框，右侧上下箭头各占框内一半高度，在悬停或键盘聚焦时显示。
+
 ### Navigation
 稳重的暗色侧栏与高效的多标签顶栏协作。
 - **Dark Sidebar:** 固定 `224px` 宽、暗岩底色 `#1c1e23`、菜单文字 `14px`；悬停切换 `#2b2f3a`；**当前激活叶子菜单必须呈现 `#2e3033` 圆角底色 + 纯白文字（`#ffffff`）**，父级展开目录文字提亮至纯白。顶部品牌名规范显示 `DevingGo`。
@@ -319,8 +325,6 @@ DevingGo 使用深色模块导航、浅灰内容画布和白色工作区。列�
 
 CRUD、监控和弹窗中的 TDesign 表格共用 13px 字号、700 字重表头、主题底色、列间分隔线和交替行底色。
 
-数据表右上角统一使用 `CrudToolbar` 的刷新、全屏和列配置。独立表、弹窗与监控子表通过 `CrudTableFrame` 连接各自的列定义和刷新函数。页级监控刷新同时更新指标与多个数据集。
+数据表右上角统一使用 `CrudToolbar` 的刷新、全屏和列配置。独立表、弹窗与监控子表通过 `CrudTableFrame` 连接各自的列定义和刷新函数。工具图标从左到右依次为全屏、刷新、列配置。同一张表只保留一个刷新入口，例如「部门领导管理」在表格工具栏刷新列表，业务操作栏用于添加领导和删除所选。监控页的页级刷新用于同时更新指标与多个数据集。
 
 后台首屏采用应用内的 DG 加载模板。`make ui.build` 同步构建产物到本地静态发布目录，Go 服务在编译时嵌入前端产物。
-
-表单数字框默认使用填充式输入框，右侧上下箭头用于增减。代码生成器的数值配置和表格排序沿用同款填充。表格排序列采用 72px 宽的紧凑数字输入框，右侧上下箭头各占框内一半高度，在悬停或键盘聚焦时显示。
