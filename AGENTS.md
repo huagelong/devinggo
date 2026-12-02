@@ -40,7 +40,7 @@
 
 ## 通用功能开发
 
-- 开始开发前，先检查 `.codex/skills/` 是否有覆盖当前任务的 Skill。创建模块、CRUD 或 Worker 时优先使用 `devinggo-generator`；搭建环境、执行迁移或启动服务时优先使用 `devinggo-project-init`。
+- 开始开发前，先检查 `.agents/skills/`（Claude Code 读取 `make skills` 生成的 `.claude/skills/` 同步副本）是否有覆盖当前任务的 Skill。创建模块、CRUD 或 Worker 时优先使用 `devinggo-generator`；搭建环境、执行迁移或启动服务时优先使用 `devinggo-project-init`。
 - 新功能沿用项目现有模块和 API、Controller、Logic、Service、DAO 分层。业务代码放在所属模块；只有通用能力才放入 `system`，不为单一功能增加新的框架层。
 - 新接口同时落实请求校验、服务端权限和所需的菜单权限，不能只依赖前端控制入口。
 - 数据表或权限数据变更使用成对的 `up/down` 迁移，并检查对现有数据的影响。

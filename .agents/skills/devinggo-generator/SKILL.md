@@ -256,8 +256,8 @@ make build
 go run ./hack/generator/main.go module:create -name blog
 
 # 然后需要运行
-go run main.go service  # 更新服务层
-go run main.go dao      # 更新数据访问层
+make service  # 更新服务层
+make dao      # 更新数据访问层
 ```
 
 **生成文件**：

@@ -45,3 +45,23 @@ ui.build: ui.install
 	cd $(UI_PATH);\
 	pnpm build:backend;
 
+# Sync project skills from .agents/skills to .claude/skills (Claude Code only reads .claude/skills).
+.PHONY: skills
+skills:
+	@set -e;\
+	mkdir -p .claude/skills;\
+	for d in .agents/skills/*/; do \
+		n=$$(basename "$$d");\
+		rm -rf ".claude/skills/$$n";\
+		cp -rf "$$d" ".claude/skills/$$n";\
+	done;\
+	for d in .claude/skills/*/; do \
+		n=$$(basename "$$d");\
+		if [ ! -d ".agents/skills/$$n" ]; then rm -rf ".claude/skills/$$n"; fi;\
+	done
+
+# Verify .claude/skills matches .agents/skills (fails on drift).
+.PHONY: skills.check
+skills.check:
+	@git diff --no-index --exit-code -- .agents/skills .claude/skills
+

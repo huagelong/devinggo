@@ -16,7 +16,7 @@ DevingGo is an integrated GoFrame + Vue 3 enterprise development framework and a
 
 ## Positioning
 
-Unlike generic frontend-only admin templates or backend-only Go boilerplates, DevingGo pairs a modular GoFrame v2.10 backend (API → Controller → Logic → Service → DAO, PostgreSQL, Redis, Asynq, Pusher WebSocket, OpenTelemetry) with an embedded Vben 5 + TDesign Vue Next console and first-class AI code-generation skills (`.codex/skills/`) that keep generated backend endpoints, migrations, permissions, and frontend CRUD screens aligned.
+Unlike generic frontend-only admin templates or backend-only Go boilerplates, DevingGo pairs a modular GoFrame v2.10 backend (API → Controller → Logic → Service → DAO, PostgreSQL, Redis, Asynq, Pusher WebSocket, OpenTelemetry) with an embedded Vben 5 + TDesign Vue Next console and first-class AI code-generation skills (`.agents/skills/`) that keep generated backend endpoints, migrations, permissions, and frontend CRUD screens aligned.
 
 ## Operating Context
 
@@ -49,7 +49,7 @@ Unlike generic frontend-only admin templates or backend-only Go boilerplates, De
 - Brand logo asset: `admin-ui/apps/backend/public/logo.svg` and `docs/logo.svg`
 - Admin console application: `admin-ui/apps/backend/src/` (login, dashboard analytics/workspace/profile/message, system RBAC/CRUD, code generator, config, crontab, logs, and server/db/cache/queue/pusher monitors)
 - Bilingual locale bundles: `admin-ui/apps/backend/src/locales/langs/zh-CN/` and `admin-ui/apps/backend/src/locales/langs/en-US/`
-- AI scaffolding skills: `.codex/skills/devinggo-generator/` and `.codex/skills/devinggo-project-init/`
+- AI scaffolding skills: `.agents/skills/devinggo-generator/` and `.agents/skills/devinggo-project-init/`
 - **Absences not to fabricate:** No customer testimonials, case studies, pricing tiers, SLA claims, or benchmark numbers exist in the repository.
 
 ## Product Principles

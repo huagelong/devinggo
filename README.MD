@@ -60,7 +60,8 @@ devinggo/
 ├── modules/                # 业务模块（插件化，含 system 核心模块）
 ├── admin-ui/               # 前端管理界面（Vue3 + Vite）
 ├── hack/generator/         # 代码生成器
-├── .codex/skills/          # Codex Skill 配置（AI 代码生成）
+├── .agents/skills/          # AI Skill 真源（Agent Skills 开放标准，Codex / opencode 等直接可用）
+├── .claude/skills/          # Claude Code Skill 副本（make skills 生成）
 ├── manifest/config/        # 配置文件
 ├── resource/               # 静态资源（i18n / migrations / public）
 └── main.go                 # 程序入口
@@ -70,13 +71,26 @@ devinggo/
 
 ## AI 大模型一键初始化
 
-> **推荐使用 Codex。** 本项目内置两个 Skill：`devinggo-project-init`（环境检查与项目初始化）和 `devinggo-generator`（代码生成）。
-> 在 Codex 中直接使用下列提示词即可；使用其他 AI 工具时，请将 `.codex/skills/` 下的 Skill 文件配置到对应工具，并保留 Skill 名称。
+> **推荐使用 Codex 或 Claude Code。** 本项目内置两个 Skill：`devinggo-project-init`（环境检查与项目初始化）和 `devinggo-generator`（代码生成）。
+> Skill 真源位于 `.agents/skills/`（[Agent Skills 开放标准](https://agentskills.io)），Codex、opencode 等支持该标准的工具开箱可用；Claude Code 使用仓库内已生成的 `.claude/skills/` 副本。
+> 修改 Skill 后请运行 `make skills` 同步副本，`make skills.check` 可校验两侧一致（可接入 CI）。
+
+| 工具 | 调用方式 |
+|------|----------|
+| Codex | `$devinggo-project-init` / `$devinggo-generator` |
+| Claude Code | `/devinggo-project-init` / `/devinggo-generator`（或自然语言自动触发） |
+| opencode 等其他支持 Agent Skills 的工具 | 按描述自动触发，或手动引用 `SKILL.md` |
 
 **使用codex初始化环境与服务：**
 
 ```text
 使用 $devinggo-project-init 帮我检查本机环境，配置 DevingGo，初始化数据库，并启动后端、Worker 和前端服务。
+```
+
+**使用 Claude Code 初始化环境与服务：**
+
+```text
+/devinggo-project-init 帮我检查本机环境，配置 DevingGo，初始化数据库，并启动后端、Worker 和前端服务。
 ```
 
 该 Skill 会检查 Go、GoFrame CLI、Node、pnpm、PostgreSQL、Redis、Make 等依赖，缺失时提示安装，并在迁移、安装依赖、启动服务前说明影响范围。
@@ -176,19 +190,19 @@ make build              # 产物输出到 bin/<version>/<os>_<arch>/
 - **响应**：`{ code, message, data, timestamp }`
 - **分页**：`page`（页码）、`pageSize`（每页数量）
 
-### 代码生成（Codex Skill）
+### 代码生成（AI Skill）
 
-创建模块、生成 CRUD、创建 Worker 任务均可通过 Skill 完成：
+创建模块、生成 CRUD、创建 Worker 任务均可通过 Skill 完成（Codex 用 `$devinggo-generator`，Claude Code 用 `/devinggo-generator`）：
 
 ```text
-使用 $devinggo-generator 创建名为 blog 的新模块。
-使用 $devinggo-generator 为 system 模块的 system_user 表生成用户 CRUD 代码。
-使用 $devinggo-generator 在 system 模块创建名为 SendEmail 的异步任务。
-使用 $devinggo-generator 导出 / 导入模块。
-使用 $devinggo-generator 查看支持的代码生成能力。
+使用 devinggo-generator 创建名为 blog 的新模块。
+使用 devinggo-generator 为 system 模块的 system_user 表生成用户 CRUD 代码。
+使用 devinggo-generator 在 system 模块创建名为 SendEmail 的异步任务。
+使用 devinggo-generator 导出 / 导入模块。
+使用 devinggo-generator 查看支持的代码生成能力。
 ```
 
-> 也可使用 `$devinggo-project-init` 执行数据库迁移、查看迁移状态、启动服务、更新 DAO/Service 接口等操作。详见 [代码生成工具](hack/generator/README.md) 和 [Skill 配置](.codex/skills/devinggo-generator/SKILL.md)。
+> 也可使用 `devinggo-project-init` 执行数据库迁移、查看迁移状态、启动服务、更新 DAO/Service 接口等操作。详见 [代码生成工具](hack/generator/README.md) 和 [Skill 配置](.agents/skills/devinggo-generator/SKILL.md)。
 
 ## 配置说明
 
@@ -222,7 +236,7 @@ asynq:
 | 启用调试 | `database.default.debug: true` |
 | 迁移失败 | 检查 PostgreSQL 配置，查看 `logs/` 日志 |
 | JWT 过期时间 | 修改 `jwt.expire`（秒） |
-| Worker 不执行 | 用 `$devinggo-project-init` 检查 Worker 与 Redis 连接 |
+| Worker 不执行 | 用 `devinggo-project-init` Skill 检查 Worker 与 Redis 连接 |
 | API 返回 401 | Token 过期，重新登录 |
 
 ## 交流与协议

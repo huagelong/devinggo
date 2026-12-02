@@ -132,7 +132,7 @@ description: DevingGo 项目初始化与本地开发环境配置流程。用于�
 - 服务起不来：先看终端错误、端口占用、配置文件路径、数据库/Redis 连通性。
 - 前端请求失败：先看 `VITE_GLOB_API_URL=/api`、Vite proxy 是否指向 `localhost:8070`、后端是否已启动。
 - 登录失败：先确认迁移是否完成、数据库是否是当前配置库、Redis 是否连通、AES key 是否与 `settings.aesKey` 和 `VITE_APP_AES_KEY` 一致。
-- 生成 DAO 或 CRUD 失败：使用 `$devinggo-generator`，不要把代码生成问题混入初始化流程。
+- 生成 DAO 或 CRUD 失败：使用 `devinggo-generator` Skill，不要把代码生成问题混入初始化流程。
 - README 或旧说明与代码冲突：以当前代码、`go run main.go help`、`Makefile`、`admin-ui/package.json` 为准，并在回复中指出冲突。
 
 ## 完成标准

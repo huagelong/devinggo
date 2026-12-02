@@ -22,6 +22,7 @@ internal/packed/build_pack_data.go
 **/*.log
 .init.lock
 .claude/worktrees/
+.claude/settings.local.json
 /resource/public/admin/
 /resource/public/uploads/image/
 /resource/public/uploads/text/
