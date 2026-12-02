@@ -1,6 +1,6 @@
 ---
 name: devinggo-project-init
-description: DevingGo 项目初始化与本地开发环境配置流程。用于用户询问项目初始化、开发环境搭建、依赖检查、配置文件生成、数据库迁移、本地启动后端/前端/Worker 服务、或希望 AI 大模型一步步把 DevingGo 跑起来时。适用于基于本项目 CLI、Makefile、manifest/config、hack/config、admin-ui 前端工作区的初始化排障与启动验证。
+description: DevingGo 项目初始化与本地开发环境配置流程。用于用户询问项目初始化、开发环境搭建、项目 Skill 安装与同步、依赖检查、配置文件生成、数据库迁移、本地启动后端/前端/Worker 服务、或希望 AI 大模型一步步把 DevingGo 跑起来时。适用于基于本项目 CLI、Makefile、manifest/config、hack/config、admin-ui 前端工作区的初始化排障与启动验证。
 ---
 
 # DevingGo 项目初始化
@@ -24,6 +24,24 @@ description: DevingGo 项目初始化与本地开发环境配置流程。用于�
 - 后端要求来自 `go.mod`：Go `1.26.11`。GoFrame 依赖为 `github.com/gogf/gf/v2 v2.10.6`。
 - 必需外部服务：PostgreSQL `>=13`、Redis `>=5`。
 - 配置样例：`manifest/config/config.example.yaml`、`hack/config.example.yaml`。真实配置通常是 `manifest/config/config.yaml`、`hack/config.yaml`。
+
+## 安装与校验项目 Skill
+
+三个上游的 Skill 随仓库分发。克隆后在仓库根目录运行 `make skills.check`。Codex 使用 `.agents/skills/`，Claude Code 使用 `.claude/skills/`。副本缺失或源目录有更新时，先在 `.agents/skills/` 保留需要的修改，再运行 `make skills` 和 `make skills.check`。`make skills` 会替换同步副本。Windows 使用项目 Makefile 指定的 Git for Windows shell。
+
+| 需要的功能 | 本机准备与验证 |
+| --- | --- |
+| Go 开发 | 从 `golang-how-to` 选择相应 Skill。用到 Go 语言服务时运行 `gopls version`，缺少时按入口 Skill 的说明安装。 |
+| 代码审查 | 两种模式都需要 Git ≥ 2.41 和 OCR CLI。用 `git --version`、`ocr --version` 检查。缺少 CLI 时运行 `npm install -g @alibaba-group/open-code-review`，再验证版本。delegate 复用当前助手。native 另需在本机运行 `ocr config provider` 配置模型，并用 `ocr llm test` 验证连接。 |
+| UI 设计与评审 | `impeccable` 随附参考文档和启动器。Windows 在仓库根目录运行 `.\.agents\skills\impeccable\scripts\impeccable.cmd context --target admin-ui/apps/backend`，macOS/Linux 运行 `.agents/skills/impeccable/scripts/impeccable context --target admin-ui/apps/backend`。首次运行可能从 GitHub 下载并校验对应版本的引擎。项目采用上游手动复制方式，可直接在对话中点名 Skill。 |
+
+**维护者更新**　在对应上游检出目标提交，将下表中的完整目录复制到 `.agents/skills/` 下，保留每个 Skill 自己的目录名。同步更新 `docs/skill-licenses/` 中的许可证及上游 NOTICE、下表的提交号，再运行 `make skills` 和 `make skills.check`。在 Git 中保留 Impeccable 的 Unix 启动器执行权限。
+
+| 上游仓库 | 当前固定提交 | 复制内容 |
+| --- | --- | --- |
+| [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang) | `545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf` | `skills/golang-*`，保留入口的跨 Skill 引用 |
+| [alibaba/open-code-review](https://github.com/alibaba/open-code-review) | `af97d1e87dc3ce119891b7dfa2a08cee31795efb` | `skills/open-code-review` 和 `skills/open-code-review-delegate` |
+| [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `b5394650b94dbf5e6d03baa8765070bff6aa8d86` | `.agents/skills/impeccable`，包括 `reference/` 和 `scripts/` |
 
 ## 工作流
 
