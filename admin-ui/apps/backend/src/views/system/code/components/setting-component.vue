@@ -81,16 +81,16 @@ const [Modal, modalApi] = useVbenModal({
       <template v-if="showNumberConfig">
         <div class="grid grid-cols-2 gap-x-4 gap-y-3">
           <FormItem :label="$t('system.code.setting.minValue')">
-            <InputNumber v-model="min" />
+            <InputNumber theme="column" v-model="min" />
           </FormItem>
           <FormItem :label="$t('system.code.setting.maxValue')">
-            <InputNumber v-model="max" />
+            <InputNumber theme="column" v-model="max" />
           </FormItem>
           <FormItem :label="$t('system.code.setting.step')">
-            <InputNumber v-model="step" />
+            <InputNumber theme="column" v-model="step" />
           </FormItem>
           <FormItem :label="$t('system.code.setting.precision')">
-            <InputNumber v-model="precision" :min="0" :max="10" />
+            <InputNumber theme="column" v-model="precision" :min="0" :max="10" />
           </FormItem>
         </div>
       </template>

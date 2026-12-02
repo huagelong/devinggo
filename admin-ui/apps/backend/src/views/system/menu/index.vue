@@ -362,14 +362,12 @@ onMounted(() => {
           </template>
 
           <template #sort="{ row }">
-            <InputNumber class="dg-sort-input" theme="column"
+            <InputNumber class="dg-sort-input mx-auto" theme="column"
               :value="row?.sort"
               :min="0"
               :max="1000"
               size="small"
-              theme="normal"
               align="center"
-              class="mx-auto w-16"
               :disabled="isRecycleBin"
               @change="(value: number | string) => handleSortChange(value, row)"
             />

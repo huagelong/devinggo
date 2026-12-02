@@ -374,11 +374,6 @@ defineExpose({
               </Button>
             </Popconfirm>
           </Space>
-          <Space>
-            <Button theme="default" variant="outline" @click="fetchLeaderList">
-              {{ $t('common.refresh') }}
-            </Button>
-          </Space>
         </div>
 
         <LeaderTable

@@ -176,7 +176,7 @@ async function initComponentAdapter() {
       modelValueProp: 'value',
     }),
     Input: withDefaultPlaceholder(Input, 'input'),
-    InputNumber: withDefaultPlaceholder(InputNumber, 'input'),
+    InputNumber: withDefaultPlaceholder(InputNumber, 'input', { theme: 'column' }),
     // 自定义主要按钮
     PrimaryButton: (props, { attrs, slots }) => {
       let ghost = false;

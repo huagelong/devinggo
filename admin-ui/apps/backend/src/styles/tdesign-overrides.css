@@ -107,6 +107,8 @@
   --td-font-family-medium: var(--font-family);
 
   /* Focus Rings & Shadows */
+  --dg-text-fill: #f2f3f5;
+  --dg-text-hover: #e5e6eb;
   --dg-focus-ring: 0 0 0 2px rgba(22, 93, 255, 0.16);
   --dg-error-focus-ring: 0 0 0 2px rgba(245, 63, 63, 0.16);
   --dg-dialog-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
@@ -186,6 +188,8 @@
   --td-text-color-brand: #3c7eff;
   --td-text-color-link: #3c7eff;
 
+  --dg-text-fill: rgb(255 255 255 / 8%);
+  --dg-text-hover: rgb(255 255 255 / 12%);
   --dg-focus-ring: 0 0 0 2px rgba(60, 126, 255, 0.28);
   --dg-error-focus-ring: 0 0 0 2px rgba(245, 63, 63, 0.28);
   --dg-dialog-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
@@ -522,9 +526,9 @@ body :is(.t-form.grid, .t-form .grid) .t-form__controls {
   color: hsl(var(--card-foreground));
   text-align: end;
 }
-.dg-list-page .dg-crud-filter :is(.t-input, .t-range-input):not(.t-is-disabled, .t-is-focused, .t-is-error, [class*='--status-']):not(:hover):not(:focus-within) {
-  background-color: hsl(var(--card));
-  border-color: hsl(var(--border));
+.dg-list-page .dg-crud-filter :is(.t-input:not(:where(.t-range-input *)), .t-range-input):not(.t-is-disabled, .t-is-focused, .t-is-error, [class*='--status-']):not(:hover):not(:focus-within) {
+  background-color: var(--dg-field-fill, hsl(var(--card)));
+  border-color: var(--dg-field-border, hsl(var(--border)));
 }
 .dg-list-page :is(.dg-crud-body, .dg-crud-filter) .t-button:not(.t-size-s, .t-size-l, .t-button--shape-circle) {
   height: 32px;
@@ -639,9 +643,19 @@ body :is(.t-form.grid, .t-form .grid) .t-form__controls {
 }
 
 /* ==========================================================================
-   Outlined form fields with a shared hover and focus treatment
+   Filled form fields with a shared hover and focus treatment
    Explicit Error State (.t-is-error / .t-input--status-error) Preserved
    ========================================================================== */
+/* Range pickers paint a single surface around both dates. */
+.t-input:not(:where(.t-input-number *, .t-range-input *, .t-pagination *)),
+.t-input-number--column .t-input,
+.t-range-input,
+.t-textarea__inner {
+  --dg-field-fill: var(--dg-text-fill);
+  --dg-field-hover: var(--dg-text-hover);
+  --dg-field-border: transparent;
+}
+
 body .t-input,
 body .t-input.t-is-readonly,
 body .t-textarea__inner,
@@ -649,20 +663,20 @@ body .t-select .t-input,
 body .t-date-picker .t-input,
 body .t-range-input {
   border-radius: var(--td-radius-default);
-  background-color: var(--td-bg-color-container);
-  border-color: var(--td-component-border);
+  background-color: var(--dg-field-fill, var(--td-bg-color-container));
+  border-color: var(--dg-field-border, var(--td-component-border));
   transition:
     background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
     border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
     box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-body .t-input:hover:not(.t-is-disabled),
-body .t-input.t-is-readonly:hover:not(.t-is-disabled),
-body .t-textarea__inner:hover:not(:disabled),
-body .t-range-input:hover:not(.t-is-disabled) {
-  background-color: var(--td-bg-color-container);
-  border-color: var(--td-brand-color-hover);
+body .t-input:hover:not(.t-is-disabled, :focus-within),
+body .t-input.t-is-readonly:hover:not(.t-is-disabled, :focus-within),
+body .t-textarea__inner:hover:not(:disabled, :focus),
+body .t-range-input:hover:not(.t-is-disabled, .t-is-focused, .t-range-input--focused, :focus-within) {
+  background-color: var(--dg-field-hover, var(--td-bg-color-container));
+  border-color: var(--dg-field-border, var(--td-brand-color-hover));
 }
 
 body .t-input.t-input--focused,
@@ -677,12 +691,12 @@ body .t-range-input:focus-within {
 }
 
 /* Inner inputs inside DateRangePicker / RangeInput inherit outer seamless fill */
-body .t-range-input .t-range-input__inner .t-input,
-body .t-range-input .t-range-input__inner .t-input.t-is-readonly,
-body .t-range-input .t-range-input__inner .t-input:hover,
-body .t-range-input .t-range-input__inner .t-input.t-is-focused,
-body .t-range-input .t-range-input__inner .t-input.t-input--focused,
-body .t-range-input .t-range-input__inner .t-input:focus-within {
+body .t-range-input .t-input,
+body .t-range-input .t-input.t-is-readonly,
+body .t-range-input .t-input:hover,
+body .t-range-input .t-input.t-is-focused,
+body .t-range-input .t-input.t-input--focused,
+body .t-range-input .t-input:focus-within {
   background-color: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -1092,13 +1106,13 @@ body .t-table .dg-sort-input.t-input-number {
   background: transparent;
   vertical-align: middle;
 }
-body .t-table .dg-sort-input.t-input-number :is(.t-input-number__increase, .t-input-number__decrease) {
+body .t-input-number.t-input-number--column :is(.t-input-number__increase, .t-input-number__decrease) {
   width: 20px;
   height: calc(50% - 1px);
   min-height: 0;
   padding: 0;
 }
-.dg-sort-input:focus-within :is(.t-input-number__increase, .t-input-number__decrease) {
+.t-input-number--column:focus-within :is(.t-input-number__increase, .t-input-number__decrease) {
   opacity: 1;
   visibility: visible;
 }
