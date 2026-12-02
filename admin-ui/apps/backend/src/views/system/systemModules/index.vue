@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { SystemModulesApi } from '#/api/system/system-modules';
 import type { DictOption } from '#/composables/crud/use-dict-options';
 
@@ -13,9 +13,8 @@ import {
   EditIcon,
   FullscreenExitIcon,
   FullscreenIcon,
-  RefreshIcon,
   SearchIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -38,6 +37,7 @@ import {
   realDeleteSystemModules,
   recoverySystemModules,
 } from '#/api/system/system-modules';
+import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import { useDictOptions } from '#/composables/crud/use-dict-options';
 
@@ -67,8 +67,8 @@ const fallbackStatusOptions: DictOption[] = [
 ];
 
 const installedOptions: DictOption[] = [
-  { label: $t('common.statusEnabled'), value: 1 },
-  { label: $t('common.statusDisabled'), value: 2 },
+  { label: $t('common.installed'), value: 1 },
+  { label: $t('common.notInstalled'), value: 2 },
 ];
 
 const statusOptions = ref<DictOption[]>([]);
@@ -247,9 +247,9 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="80px" layout="inline" colon>
+    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-filter">
+        <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
           <div class="w-full">
             <div class="grid grid-cols-4 gap-x-4 gap-y-3 w-full">
               <FormItem label="ID" name="id">
@@ -258,6 +258,7 @@ onUnmounted(() => {
                   :placeholder="$t('ui.placeholder.input')"
                   clearable
                   type="number"
+                  @enter="handleSearch"
                 />
               </FormItem>
               <FormItem :label="$t('system.systemModules.name')" name="name">
@@ -265,6 +266,7 @@ onUnmounted(() => {
                   v-model="searchForm.name"
                   :placeholder="$t('ui.placeholder.input')"
                   clearable
+                  @enter="handleSearch"
                 />
               </FormItem>
               <FormItem :label="$t('system.systemModules.label')" name="label">
@@ -272,6 +274,7 @@ onUnmounted(() => {
                   v-model="searchForm.label"
                   :placeholder="$t('ui.placeholder.input')"
                   clearable
+                  @enter="handleSearch"
                 />
               </FormItem>
               <FormItem :label="$t('system.systemModules.installed')" name="installed">
@@ -301,21 +304,21 @@ onUnmounted(() => {
                 />
               </FormItem>
             </div>
-            <div class="flex justify-center gap-2 pt-4">
+            <div class="flex justify-end gap-2 pt-3">
+              <Button theme="default" @click="handleReset">
+                {{ $t('common.reset') }}
+              </Button>
               <Button theme="primary" @click="handleSearch">
                 <template #icon><SearchIcon /></template>
                 {{ $t('common.query') }}
-              </Button>
-              <Button theme="default" @click="handleReset">
-                <template #icon><RefreshIcon /></template>
-                {{ $t('common.reset') }}
               </Button>
             </div>
           </div>
         </Form>
       </div>
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+      <div class="dg-crud-body">
+        <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
         <div class="mb-3 flex items-center justify-between">
           <Space>
             <template v-if="!isRecycleBin">
@@ -324,37 +327,50 @@ onUnmounted(() => {
                 {{ $t('common.create') }}
               </Button>
               <Popconfirm
-                :content="$t('common.batchDeleteDataConfirm')"
+                :content="$t('common.batchDeleteCountConfirm', [selectedRowKeys.length])"
+                :disabled="selectedRowKeys.length === 0"
                 @confirm="handleBatchDelete"
               >
                 <Button
+                  :disabled="selectedRowKeys.length === 0"
                   theme="danger"
                   variant="outline"
                 >
                   <template #icon><DeleteIcon /></template>
-                  {{ $t('common.delete') }}
+                  {{ $t('common.delete') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
                 </Button>
               </Popconfirm>
             </template>
             <template v-else>
               <Popconfirm
-                :content="$t('common.batchRecoveryDataConfirm')"
+                :content="$t('common.batchRecoveryCountConfirm', [selectedRowKeys.length])"
+                :disabled="selectedRowKeys.length === 0"
                 @confirm="handleBatchRecovery"
               >
-                <Button theme="success">{{ $t('common.recovery') }}</Button>
+                <Button :disabled="selectedRowKeys.length === 0" theme="success">
+                  {{ $t('common.recovery') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
+                </Button>
               </Popconfirm>
               <Popconfirm
-                :content="$t('common.batchPermanentDeleteDataConfirm')"
+                :content="$t('common.batchPermanentDeleteCountConfirm', [selectedRowKeys.length])"
+                :disabled="selectedRowKeys.length === 0"
                 @confirm="handleBatchDelete"
               >
-                <Button theme="danger">{{ $t('common.permanentDelete') }}</Button>
+                <Button :disabled="selectedRowKeys.length === 0" theme="danger">
+                  {{ $t('common.permanentDelete') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
+                </Button>
               </Popconfirm>
             </template>
           </Space>
 
           <div class="flex items-center gap-2">
             <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button shape="square" variant="outline" @click="toggleFullscreen">
+              <Button
+                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+                shape="square"
+                variant="outline"
+                @click="toggleFullscreen"
+              >
                 <template #icon>
                   <FullscreenExitIcon v-if="isFullscreen" />
                   <FullscreenIcon v-else />
@@ -394,29 +410,34 @@ onUnmounted(() => {
           </template>
 
           <template #installed="{ row }">
-            <span :class="Number(row.installed) === 1 ? 'text-primary' : 'text-danger'"
-              >{{ Number(row.installed) === 1 ? $t('common.statusEnabled') : $t('common.statusDisabled') }}</span
-            >
+            <span :class="Number(row.installed) === 1 ? 'text-primary' : 'text-destructive'">
+              {{ Number(row.installed) === 1 ? $t('common.installed') : $t('common.notInstalled') }}
+            </span>
           </template>
 
           <template #action="{ row }">
-            <div class="flex items-center justify-center gap-3">
+            <div class="flex items-center justify-center gap-1">
               <template v-if="isDefaultModule(row)">
                 <span class="text-muted-foreground/80">-</span>
               </template>
               <template v-else-if="!isRecycleBin">
-                <a class="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer" @click="handleEdit(row)">
-                  <EditIcon />
+                <Button
+                  size="small"
+                  theme="primary"
+                  variant="text"
+                  @click="handleEdit(row)"
+                >
+                  <template #icon><EditIcon /></template>
                   {{ $t('common.edit') }}
-                </a>
+                </Button>
                 <Popconfirm
                   :content="$t('system.systemModules.confirmDelete')"
                   @confirm="handleDelete(row)"
                 >
-                  <a class="inline-flex items-center gap-1 text-danger hover:underline cursor-pointer">
-                    <DeleteIcon />
+                  <Button size="small" theme="danger" variant="text">
+                    <template #icon><DeleteIcon /></template>
                     {{ $t('common.delete') }}
-                  </a>
+                  </Button>
                 </Popconfirm>
               </template>
               <template v-else>
@@ -424,17 +445,17 @@ onUnmounted(() => {
                   :content="$t('system.systemModules.confirmRecovery')"
                   @confirm="handleRecovery(row)"
                 >
-                  <a class="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer">
+                  <Button size="small" theme="primary" variant="text">
                     {{ $t('common.recovery') }}
-                  </a>
+                  </Button>
                 </Popconfirm>
                 <Popconfirm
                   :content="$t('system.systemModules.confirmPermanentDelete')"
                   @confirm="handleDelete(row)"
                 >
-                  <a class="inline-flex items-center gap-1 text-danger hover:underline cursor-pointer">
+                  <Button size="small" theme="danger" variant="text">
                     {{ $t('common.permanentDelete') }}
-                  </a>
+                  </Button>
                 </Popconfirm>
               </template>
             </div>

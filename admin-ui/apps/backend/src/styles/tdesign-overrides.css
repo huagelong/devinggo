@@ -1,4 +1,281 @@
-/* Ensure form fields in grid/flex layouts stay full width and aligned. */
+/* ==========================================================================
+   DevingGo Unified Design System Bridge (Vben Shell <-> TDesign Vue Next)
+   North Star: Classic Arco Workbench (Arco Blue #165DFF + Dark Sidebar #1D2129)
+   Normative Spec: admin-ui/apps/backend/DESIGN.md
+   Architecture: Token-first styling; avoid !important on component states so
+   native TDesign error/disabled/active modifiers work predictably.
+   ========================================================================== */
+
+:root,
+:root[theme-mode='light'],
+:root[theme-mode=''] {
+  /* Three-Step Light Surfaces: Canvas (#F5F6F8) != Border (#E5E7EB) != Card (#FFFFFF) */
+  --background: 220 20% 97%;          /* #F5F6F8 Cold Mist Canvas */
+  --background-deep: 220 20% 97%;     /* #F5F6F8 matches layout content canvas */
+  --foreground: 220 17% 14%;          /* #1D2129 Ink Primary */
+  --card: 0 0% 100%;                  /* #FFFFFF Surface White */
+  --card-foreground: 220 17% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 17% 14%;
+  --primary: 222 100% 54%;            /* #165DFF Arco Blue */
+  --primary-foreground: 0 0% 100%;    /* #FFFFFF */
+  --secondary: 220 14% 95.5%;         /* #F2F3F5 Control Fill */
+  --secondary-foreground: 215 15% 36%; /* #4E5969 Ink Secondary */
+  --muted: 220 20% 97.5%;             /* #F7F8FA Surface Hover */
+  --muted-foreground: 215 15% 42%;    /* #5C6878 WCAG AA >= 4.5:1 on #F2F3F5 */
+  --accent: 220 14% 95.5%;            /* #F2F3F5 Neutral hover tint */
+  --accent-foreground: 215 15% 36%;   /* #4E5969 Calm inactive tabs/menu */
+  --border: 220 13% 91%;              /* #E5E7EB Hairline Border (distinct from #F5F6F8) */
+  --input: 220 14% 95.5%;             /* #F2F3F5 Filled control surface */
+  --ring: 222 100% 54%;               /* #165DFF */
+  --header: 0 0% 100%;                /* #FFFFFF */
+  --sidebar: 220 17% 14%;             /* #1D2129 Dark Sidebar */
+  --sidebar-deep: 220 17% 12%;
+
+  /* Unified Typography Stacks (Latin-first for crisp Windows Segoe UI / Inter + CJK fallback) */
+  --font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  /* TDesign Brand Palette -> Arco Blue */
+  --td-brand-color-1: #e8f3ff;
+  --td-brand-color-2: #bedaff;
+  --td-brand-color-3: #94bfff;
+  --td-brand-color-4: #6aa1ff;
+  --td-brand-color-5: #4080ff;
+  --td-brand-color-6: #165dff;
+  --td-brand-color-7: #165dff;
+  --td-brand-color-8: #0e42d2;
+  --td-brand-color-9: #072ca6;
+  --td-brand-color-10: #031a79;
+  --td-brand-color: #165dff;
+  --td-brand-color-hover: #4080ff;
+  --td-brand-color-focus: #e8f3ff;
+  --td-brand-color-active: #0e42d2;
+  --td-brand-color-disabled: #94bfff;
+  --td-brand-color-light: #e8f3ff;
+  --td-brand-color-light-hover: #bedaff;
+
+  /* TDesign Semantic Colors */
+  --td-error-color: #f53f3f;
+  --td-error-color-hover: #f76560;
+  --td-error-color-active: #cb2634;
+  --td-error-color-light: #ffece8;
+  --td-warning-color: #ff7d00;
+  --td-warning-color-light: #fff7e8;
+  --td-success-color: #00b42a;
+  --td-success-color-light: #e8ffea;
+
+  /* TDesign Surfaces & Borders (Light) */
+  --td-bg-color-page: #f5f6f8;
+  --td-bg-color-container: #ffffff;
+  --td-bg-color-container-hover: #f7f8fa;
+  --td-bg-color-container-active: #f2f3f5;
+  --td-bg-color-container-select: #e8f3ff;
+  --td-bg-color-secondarycontainer: #f2f3f5;
+  --td-bg-color-secondarycontainer-hover: #e5e6eb;
+  --td-bg-color-component: #f2f3f5;
+  --td-bg-color-specialcomponent: #f2f3f5;
+  --td-bg-color-component-hover: #e5e6eb;
+  --td-bg-color-component-active: #c9cdd4;
+  --td-bg-color-component-disabled: #f7f8fa;
+  --td-component-stroke: #e5e7eb;
+  --td-component-border: #c9cdd4;
+  --td-border-level-1-color: #f2f3f5;
+  --td-border-level-2-color: #e5e7eb;
+
+  /* TDesign Text Hierarchy (Light - WCAG AA verified) */
+  --td-text-color-primary: #1d2129;
+  --td-text-color-secondary: #4e5969;
+  --td-text-color-placeholder: #5c6878;
+  --td-text-color-disabled: #c9cdd4;
+  --td-text-color-anti: #ffffff;
+  --td-text-color-brand: #165dff;
+  --td-text-color-link: #165dff;
+
+  /* Crisp Arco Geometry (2px tags, 4px controls, 6px sheets/cards, 8px large modals) */
+  --td-radius-small: 2px;
+  --td-radius-default: 4px;
+  --td-radius-medium: 4px;
+  --td-radius-large: 6px;
+  --td-radius-extraLarge: 8px;
+  --td-font-family: var(--font-family);
+  --td-font-family-medium: var(--font-family);
+
+  /* Focus Rings & Shadows */
+  --dg-focus-ring: 0 0 0 2px rgba(22, 93, 255, 0.16);
+  --dg-error-focus-ring: 0 0 0 2px rgba(245, 63, 63, 0.16);
+  --dg-dialog-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --dg-popup-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  --dg-drawer-shadow: -4px 0 16px rgba(0, 0, 0, 0.08);
+  --dg-card-shadow: none;
+}
+
+.dark,
+:root[theme-mode='dark'] {
+  /* Arco Design Dark Tokens (#17171A / #232324 / #3C7EFF) */
+  --background: 240 6% 10%;
+  --background-deep: 240 6% 8%;
+  --foreground: 0 0% 92%;
+  --card: 240 2% 14%;
+  --card-foreground: 0 0% 92%;
+  --popover: 240 2% 18%;
+  --popover-foreground: 0 0% 92%;
+  /* Override Vben runtime inline documentElement.style.setProperty('--primary', ...) */
+  --primary: 220 100% 62% !important;
+  --primary-500: 220 100% 62% !important;
+  --primary-600: 220 100% 56% !important;
+  --primary-700: 220 100% 50% !important;
+  --primary-foreground: 0 0% 100% !important;
+  --secondary: 240 2% 18%;
+  --secondary-foreground: 0 0% 85%;
+  --muted: 240 2% 18%;
+  --muted-foreground: 0 0% 65%;
+  --accent: 240 2% 18%;
+  --accent-foreground: 0 0% 82%;
+  --border: 240 2% 21%;
+  --input: 240 2% 18%;
+  --ring: 220 100% 62%;
+  --header: 240 2% 14%;
+  --sidebar: 240 2% 14%;
+  --sidebar-deep: 240 2% 11%;
+
+  /* TDesign Brand Palette -> Arco Dark Blue */
+  --td-brand-color-1: rgba(60, 126, 255, 0.16);
+  --td-brand-color-2: rgba(60, 126, 255, 0.24);
+  --td-brand-color-3: rgba(60, 126, 255, 0.36);
+  --td-brand-color-6: #3c7eff;
+  --td-brand-color-7: #3c7eff;
+  --td-brand-color-8: #689fff;
+  --td-brand-color: #3c7eff;
+  --td-brand-color-hover: #689fff;
+  --td-brand-color-focus: rgba(60, 126, 255, 0.24);
+  --td-brand-color-active: #3069ff;
+  --td-brand-color-disabled: rgba(60, 126, 255, 0.35);
+  --td-brand-color-light: rgba(60, 126, 255, 0.16);
+  --td-brand-color-light-hover: rgba(60, 126, 255, 0.26);
+
+  /* TDesign Surfaces & Borders (Dark) */
+  --td-bg-color-page: #17171a;
+  --td-bg-color-container: #232324;
+  --td-bg-color-container-hover: #2b2b2d;
+  --td-bg-color-container-active: #333335;
+  --td-bg-color-container-select: rgba(60, 126, 255, 0.16);
+  --td-bg-color-secondarycontainer: #2b2b2d;
+  --td-bg-color-secondarycontainer-hover: #353538;
+  --td-bg-color-component: #2e2e30;
+  --td-bg-color-specialcomponent: #2e2e30;
+  --td-bg-color-component-hover: #38383b;
+  --td-bg-color-component-active: #424246;
+  --td-bg-color-component-disabled: #29292b;
+  --td-component-stroke: #333335;
+  --td-component-border: #48484c;
+  --td-border-level-1-color: #2e2e30;
+  --td-border-level-2-color: #38383b;
+
+  /* TDesign Text Hierarchy (Dark) */
+  --td-text-color-primary: rgba(255, 255, 255, 0.9);
+  --td-text-color-secondary: rgba(255, 255, 255, 0.72);
+  --td-text-color-placeholder: rgba(255, 255, 255, 0.55);
+  --td-text-color-disabled: rgba(255, 255, 255, 0.32);
+  --td-text-color-anti: #ffffff;
+  --td-text-color-brand: #3c7eff;
+  --td-text-color-link: #3c7eff;
+
+  --dg-focus-ring: 0 0 0 2px rgba(60, 126, 255, 0.28);
+  --dg-error-focus-ring: 0 0 0 2px rgba(245, 63, 63, 0.28);
+  --dg-dialog-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --dg-card-shadow: none;
+}
+
+/* Global Typography Baseline (16px root, 1.5 line-height, Latin-first + mono) */
+html {
+  line-height: 1.5;
+}
+
+body {
+  font-family: var(--font-family);
+}
+
+code,
+kbd,
+pre,
+samp,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* ==========================================================================
+   Dark Sidebar (semiDarkSidebar): Obsidian #1D2129 + Crisp #165DFF Active Pill
+   ========================================================================== */
+aside.dark {
+  --sidebar: 220 17% 14%;
+  --sidebar-deep: 220 17% 12%;
+  --menu: 220 17% 14%;
+  --background: 220 17% 14%;
+  --accent: 220 15% 20%;
+  --accent-foreground: 0 0% 96%;
+}
+
+aside.dark .vben-menu.is-dark,
+.vben-menu.is-dark {
+  --menu-background-color: #1d2129;
+  --menu-item-radius: 4px;
+  --menu-item-color: rgba(255, 255, 255, 0.78);
+  --menu-item-hover-color: #ffffff;
+  --menu-item-hover-background-color: #2b2f3a;
+  --menu-item-active-color: #ffffff;
+  --menu-item-active-background-color: #165dff;
+  --menu-submenu-hover-color: #ffffff;
+  --menu-submenu-hover-background-color: #2b2f3a;
+  --menu-submenu-active-color: #ffffff;
+}
+
+.dark .vben-menu.is-dark,
+:root[theme-mode='dark'] .vben-menu.is-dark {
+  --menu-background-color: #232324;
+  --menu-item-hover-background-color: #2e2e30;
+  --menu-item-active-background-color: #3c7eff;
+}
+
+body .vben-menu.is-dark .vben-menu-item.is-active {
+  background-color: var(--menu-item-active-background-color);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+body .vben-menu.is-dark .vben-sub-menu.is-active > .vben-sub-menu-content {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+body .vben-menu.is-light .vben-menu-item.is-active {
+  background-color: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  font-weight: 500;
+}
+
+/* Fix collapsed (60px) sidebar icon centering so active blue pills never clip */
+body .vben-menu.is-collapse .vben-sub-menu-content,
+body .vben-menu.is-collapse .vben-menu-item {
+  padding-left: 0;
+  padding-right: 0;
+  justify-content: center;
+}
+
+body .vben-menu.is-collapse .vben-menu-item__content,
+body .vben-menu.is-collapse .vben-menu-tooltip__trigger {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ==========================================================================
+   Form Layout & Labels (Integer 13px Label, Full-Width Grid Controls)
+   ========================================================================== */
 .t-form .t-date-picker,
 .t-form .t-date-range-picker,
 .t-form .t-input,
@@ -9,4 +286,604 @@
 .t-form .t-time-picker,
 .t-form .t-tree-select {
   width: 100%;
+}
+
+.t-form__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--td-text-color-secondary);
+}
+
+body .grid .t-form__item,
+body .t-form-inline .grid .t-form__item {
+  margin-right: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.t-form__controls {
+  min-width: 0;
+}
+
+/* ==========================================================================
+   Unified One-Surface Arco Design Pro Sheet (.dg-crud-sheet)
+   ========================================================================== */
+.dg-crud-sheet {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+}
+
+.dg-crud-filter {
+  padding: 16px 20px;
+  border-bottom: 1px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+}
+
+.dg-crud-body {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 16px 20px;
+}
+
+/* Natural height for sparse tables (no 450px chasm), sticky scroll for dense tables */
+.dg-crud-body > .t-table,
+.dg-crud-body > .flex-1 > .t-table {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dg-crud-body > .flex-1:has(> .t-table) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dg-crud-body > .t-table > .t-table__content,
+.dg-crud-body > .flex-1 > .t-table > .t-table__content {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c9cdd4 transparent;
+}
+
+.dark .dg-crud-body > .t-table > .t-table__content,
+.dark .dg-crud-body > .flex-1 > .t-table > .t-table__content,
+[theme-mode='dark'] .dg-crud-body > .t-table > .t-table__content,
+[theme-mode='dark'] .dg-crud-body > .flex-1 > .t-table > .t-table__content {
+  scrollbar-color: #48484c transparent;
+}
+
+.dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar,
+.dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb,
+.dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background-color: #c9cdd4;
+}
+
+.dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb:hover,
+.dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb:hover {
+  background-color: #86909c;
+}
+
+.dark .dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb,
+.dark .dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb,
+[theme-mode='dark'] .dg-crud-body > .t-table > .t-table__content::-webkit-scrollbar-thumb,
+[theme-mode='dark'] .dg-crud-body > .flex-1 > .t-table > .t-table__content::-webkit-scrollbar-thumb {
+  background-color: #48484c;
+}
+
+.dg-crud-body > .t-table > .t-table__content thead,
+.dg-crud-body > .flex-1 > .t-table > .t-table__content thead {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+}
+
+.dg-crud-body > .t-table > .t-table__content thead th.t-table__cell--fixed-left,
+.dg-crud-body > .t-table > .t-table__content thead th.t-table__cell--fixed-right,
+.dg-crud-body > .flex-1 > .t-table > .t-table__content thead th.t-table__cell--fixed-left,
+.dg-crud-body > .flex-1 > .t-table > .t-table__content thead th.t-table__cell--fixed-right {
+  z-index: 40;
+}
+
+.dg-crud-body > .t-table > .t-table__pagination,
+.dg-crud-body > .flex-1 > .t-table > .t-table__pagination {
+  flex-shrink: 0;
+}
+
+.dg-side-panel {
+  border-radius: 6px;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Classic Arco Filled Inputs (#F2F3F5) -> White + Blue Border + 2px Focus Ring
+   Explicit Error State (.t-is-error / .t-input--status-error) Preserved
+   ========================================================================== */
+body .t-input,
+body .t-input.t-is-readonly,
+body .t-textarea__inner,
+body .t-select .t-input,
+body .t-date-picker .t-input,
+body .t-range-input {
+  border-radius: var(--td-radius-default);
+  background-color: var(--td-bg-color-component);
+  border-color: transparent;
+  transition:
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body .t-input:hover:not(.t-is-disabled),
+body .t-input.t-is-readonly:hover:not(.t-is-disabled),
+body .t-textarea__inner:hover:not(:disabled),
+body .t-range-input:hover:not(.t-is-disabled) {
+  background-color: var(--td-bg-color-component-hover);
+  border-color: transparent;
+}
+
+body .t-input.t-input--focused,
+body .t-input:focus-within,
+body .t-textarea__inner:focus,
+body .t-range-input.t-is-focused,
+body .t-range-input.t-range-input--focused,
+body .t-range-input:focus-within {
+  background-color: var(--td-bg-color-container);
+  border-color: var(--td-brand-color);
+  box-shadow: var(--dg-focus-ring);
+}
+
+/* Inner inputs inside DateRangePicker / RangeInput inherit outer seamless fill */
+body .t-range-input .t-range-input__inner .t-input,
+body .t-range-input .t-range-input__inner .t-input.t-is-readonly,
+body .t-range-input .t-range-input__inner .t-input:hover,
+body .t-range-input .t-range-input__inner .t-input.t-is-focused,
+body .t-range-input .t-range-input__inner .t-input.t-input--focused,
+body .t-range-input .t-range-input__inner .t-input:focus-within {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Disabled Input State */
+body .t-input.t-is-disabled,
+body .t-textarea__inner:disabled,
+body .t-range-input.t-is-disabled {
+  background-color: var(--td-bg-color-component-disabled);
+  border-color: var(--td-component-stroke);
+}
+
+/* Error Validation State (Must always surface crisp #F53F3F red border + ring) */
+body .t-input.t-is-error,
+body .t-input.t-input--status-error,
+body .t-textarea__inner.t-is-error,
+body .t-textarea.t-is-error .t-textarea__inner,
+body .t-is-error .t-input,
+body .t-is-error .t-textarea__inner,
+body .t-is-error .t-range-input,
+body .t-range-input.t-is-error {
+  background-color: var(--td-bg-color-container);
+  border-color: var(--td-error-color);
+}
+
+body .t-input.t-is-error:hover,
+body .t-input.t-input--status-error:hover,
+body .t-textarea__inner.t-is-error:hover,
+body .t-is-error .t-input:hover,
+body .t-is-error .t-textarea__inner:hover,
+body .t-is-error .t-range-input:hover {
+  background-color: var(--td-bg-color-container);
+  border-color: var(--td-error-color-hover);
+}
+
+body .t-input.t-is-error.t-input--focused,
+body .t-input.t-is-error:focus-within,
+body .t-input.t-input--status-error.t-input--focused,
+body .t-input.t-input--status-error:focus-within,
+body .t-textarea__inner.t-is-error:focus,
+body .t-textarea.t-is-error .t-textarea__inner:focus,
+body .t-is-error .t-input.t-input--focused,
+body .t-is-error .t-input:focus-within,
+body .t-is-error .t-textarea__inner:focus,
+body .t-is-error .t-range-input.t-range-input--focused,
+body .t-range-input.t-is-error.t-range-input--focused {
+  background-color: var(--td-bg-color-container);
+  border-color: var(--td-error-color);
+  box-shadow: var(--dg-error-focus-ring);
+}
+
+/* WCAG AA Placeholder Contrast (#5C6878 on #F2F3F5 >= 4.9:1) */
+input::placeholder,
+textarea::placeholder,
+.t-input__inner::placeholder,
+.t-textarea__inner::placeholder {
+  color: var(--td-text-color-placeholder);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Buttons: Primary Solid Blue vs Secondary White Outline (Zero Input Collision)
+   ========================================================================== */
+body .t-button {
+  border-radius: var(--td-radius-default);
+  font-weight: 400;
+  transition:
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body .t-button:focus-visible {
+  outline: none;
+  box-shadow: var(--dg-focus-ring);
+}
+
+body .t-button.t-button--variant-base.t-button--theme-primary {
+  background-color: var(--td-brand-color);
+  border-color: var(--td-brand-color);
+  color: #ffffff;
+}
+
+body .t-button.t-button--variant-base.t-button--theme-primary:hover:not(.t-is-disabled) {
+  background-color: var(--td-brand-color-hover);
+  border-color: var(--td-brand-color-hover);
+}
+
+body .t-button.t-button--variant-base.t-button--theme-primary:active:not(.t-is-disabled) {
+  background-color: var(--td-brand-color-active);
+  border-color: var(--td-brand-color-active);
+}
+
+/* Secondary / Default Buttons -> Clean White Outline (distinct from #F2F3F5 inputs) */
+body .t-button.t-button--variant-base.t-button--theme-default,
+body .t-button.t-button--variant-outline.t-button--theme-default {
+  background-color: var(--td-bg-color-container);
+  border-color: var(--td-component-border);
+  color: var(--td-text-color-secondary);
+}
+
+body .t-button.t-button--variant-base.t-button--theme-default:hover:not(.t-is-disabled),
+body .t-button.t-button--variant-outline.t-button--theme-default:hover:not(.t-is-disabled) {
+  background-color: var(--td-bg-color-container-hover);
+  border-color: var(--td-brand-color);
+  color: var(--td-brand-color);
+}
+
+/* Calm Disabled Secondary Buttons */
+body .t-button.t-is-disabled.t-button--variant-outline,
+body .t-button.t-is-disabled.t-button--variant-base.t-button--theme-default {
+  color: var(--td-text-color-disabled);
+  background-color: var(--td-bg-color-component-disabled);
+  border-color: var(--td-component-stroke);
+}
+
+/* ==========================================================================
+   Arco Design Pro Table: #F2F3F5 Crisp Header, Integer 13px/14px Type
+   ========================================================================== */
+body .t-table {
+  font-variant-numeric: tabular-nums;
+  background-color: transparent;
+}
+
+.t-table__content {
+  border-radius: var(--td-radius-default);
+}
+
+body .t-table th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--td-text-color-primary);
+  background-color: var(--td-bg-color-secondarycontainer);
+  border-bottom: 1px solid var(--td-component-stroke);
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+body .t-table td {
+  font-size: 14px;
+  color: var(--td-text-color-primary);
+  background-color: var(--td-bg-color-container);
+  border-bottom: 1px solid var(--td-component-stroke);
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+/* Flush white rows without noisy zebra striping */
+body .t-table.t-table--striped tbody tr:nth-of-type(odd) td {
+  background-color: var(--td-bg-color-container);
+}
+
+body .t-table.t-table--hoverable tbody tr:hover td {
+  background-color: var(--td-bg-color-container-hover);
+}
+
+/* Crisp opaque backdrop & hairline divider on horizontally pinned table columns */
+body .t-table th.t-table__cell--fixed-left,
+body .t-table th.t-table__cell--fixed-right {
+  background-color: var(--td-bg-color-secondarycontainer);
+}
+
+body .t-table td.t-table__cell--fixed-left,
+body .t-table td.t-table__cell--fixed-right {
+  background-color: var(--td-bg-color-container);
+}
+
+body .t-table .t-table__cell--fixed-left-last {
+  border-right: 1px solid var(--td-component-stroke);
+  box-shadow: 4px 0 8px -4px rgba(0, 0, 0, 0.08);
+}
+
+body .t-table .t-table__cell--fixed-right-first {
+  border-left: 1px solid var(--td-component-stroke);
+  box-shadow: -4px 0 8px -4px rgba(0, 0, 0, 0.08);
+}
+
+/* Pagination: Soft Arcoblue Pill (#E8F3FF + #165DFF) */
+body .t-table__pagination {
+  padding: 14px 4px 2px;
+  background-color: transparent;
+}
+
+body .t-pagination__number.t-is-current {
+  background-color: var(--td-brand-color-light);
+  border-color: transparent;
+  color: var(--td-brand-color);
+  font-weight: 500;
+}
+
+/* Tabs */
+body .t-tabs,
+body .t-tabs__nav,
+body .t-tabs__header,
+body .t-tabs__content {
+  background-color: transparent;
+}
+
+body .t-tabs__bar {
+  background-color: var(--td-brand-color);
+}
+
+/* Flat Cards */
+body .t-card {
+  border-radius: var(--td-radius-large);
+  border-color: hsl(var(--border));
+  background-color: hsl(var(--card));
+  box-shadow: none;
+}
+
+/* Soft Tags (2px crisp corners) */
+body .t-tag {
+  border-radius: var(--td-radius-small);
+  font-weight: 400;
+}
+
+body .t-tag.t-tag--primary.t-tag--light,
+body .t-tag.t-tag--primary.t-tag--light-outline {
+  background-color: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  border-color: transparent;
+}
+
+/* ==========================================================================
+   Dialog & Drawer (Overlays carry the only elevation shadows in the system)
+   ========================================================================== */
+body [role='dialog'] {
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+  border-radius: var(--td-radius-large);
+  box-shadow: var(--dg-dialog-shadow);
+}
+
+body [role='dialog'] > div:first-child {
+  border-bottom-color: hsl(var(--border));
+}
+
+body [role='dialog'] h2,
+body [role='dialog'] [id*='dialog-title'] {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--td-text-color-primary);
+  letter-spacing: -0.01em;
+}
+
+body [role='dialog'] > div.overflow-y-auto {
+  padding: 20px 24px;
+}
+
+body [role='dialog'] > div:last-child:has(button) {
+  padding: 12px 20px;
+  gap: 8px;
+  border-top-color: hsl(var(--border));
+}
+
+body [role='dialog'] > div:last-child button {
+  height: 32px;
+  padding-left: 16px;
+  padding-right: 16px;
+  border-radius: var(--td-radius-default);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* VbenModal Cancel Button -> Consistent White Outline Secondary Button */
+body [role='dialog'] > div:last-child button:not(.bg-primary) {
+  background-color: var(--td-bg-color-container);
+  color: var(--td-text-color-secondary);
+  border: 1px solid var(--td-component-border);
+}
+
+body [role='dialog'] > div:last-child button:not(.bg-primary):hover:not(:disabled) {
+  background-color: var(--td-bg-color-container-hover);
+  border-color: var(--td-brand-color);
+  color: var(--td-brand-color);
+}
+
+body [role='dialog'] > div:last-child button.bg-primary {
+  background-color: var(--td-brand-color);
+  color: #ffffff;
+}
+
+body [role='dialog'] > div:last-child button.bg-primary:hover:not(:disabled) {
+  background-color: var(--td-brand-color-hover);
+}
+
+/* TDesign Dialog */
+body .t-dialog {
+  border-radius: var(--td-radius-large);
+  background-color: var(--td-bg-color-container);
+  border: 1px solid var(--td-component-stroke);
+  box-shadow: var(--dg-dialog-shadow);
+  overflow: hidden;
+}
+
+body .t-dialog__header {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--td-text-color-primary);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--td-component-stroke);
+}
+
+body .t-dialog__body {
+  padding: 20px 24px;
+  color: var(--td-text-color-primary);
+}
+
+body .t-dialog__footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--td-component-stroke);
+}
+
+/* TDesign Drawer */
+body .t-drawer__content-wrapper {
+  background-color: var(--td-bg-color-container);
+  border-left: 1px solid hsl(var(--border));
+  box-shadow: var(--dg-drawer-shadow);
+}
+
+body .t-drawer__header {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--td-text-color-primary);
+  border-bottom: 1px solid var(--td-component-stroke);
+  padding: 14px 20px;
+}
+
+body .t-drawer__body {
+  padding: 20px 24px;
+}
+
+/* InputNumber */
+body .t-input-number {
+  width: 100%;
+  border-radius: var(--td-radius-default);
+  background-color: var(--td-bg-color-component);
+}
+
+body .t-input-number .t-input-number__decrease,
+body .t-input-number .t-input-number__increase {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: var(--td-radius-default);
+  color: var(--td-text-color-secondary);
+}
+
+body .t-input-number .t-input-number__decrease:hover:not(.t-is-disabled),
+body .t-input-number .t-input-number__increase:hover:not(.t-is-disabled) {
+  background-color: var(--td-bg-color-component-hover);
+  color: var(--td-text-color-primary);
+}
+
+/* Radio & Checkbox */
+body .t-radio__input,
+body .t-checkbox__input {
+  border-width: 1.5px;
+  border-color: var(--td-component-border);
+  background-color: var(--td-bg-color-container);
+}
+
+body .t-radio:hover .t-radio__input,
+body .t-checkbox:hover .t-checkbox__input {
+  border-color: var(--td-brand-color);
+}
+
+body .t-radio.t-is-checked .t-radio__input,
+body .t-checkbox.t-is-checked .t-checkbox__input {
+  border-color: var(--td-brand-color);
+}
+
+body .t-checkbox.t-is-checked .t-checkbox__input {
+  background-color: var(--td-brand-color);
+}
+
+/* Switch */
+body .t-switch {
+  background-color: var(--td-component-border);
+}
+
+body .t-switch.t-is-checked {
+  background-color: var(--td-brand-color);
+}
+
+/* Popups, Dropdowns, Select Menus & Popconfirm */
+body .t-popup__content,
+body .t-select__dropdown,
+body .t-dropdown__menu,
+body .t-popconfirm__content {
+  border-radius: var(--td-radius-default);
+  background-color: var(--td-bg-color-container);
+  border: 1px solid var(--td-component-stroke);
+  box-shadow: var(--dg-popup-shadow);
+}
+
+body .t-select-option {
+  border-radius: var(--td-radius-default);
+  margin: 2px 4px;
+}
+
+body .t-select-option:hover {
+  background-color: var(--td-bg-color-container-hover);
+}
+
+body .t-select-option.t-is-selected {
+  background-color: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  font-weight: 500;
+}
+
+/* Brand-aligned Browser Surfaces */
+::selection {
+  background-color: rgba(22, 93, 255, 0.16);
+  color: hsl(var(--foreground));
+}
+
+input,
+textarea {
+  caret-color: var(--td-brand-color);
 }

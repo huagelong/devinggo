@@ -1,7 +1,7 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { $t } from '@vben/locales';
 
-import { SearchIcon } from 'tdesign-icons-vue-next';
+import { SearchIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -46,30 +46,32 @@ function updateField(field: keyof Props['formData'], value: unknown) {
 </script>
 
 <template>
-  <div class="rounded-md bg-card p-4">
-    <Form :data="formData" label-width="80px" layout="inline" colon>
-      <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+  <div class="dg-crud-filter">
+    <Form :colon="false" :data="formData" label-width="80px" layout="inline">
+      <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
         <FormItem :label="$t('system.role.name')" name="name">
           <Input
             :value="formData.name"
-            :placeholder="$t('ui.placeholder.input', [$t('system.role.name')])"
+            :placeholder="$t('ui.placeholder.inputField', [$t('system.role.name')])"
             clearable
             @change="(val: any) => updateField('name', val)"
+            @enter="handleSearch"
           />
         </FormItem>
         <FormItem :label="$t('system.role.code')" name="code">
           <Input
             :value="formData.code"
-            :placeholder="$t('ui.placeholder.input', [$t('system.role.code')])"
+            :placeholder="$t('ui.placeholder.inputField', [$t('system.role.code')])"
             clearable
             @change="(val: any) => updateField('code', val)"
+            @enter="handleSearch"
           />
         </FormItem>
         <FormItem :label="$t('common.status')" name="status">
           <Select
             :value="formData.status"
             :options="statusOptions"
-            :placeholder="$t('ui.placeholder.select', [$t('common.status')])"
+            :placeholder="$t('ui.placeholder.selectField', [$t('common.status')])"
             clearable
             class="w-full"
             @change="(val: any) => updateField('status', val)"
@@ -85,7 +87,7 @@ function updateField(field: keyof Props['formData'], value: unknown) {
           />
         </FormItem>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="flex justify-end gap-2 pt-3">
         <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
         <Button theme="primary" @click="handleSearch">
           <template #icon><SearchIcon /></template>

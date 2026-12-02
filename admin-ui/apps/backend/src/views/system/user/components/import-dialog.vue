@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { $t } from '@vben/locales';
 
-import { DownloadIcon, UploadIcon } from 'tdesign-icons-vue-next';
+import { DownloadIcon, UploadIcon } from '#/components/icons';
 import { Button, Dialog } from 'tdesign-vue-next';
 
 interface Props {

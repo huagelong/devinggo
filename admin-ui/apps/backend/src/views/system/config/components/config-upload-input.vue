@@ -1,10 +1,10 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { logger } from '#/utils/logger';
 import { ref } from 'vue';
 
 import { $t } from '@vben/locales';
 
-import { UploadIcon } from 'tdesign-icons-vue-next';
+import { UploadIcon } from '#/components/icons';
 import { Button, Input, MessagePlugin, Space } from 'tdesign-vue-next';
 
 import { uploadImageFileApi } from '#/api/system/upload';

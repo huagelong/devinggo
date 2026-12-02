@@ -1,12 +1,17 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { MonitorApi } from '#/api/system/monitor';
+import type { EchartsUIType } from '@vben/plugins/echarts';
+import type {
+  PrimaryTableCol,
+  TableRowData,
+} from 'tdesign-vue-next/es/table/type';
 
 import { computed, onMounted, ref, watch } from 'vue';
 
-import { $t } from '@vben/locales';
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
-import type { EchartsUIType } from '@vben/plugins/echarts';
+import { usePreferences } from '@vben/preferences';
 
 import { message } from '#/adapter/tdesign';
 import {
@@ -17,63 +22,174 @@ import {
 } from '#/api/system/monitor';
 import { logger } from '#/utils/logger';
 
-import { BrowseIcon, DeleteIcon, SearchIcon } from 'tdesign-icons-vue-next';
+import {
+  BrowseIcon,
+  DeleteIcon,
+  RefreshIcon,
+  SearchIcon,
+} from '#/components/icons';
 import {
   Button,
-  Card,
+  DialogPlugin,
   Input,
   Popconfirm,
   Space,
   Table,
+  Tooltip,
 } from 'tdesign-vue-next';
-import type { PrimaryTableCol, TableRowData } from 'tdesign-vue-next/es/table/type';
 
 defineOptions({ name: 'SystemCache' });
 
+const { isDark } = usePreferences();
+
 const loading = ref(false);
+const clearingAll = ref(false);
+const batchDeleting = ref(false);
 const serverInfo = ref<MonitorApi.CacheServerInfo>({});
 const cacheKeys = ref<string[]>([]);
 const selectedKeys = ref<string[]>([]);
 const searchKey = ref('');
 const cacheContent = ref('');
+const activeKey = ref('');
+const lastUpdated = ref('');
 
 const memoryChartRef = ref<EchartsUIType>();
 const { renderEcharts: renderMemoryChart } = useEcharts(memoryChartRef);
 
-interface StatCardItem {
+interface StatItem {
   label: string;
-  value: string | number;
+  tone?: 'danger' | 'default' | 'success' | 'warning';
   unit?: string;
-  color?: string;
+  value: number | string;
 }
 
-const statCards = computed<StatCardItem[]>(() => {
+interface StatGroup {
+  items: StatItem[];
+  title: string;
+}
+
+const statGroups = computed<StatGroup[]>(() => {
   const s = serverInfo.value;
+  const blocked = Number(s.blocked_clients || 0);
+  const rejected = Number(s.rejected_conn || 0);
+  const fragRatio = Number(s.mem_fragment_ratio || 0);
+  const hitRate = s.hit_rate;
+
   return [
-    { label: $t('system.monitor.cache.redisVersion'), value: s.version || '-', color: 'text-primary' },
-    { label: $t('system.monitor.cache.runMode'), value: s.redis_mode || '-', color: 'text-purple-600' },
-    { label: $t('system.monitor.cache.port'), value: s.port || '-', color: 'text-muted-foreground' },
-    { label: $t('system.monitor.cache.runDays'), value: s.run_days || '-', unit: '天', color: 'text-orange-600' },
-    { label: $t('system.monitor.cache.clientConnections'), value: s.clients || '-', color: 'text-green-600' },
-    { label: $t('system.monitor.cache.aofStatus'), value: s.aof_enabled || '-', color: 'text-destructive' },
-    { label: $t('system.monitor.cache.systemUsedKeys'), value: s.sys_total_keys ?? '-', color: 'text-indigo-600' },
-    { label: $t('system.monitor.cache.expiredKeys'), value: s.expired_keys || '-', color: 'text-yellow-600' },
-    { label: $t('system.monitor.cache.qps'), value: s.qps || '-', unit: 'ops/s', color: 'text-cyan-600' },
-    { label: $t('system.monitor.cache.hitRate'), value: s.hit_rate != null ? `${s.hit_rate.toFixed(2)}%` : '-', color: 'text-emerald-600' },
-    { label: $t('system.monitor.cache.totalCommands'), value: s.total_commands || '-', color: 'text-pink-600' },
-    { label: $t('system.monitor.cache.blockedClients'), value: s.blocked_clients || '-', color: 'text-rose-600' },
-    { label: $t('system.monitor.cache.rejectedConn'), value: s.rejected_conn || '-', color: 'text-amber-600' },
-    { label: $t('system.monitor.cache.memoryPeak'), value: s.memory_peak || '-', color: 'text-violet-600' },
-    { label: $t('system.monitor.cache.memFragmentRatio'), value: s.mem_fragment_ratio || '-', color: 'text-teal-600' },
+    {
+      title: $t('system.monitor.cache.groupRuntime'),
+      items: [
+        {
+          label: $t('system.monitor.cache.redisVersion'),
+          value: s.version || '-',
+        },
+        {
+          label: $t('system.monitor.cache.runMode'),
+          value: s.redis_mode || '-',
+        },
+        { label: $t('system.monitor.cache.port'), value: s.port || '-' },
+        {
+          label: $t('system.monitor.cache.runDays'),
+          value: s.run_days || '-',
+          unit: $t('common.daysUnit'),
+        },
+        {
+          label: $t('system.monitor.cache.aofStatus'),
+          value: s.aof_enabled || '-',
+          tone:
+            String(s.aof_enabled || '').toLowerCase() === '1' ||
+            String(s.aof_enabled || '').toLowerCase() === 'yes' ||
+            String(s.aof_enabled || '') === '开启'
+              ? 'success'
+              : 'default',
+        },
+      ],
+    },
+    {
+      title: $t('system.monitor.cache.groupTraffic'),
+      items: [
+        {
+          label: $t('system.monitor.cache.clientConnections'),
+          value: s.clients || '-',
+        },
+        {
+          label: $t('system.monitor.cache.qps'),
+          value: s.qps || '-',
+          unit: 'ops/s',
+        },
+        {
+          label: $t('system.monitor.cache.hitRate'),
+          value: hitRate != null ? `${hitRate.toFixed(2)}%` : '-',
+          tone:
+            hitRate != null && hitRate >= 80
+              ? 'success'
+              : hitRate != null && hitRate < 50
+                ? 'warning'
+                : 'default',
+        },
+        {
+          label: $t('system.monitor.cache.totalCommands'),
+          value: s.total_commands || '-',
+        },
+        {
+          label: $t('system.monitor.cache.blockedClients'),
+          value: s.blocked_clients ?? '-',
+          tone: blocked > 0 ? 'warning' : 'default',
+        },
+      ],
+    },
+    {
+      title: $t('system.monitor.cache.groupMemory'),
+      items: [
+        {
+          label: $t('system.monitor.cache.systemUsedKeys'),
+          value: s.sys_total_keys ?? '-',
+        },
+        {
+          label: $t('system.monitor.cache.expiredKeys'),
+          value: s.expired_keys || '-',
+        },
+        {
+          label: $t('system.monitor.cache.memoryPeak'),
+          value: s.memory_peak || '-',
+        },
+        {
+          label: $t('system.monitor.cache.memFragmentRatio'),
+          value: s.mem_fragment_ratio || '-',
+          tone: fragRatio > 1.5 ? 'warning' : 'default',
+        },
+        {
+          label: $t('system.monitor.cache.rejectedConn'),
+          value: s.rejected_conn ?? '-',
+          tone: rejected > 0 ? 'danger' : 'default',
+        },
+      ],
+    },
   ];
 });
+
+function getToneClass(tone?: StatItem['tone']) {
+  switch (tone) {
+    case 'danger': {
+      return 'text-destructive';
+    }
+    case 'success': {
+      return 'text-emerald-600 dark:text-emerald-400';
+    }
+    case 'warning': {
+      return 'text-amber-600 dark:text-amber-400';
+    }
+    default: {
+      return 'text-foreground';
+    }
+  }
+}
 
 const memoryValue = computed(() => {
   const val = serverInfo.value.use_memory;
   if (!val) return 0;
-  const num = parseFloat(val);
-  if (Number.isNaN(num)) return 0;
-  return num;
+  const num = Number.parseFloat(val);
+  return Number.isNaN(num) ? 0 : num;
 });
 
 const memoryUnit = computed(() => {
@@ -98,80 +214,51 @@ function renderMemoryGauge() {
   }
 
   const maxValue = displayValue > 0 ? Math.ceil(displayValue * 2.5) : 10;
+  const dark = isDark.value;
+  const primaryColor = dark ? '#3c7eff' : '#165dff';
+  const detailColor = dark ? 'rgba(255,255,255,0.9)' : '#1d2129';
+  const mutedColor = dark ? 'rgba(255,255,255,0.55)' : '#86909c';
+  const trackColor = dark ? '#333335' : '#f2f3f5';
 
   renderMemoryChart({
     series: [
       {
         type: 'gauge',
+        center: ['50%', '58%'],
+        radius: '92%',
         startAngle: 200,
         endAngle: -20,
         min: 0,
         max: maxValue,
-        splitNumber: 10,
-        itemStyle: {
-          color: '#5ab1ef',
-        },
-        progress: {
-          show: true,
-          width: 12,
-        },
-        pointer: {
-          show: true,
-          width: 4,
-          length: '60%',
-        },
+        splitNumber: 4,
+        itemStyle: { color: primaryColor },
+        progress: { show: true, width: 10, roundCap: true },
+        pointer: { show: false },
         axisLine: {
-          lineStyle: {
-            width: 12,
-          },
+          roundCap: true,
+          lineStyle: { width: 10, color: [[1, trackColor]] },
         },
-        axisTick: {
-          distance: -18,
-          splitNumber: 5,
-          lineStyle: {
-            width: 1,
-            color: '#999',
-          },
-        },
-        splitLine: {
-          distance: -22,
-          length: 8,
-          lineStyle: {
-            width: 2,
-            color: '#999',
-          },
-        },
-        axisLabel: {
-          distance: -12,
-          color: '#999',
-          fontSize: 10,
-        },
-        anchor: {
-          show: true,
-          size: 15,
-          itemStyle: {
-            borderColor: '#5ab1ef',
-            borderWidth: 2,
-          },
-        },
+        axisTick: { show: false },
+        splitLine: { show: false },
+        axisLabel: { show: false },
         title: {
           show: true,
-          offsetCenter: [0, '70%'],
+          offsetCenter: [0, '36%'],
           fontSize: 12,
-          color: '#666',
+          color: mutedColor,
         },
         detail: {
           valueAnimation: true,
-          fontSize: 24,
-          fontWeight: 'bold',
-          offsetCenter: [0, '40%'],
-          formatter: `{value}`,
-          color: '#333',
+          fontSize: 22,
+          fontWeight: 600,
+          offsetCenter: [0, '-4%'],
+          formatter: `{value} ${displayUnit}`,
+          color: detailColor,
         },
         data: [
           {
             value: Number(displayValue.toFixed(2)),
-            name: `Redis${$t('system.monitor.cache.memoryUsage') || '占用内存'} (${displayUnit})`,
+            name: $t('system.monitor.cache.memoryUsage'),
           },
         ],
       },
@@ -179,16 +266,21 @@ function renderMemoryGauge() {
   });
 }
 
-watch(() => serverInfo.value.use_memory, () => {
-  if (serverInfo.value.use_memory) {
-    renderMemoryGauge();
-  }
-}, { immediate: true });
+watch(
+  [() => serverInfo.value.use_memory, isDark],
+  () => {
+    if (serverInfo.value.use_memory) {
+      renderMemoryGauge();
+    }
+  },
+  { immediate: true },
+);
 
-const columns = [
-  { colKey: 'name', title: $t('system.monitor.cache.keyName'), width: 'auto' },
+const columns = computed<PrimaryTableCol<TableRowData>[]>(() => [
+  { colKey: 'row-select', type: 'multiple', width: 46 },
+  { colKey: 'name', title: $t('system.monitor.cache.keyName'), ellipsis: true },
   { colKey: 'action', title: $t('common.action'), width: 150, align: 'right' },
-] satisfies PrimaryTableCol<TableRowData>[];
+]);
 
 const filteredData = computed(() => {
   if (!searchKey.value) return cacheKeys.value.map((name) => ({ name }));
@@ -224,6 +316,7 @@ async function fetchCacheInfo() {
     const response = await getCacheInfo();
     serverInfo.value = response.server || {};
     cacheKeys.value = response.keys || [];
+    lastUpdated.value = new Date().toLocaleTimeString();
   } catch (error) {
     logger.error(error);
     message.error($t('common.cacheInfoFailed'));
@@ -233,6 +326,7 @@ async function fetchCacheInfo() {
 }
 
 async function handleViewKey(key: string) {
+  activeKey.value = key;
   try {
     const response = await viewCache({ key });
     cacheContent.value = response?.content || '';
@@ -246,9 +340,11 @@ async function handleDeleteKey(key: string) {
   try {
     await deleteCacheKey({ key });
     message.success($t('common.deleteSuccess'));
-    if (cacheContent.value && selectedKeys.value.includes(key)) {
+    if (activeKey.value === key) {
+      activeKey.value = '';
       cacheContent.value = '';
     }
+    selectedKeys.value = selectedKeys.value.filter((k) => k !== key);
     await fetchCacheInfo();
   } catch (error) {
     logger.error(error);
@@ -256,16 +352,49 @@ async function handleDeleteKey(key: string) {
   }
 }
 
-async function handleClearAll() {
-  try {
-    await clearAllCache();
-    message.success($t('common.clearCacheSuccess'));
-    cacheContent.value = '';
-    await fetchCacheInfo();
-  } catch (error) {
-    logger.error(error);
-    message.error($t('common.clearCacheFailed'));
-  }
+function handleClearAll() {
+  const dialog = DialogPlugin.confirm({
+    header: $t('common.clearAllCache'),
+    body: $t('system.monitor.cache.clearAllDangerBody', [
+      cacheKeys.value.length,
+    ]),
+    theme: 'danger',
+    confirmBtn: {
+      content: $t('system.monitor.cache.clearAll'),
+      theme: 'danger',
+    },
+    onConfirm: async () => {
+      clearingAll.value = true;
+      dialog.update({
+        confirmBtn: {
+          content: $t('system.monitor.cache.clearAll'),
+          theme: 'danger',
+          loading: true,
+        },
+      });
+      try {
+        await clearAllCache();
+        message.success($t('common.clearCacheSuccess'));
+        cacheContent.value = '';
+        activeKey.value = '';
+        selectedKeys.value = [];
+        await fetchCacheInfo();
+        dialog.hide();
+      } catch (error) {
+        logger.error(error);
+        message.error($t('common.clearCacheFailed'));
+      } finally {
+        clearingAll.value = false;
+        dialog.update({
+          confirmBtn: {
+            content: $t('system.monitor.cache.clearAll'),
+            theme: 'danger',
+            loading: false,
+          },
+        });
+      }
+    },
+  });
 }
 
 async function handleBatchDelete() {
@@ -274,6 +403,7 @@ async function handleBatchDelete() {
     return;
   }
 
+  batchDeleting.value = true;
   try {
     for (const key of selectedKeys.value) {
       await deleteCacheKey({ key });
@@ -281,10 +411,13 @@ async function handleBatchDelete() {
     message.success($t('common.batchDeleteSuccess'));
     selectedKeys.value = [];
     cacheContent.value = '';
+    activeKey.value = '';
     await fetchCacheInfo();
   } catch (error) {
     logger.error(error);
     message.error($t('common.batchDeleteFailed'));
+  } finally {
+    batchDeleting.value = false;
   }
 }
 
@@ -294,11 +427,14 @@ function handleSelectChange(value: Array<number | string>) {
 
 function handleCopyContent() {
   if (!cacheContent.value) return;
-  navigator.clipboard.writeText(formattedContent.value).then(() => {
-    message.success('复制成功');
-  }).catch(() => {
-    message.error('复制失败');
-  });
+  navigator.clipboard
+    .writeText(formattedContent.value)
+    .then(() => {
+      message.success($t('common.copySuccess'));
+    })
+    .catch(() => {
+      message.error($t('common.copyFailed'));
+    });
 }
 
 onMounted(() => {
@@ -308,108 +444,211 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <!-- Redis Info Panel -->
-      <div class="flex gap-3">
-        <Card :title="$t('system.monitor.cache.redisInfo')" class="flex-1" size="small">
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <div
-              v-for="(card, index) in statCards"
-              :key="index"
-              class="flex flex-col justify-center rounded-lg border border-border bg-muted/50/50 px-3 py-2 transition-colors hover:bg-muted/50"
-            >
-              <span class="text-xs text-muted-foreground/80">{{ card.label }}</span>
-              <div class="mt-0.5 flex items-baseline gap-1">
-                <span class="text-base font-bold" :class="card.color || 'text-foreground'">{{ card.value }}</span>
-                <span v-if="card.unit" class="text-xs text-muted-foreground/80">{{ card.unit }}</span>
-              </div>
-            </div>
-          </div>
-        </Card>
-        <Card :title="$t('system.monitor.cache.memoryUsage') || 'Redis占用内存'" class="w-64 shrink-0" size="small">
-          <EchartsUI ref="memoryChartRef" class="h-48" />
-        </Card>
+    <div class="flex h-full flex-col gap-3.5">
+      <!-- Top Header Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <h1 class="text-base font-semibold tracking-tight text-foreground">
+            {{ $t('system.monitor.cache.redisInfo') }}
+          </h1>
+          <span
+            v-if="lastUpdated"
+            class="text-xs tabular-nums text-muted-foreground"
+          >
+            {{ $t('common.lastUpdatedAt', [lastUpdated]) }}
+          </span>
+        </div>
+        <Tooltip :content="$t('common.refresh')">
+          <Button
+            :aria-label="$t('common.refresh')"
+            :loading="loading"
+            size="small"
+            variant="outline"
+            @click="fetchCacheInfo"
+          >
+            <template #icon><RefreshIcon /></template>
+            {{ $t('common.refresh') }}
+          </Button>
+        </Tooltip>
       </div>
 
-      <!-- Cache Data Management -->
-      <Card :title="$t('system.monitor.cache.dataManagement')" class="flex min-h-0 flex-1 flex-col">
-        <template #actions>
+      <!-- Compact 4-Column Telemetry Strip (3 Stat Groups + Clean Arc Gauge) -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <section
+          v-for="group in statGroups"
+          :key="group.title"
+          class="rounded-lg border border-border bg-card px-4 py-3.5"
+        >
+          <h2 class="mb-2 text-[13px] font-medium text-foreground">
+            {{ group.title }}
+          </h2>
+          <div class="divide-y divide-border/60">
+            <div
+              v-for="item in group.items"
+              :key="item.label"
+              class="flex items-center justify-between py-1.5 text-xs"
+            >
+              <span class="text-muted-foreground">{{ item.label }}</span>
+              <span
+                class="font-semibold tabular-nums"
+                :class="getToneClass(item.tone)"
+              >
+                {{ item.value }}
+                <span
+                  v-if="item.unit"
+                  class="ml-0.5 text-xs font-normal text-muted-foreground"
+                >
+                  {{ item.unit }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card px-4 py-3.5"
+        >
+          <h2 class="text-[13px] font-medium text-foreground">
+            {{ $t('system.monitor.cache.memoryUsage') }}
+          </h2>
+          <EchartsUI ref="memoryChartRef" class="h-36 flex-1" />
+        </section>
+      </div>
+
+      <!-- Unified One-Surface Cache Data Management -->
+      <section
+        class="flex min-h-0 flex-1 flex-col rounded-lg border border-border bg-card"
+      >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-5 py-3.5"
+        >
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold text-foreground">
+              {{ $t('system.monitor.cache.dataManagement') }}
+            </h2>
+            <span
+              class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground"
+            >
+              {{ filteredData.length }}
+            </span>
+          </div>
           <Space>
-            <Button size="small" theme="danger" variant="outline" @click="handleClearAll">
+            <Popconfirm
+              :content="
+                $t('common.batchDeleteCountConfirm', [selectedKeys.length])
+              "
+              :disabled="selectedKeys.length === 0"
+              @confirm="handleBatchDelete"
+            >
+              <Button
+                :disabled="selectedKeys.length === 0"
+                :loading="batchDeleting"
+                size="small"
+                theme="danger"
+                variant="outline"
+              >
+                {{ $t('common.batchDelete')
+                }}<template v-if="selectedKeys.length > 0">
+                  ({{ selectedKeys.length }})
+                </template>
+              </Button>
+            </Popconfirm>
+            <Button
+              :loading="clearingAll"
+              size="small"
+              theme="danger"
+              @click="handleClearAll"
+            >
               <template #icon><DeleteIcon /></template>
               {{ $t('system.monitor.cache.clearAll') }}
             </Button>
-            <Popconfirm
-              v-if="selectedKeys.length > 0"
-              :content="$t('common.batchDeleteDataConfirm')"
-              @confirm="handleBatchDelete"
-            >
-              <Button size="small" theme="danger">
-                {{ $t('common.batchDelete') }} ({{ selectedKeys.length }})
-              </Button>
-            </Popconfirm>
           </Space>
-        </template>
+        </div>
 
-        <div class="flex h-full gap-4">
+        <div class="flex min-h-0 flex-1 flex-col gap-4 p-5 lg:flex-row">
           <!-- Left: Cache Key Table -->
-          <div class="flex min-h-0 w-2/3 flex-col">
+          <div class="flex min-h-0 flex-1 flex-col lg:w-3/5">
             <Input
               v-model="searchKey"
               :placeholder="$t('system.monitor.cache.searchKeyPlaceholder')"
               clearable
               class="mb-3 w-full"
             >
-              <template #prefix><SearchIcon /></template>
+              <template #prefix-icon><SearchIcon /></template>
             </Input>
 
-            <div class="min-h-0 flex-1 overflow-hidden">
+            <div class="min-h-0 flex-1 overflow-auto">
               <Table
                 :columns="columns"
                 :data="filteredData"
                 :loading="loading"
+                :selected-row-keys="selectedKeys"
                 row-key="name"
-                :row-selection="{
-                  type: 'checkbox',
-                  showCheckedAll: true,
-                }"
                 hover
-                stripe
+                class="cursor-pointer"
+                @row-click="({ row }) => handleViewKey(row?.name)"
                 @select-change="handleSelectChange"
               >
+                <template #name="{ row }">
+                  <span
+                    class="font-mono text-xs"
+                    :class="
+                      activeKey === row?.name
+                        ? 'font-semibold text-primary'
+                        : 'text-foreground'
+                    "
+                  >
+                    {{ row?.name }}
+                  </span>
+                </template>
                 <template #action="{ row }">
-                  <Space>
+                  <Space size="small">
                     <Button
                       size="small"
                       theme="primary"
-                      variant="outline"
+                      variant="text"
                       @click="handleViewKey(row?.name)"
                     >
                       <template #icon><BrowseIcon /></template>
                       {{ $t('common.detail') }}
                     </Button>
-                    <Button
-                      size="small"
-                      theme="danger"
-                      variant="outline"
-                      @click="handleDeleteKey(row?.name)"
+                    <Popconfirm
+                      :content="
+                        $t('system.monitor.cache.confirmDeleteKey', [row?.name])
+                      "
+                      @confirm="handleDeleteKey(row?.name)"
                     >
-                      <template #icon><DeleteIcon /></template>
-                      {{ $t('common.delete') }}
-                    </Button>
+                      <Button size="small" theme="danger" variant="text">
+                        <template #icon><DeleteIcon /></template>
+                        {{ $t('common.delete') }}
+                      </Button>
+                    </Popconfirm>
                   </Space>
                 </template>
               </Table>
             </div>
           </div>
 
-          <!-- Right: Cache Content -->
-          <div class="flex min-h-0 w-1/3 flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-medium text-muted-foreground">
-                缓存内容
-                <span v-if="isJsonContent" class="ml-1 text-xs text-green-500">(JSON)</span>
-              </span>
+          <!-- Right: Cache Content Inspector -->
+          <div class="flex min-h-0 flex-col gap-2.5 lg:w-2/5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2">
+                <span class="shrink-0 text-xs font-semibold text-foreground">
+                  {{ $t('system.monitor.cache.contentTitle') }}
+                </span>
+                <span
+                  v-if="activeKey"
+                  class="truncate rounded-sm bg-primary/10 px-1.5 py-0.5 font-mono text-xs text-primary"
+                >
+                  {{ activeKey }}
+                </span>
+                <span
+                  v-if="isJsonContent"
+                  class="shrink-0 rounded-sm bg-[#e8ffea] px-1.5 py-0.5 text-xs font-medium text-[#00b42a] dark:bg-emerald-500/15 dark:text-emerald-400"
+                >
+                  JSON
+                </span>
+              </div>
               <Button
                 v-if="cacheContent"
                 size="small"
@@ -417,21 +656,26 @@ onMounted(() => {
                 theme="primary"
                 @click="handleCopyContent"
               >
-                复制
+                {{ $t('common.copy') }}
               </Button>
             </div>
-            <div class="min-h-0 flex-1 overflow-auto rounded border border-gray-200 bg-muted/50 p-3">
+            <div
+              class="min-h-[180px] flex-1 overflow-auto rounded-lg border border-border bg-muted/45 p-3.5"
+            >
               <pre
                 v-if="formattedContent"
                 class="m-0 font-mono text-xs leading-relaxed text-foreground"
               >{{ formattedContent }}</pre>
-              <div v-else class="flex h-full items-center justify-center text-sm text-muted-foreground/80">
+              <div
+                v-else
+                class="flex h-full items-center justify-center text-xs text-muted-foreground"
+              >
                 {{ $t('system.monitor.cache.contentPlaceholder') }}
               </div>
             </div>
           </div>
         </div>
-      </Card>
+      </section>
     </div>
   </Page>
 </template>

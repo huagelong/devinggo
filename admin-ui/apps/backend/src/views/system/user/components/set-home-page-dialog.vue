@@ -52,7 +52,7 @@ function handleCancel() {
         <Select
           :value="selectedHomePage"
           :options="homePageOptions"
-          :placeholder="$t('ui.placeholder.select', [$t('system.user.selectHomePage')])"
+          :placeholder="$t('ui.placeholder.selectField', [$t('system.user.selectHomePage')])"
           clearable
           class="w-full"
           @change="handleUpdateSelectedHomePage"

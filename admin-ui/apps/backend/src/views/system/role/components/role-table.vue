@@ -3,7 +3,7 @@ import { computed } from 'vue';
 
 import { $t } from '@vben/locales';
 
-import { DeleteIcon, EditIcon } from 'tdesign-icons-vue-next';
+import { DeleteIcon, EditIcon } from '#/components/icons';
 import {
   Button,
   InputNumber,
@@ -122,6 +122,7 @@ function handleUpdateDisplayColumns(value: string[]) {
 
     <template #sort="{ row }">
       <InputNumber
+        :disabled="isRecycleBin"
         :value="row?.sort"
         :min="0"
         :max="1000"
@@ -145,7 +146,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             <Button
               size="small"
               theme="primary"
-              variant="outline"
+              variant="text"
               @click="handleEdit(row)"
             >
               <template #icon><EditIcon /></template>
@@ -154,7 +155,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             <Button
               size="small"
               theme="default"
-              variant="outline"
+              variant="text"
               @click="handleMenuPermission(row)"
             >
               {{ $t('system.role.menuPermission') }}
@@ -162,7 +163,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             <Button
               size="small"
               theme="default"
-              variant="outline"
+              variant="text"
               @click="handleDataPermission(row)"
             >
               {{ $t('system.role.dataPermission') }}
@@ -171,7 +172,7 @@ function handleUpdateDisplayColumns(value: string[]) {
               :content="$t('system.role.confirmDelete')"
               @confirm="handleDelete(row)"
             >
-              <Button size="small" theme="danger" variant="outline">
+              <Button size="small" theme="danger" variant="text">
                 <template #icon><DeleteIcon /></template>
                 {{ $t('common.delete') }}
               </Button>
@@ -184,7 +185,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             :content="$t('system.role.confirmRecovery')"
             @confirm="handleRecovery(row)"
           >
-            <Button size="small" theme="primary" variant="outline">
+            <Button size="small" theme="primary" variant="text">
               {{ $t('common.recovery') }}
             </Button>
           </Popconfirm>
@@ -192,7 +193,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             :content="$t('system.role.confirmPermanentDelete')"
             @confirm="handleDelete(row)"
           >
-            <Button size="small" theme="danger" variant="outline">
+            <Button size="small" theme="danger" variant="text">
               {{ $t('common.permanentDelete') }}
             </Button>
           </Popconfirm>

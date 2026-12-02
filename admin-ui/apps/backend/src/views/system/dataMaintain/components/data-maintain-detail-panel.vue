@@ -9,7 +9,7 @@ import { message } from '#/adapter/tdesign';
 import { getDataMaintainDetailed } from '#/api/system/data-maintain';
 import { logger } from '#/utils/logger';
 
-import { Button, Table, Tag } from 'tdesign-vue-next';
+import { Drawer, Table, Tag } from 'tdesign-vue-next';
 
 interface OpenOptions {
   groupName?: string;
@@ -116,53 +116,52 @@ defineExpose({
 </script>
 
 <template>
-  <div
-    v-if="visible"
-    class="mt-3 rounded-md border border-border bg-muted/50 p-4"
+  <Drawer
+    v-model:visible="visible"
+    :close-btn="true"
+    :header="$t('system.dataMaintain.tableDetail', [currentTable?.name || '-'])"
+    :footer="false"
+    size="920px"
+    destroy-on-close
   >
-    <div class="mb-2 flex items-center justify-between">
-      <div class="text-sm font-medium text-foreground">
-        {{ $t('system.dataMaintain.tableDetail', [currentTable?.name || '-']) }}
+    <div class="flex flex-col gap-4">
+      <div class="grid grid-cols-2 gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground sm:grid-cols-3">
+        <div>{{ $t('system.dataMaintain.engine') }}：{{ currentTable?.engine || '-' }}</div>
+        <div>{{ $t('system.dataMaintain.collation') }}：{{ currentTable?.collation || '-' }}</div>
+        <div>{{ $t('system.dataMaintain.rows') }}：{{ currentTable?.rows ?? '-' }}</div>
+        <div>{{ $t('system.dataMaintain.tableSize') }}：{{ formatBytes(currentTable?.data_length) }}</div>
+        <div>{{ $t('common.updateTime') }}：{{ currentTable?.update_time || '-' }}</div>
       </div>
-      <Button size="small" variant="text" @click="close">{{ $t('common.collapse') }}</Button>
-    </div>
 
-    <div class="mb-3 grid grid-cols-2 gap-3 text-sm text-muted-foreground xl:grid-cols-5">
-      <div>{{ $t('system.dataMaintain.engine') }}：{{ currentTable?.engine || '-' }}</div>
-      <div>{{ $t('system.dataMaintain.collation') }}：{{ currentTable?.collation || '-' }}</div>
-      <div>{{ $t('system.dataMaintain.rows') }}：{{ currentTable?.rows ?? '-' }}</div>
-      <div>{{ $t('system.dataMaintain.tableSize') }}：{{ formatBytes(currentTable?.data_length) }}</div>
-      <div>{{ $t('common.updateTime') }}：{{ currentTable?.update_time || '-' }}</div>
-    </div>
+      <div v-if="!hasDetailedApi" class="text-sm text-muted-foreground">
+        {{ $t('system.dataMaintain.noFieldApi') }}
+      </div>
 
-    <div v-if="!hasDetailedApi" class="text-sm text-muted-foreground">
-      {{ $t('system.dataMaintain.noFieldApi') }}
+      <Table
+        v-else
+        row-key="field"
+        size="small"
+        :loading="loading"
+        :data="detailColumns"
+        :columns="detailTableColumns"
+      >
+        <template #nullable="{ row }">
+          <Tag :theme="row.nullable ? 'success' : 'default'" variant="light">
+            {{ row.nullable ? $t('system.dataMaintain.yes') : $t('system.dataMaintain.no') }}
+          </Tag>
+        </template>
+        <template #default_value="{ row }">
+          {{ row.default_value || '-' }}
+        </template>
+        <template #key="{ row }">
+          <Tag :theme="fieldKeyTheme(row.key)" variant="light">
+            {{ fieldKeyLabel(row.key) }}
+          </Tag>
+        </template>
+        <template #comment="{ row }">
+          {{ row.comment || '-' }}
+        </template>
+      </Table>
     </div>
-
-    <Table
-      v-else
-      row-key="field"
-      size="small"
-      :loading="loading"
-      :data="detailColumns"
-      :columns="detailTableColumns"
-    >
-      <template #nullable="{ row }">
-        <Tag :theme="row.nullable ? 'success' : 'default'" variant="light">
-          {{ row.nullable ? $t('system.dataMaintain.yes') : $t('system.dataMaintain.no') }}
-        </Tag>
-      </template>
-      <template #default_value="{ row }">
-        {{ row.default_value || '-' }}
-      </template>
-      <template #key="{ row }">
-        <Tag :theme="fieldKeyTheme(row.key)" variant="light">
-          {{ fieldKeyLabel(row.key) }}
-        </Tag>
-      </template>
-      <template #comment="{ row }">
-        {{ row.comment || '-' }}
-      </template>
-    </Table>
-  </div>
+  </Drawer>
 </template>

@@ -1,24 +1,39 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
+import type { AppApi } from '#/api/system/app';
 import type { MonitorApi } from '#/api/system/monitor';
 
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-import { $t } from '@vben/locales';
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from '#/adapter/tdesign';
-import { getOnlineUserPageList, kickUser } from '#/api/system/monitor';
 import { getAppPageList } from '#/api/system/app';
-import type { AppApi } from '#/api/system/app';
+import { getOnlineUserPageList, kickUser } from '#/api/system/monitor';
 import { logger } from '#/utils/logger';
 import { formatQueueMonitorTime } from '#/utils/queue-monitor-time';
 
-import { SearchIcon, DeleteIcon, FullscreenIcon, FullscreenExitIcon, RefreshIcon } from 'tdesign-icons-vue-next';
-import { Button, Form, FormItem, Input, Select, Table, Tooltip } from 'tdesign-vue-next';
+import {
+  FullscreenExitIcon,
+  FullscreenIcon,
+  RefreshIcon,
+  SearchIcon,
+} from '#/components/icons';
+import {
+  Button,
+  Form,
+  FormItem,
+  Input,
+  Popconfirm,
+  Select,
+  Table,
+  Tooltip,
+} from 'tdesign-vue-next';
 
 defineOptions({ name: 'SystemOnlineUser' });
 
 const loading = ref(false);
+const kickingKey = ref<string | null>(null);
 const tableData = ref<MonitorApi.OnlineUserItem[]>([]);
 const searchForm = ref({
   username: '',
@@ -30,6 +45,7 @@ const appMap = ref<Record<string | number, string>>({});
 
 const tableContainerRef = ref<HTMLElement>();
 const isFullscreen = ref(false);
+const lastUpdated = ref('');
 
 const pagination = ref({
   current: 1,
@@ -40,14 +56,14 @@ const pagination = ref({
   showPageSize: false,
 });
 
-const columns = [
-  { colKey: 'username', title: '用户账户', width: 180 },
-  { colKey: 'nickname', title: '用户昵称', width: 180 },
-  { colKey: 'app_id', title: 'App', width: 120 },
+const columns = computed(() => [
+  { colKey: 'username', title: $t('system.user.username'), width: 180 },
+  { colKey: 'nickname', title: $t('system.user.nickname'), width: 180 },
+  { colKey: 'app_id', title: $t('system.monitor.onlineUser.app'), width: 140 },
   { colKey: 'login_ip', title: $t('system.monitor.onlineUser.loginIp'), width: 180 },
   { colKey: 'login_time', title: $t('system.monitor.onlineUser.loginTime'), width: 180 },
-  { colKey: 'action', title: $t('common.action'), width: 120 },
-];
+  { colKey: 'action', title: $t('common.action'), width: 120, align: 'center' as const },
+]);
 
 async function fetchAppList() {
   try {
@@ -57,10 +73,13 @@ async function fetchAppList() {
       label: app.app_name || app.app_id || String(app.id),
       value: app.id,
     }));
-    appMap.value = apps.reduce((map: Record<string | number, string>, app: AppApi.ListItem) => {
-      map[app.id] = app.app_name || app.app_id || String(app.id);
-      return map;
-    }, {});
+    appMap.value = apps.reduce(
+      (map: Record<string | number, string>, app: AppApi.ListItem) => {
+        map[app.id] = app.app_name || app.app_id || String(app.id);
+        return map;
+      },
+      {},
+    );
   } catch (error) {
     logger.error(error);
   }
@@ -81,7 +100,10 @@ async function fetchOnlineUsers() {
     }
     const response = await getOnlineUserPageList(params);
     tableData.value = response.items || [];
-    pagination.value.total = Number(response.pageInfo?.total || response.total || 0);
+    pagination.value.total = Number(
+      response.pageInfo?.total || response.total || 0,
+    );
+    lastUpdated.value = new Date().toLocaleTimeString();
   } catch (error) {
     logger.error(error);
     message.error($t('common.onlineUserFetchFailed'));
@@ -91,6 +113,8 @@ async function fetchOnlineUsers() {
 }
 
 async function handleKick(row: MonitorApi.OnlineUserItem) {
+  const rowKey = `${row.id}-${row.app_id ?? ''}`;
+  kickingKey.value = rowKey;
   try {
     await kickUser({ id: row.id, app_id: row.app_id });
     message.success($t('common.forceLogoutSuccess'));
@@ -98,6 +122,8 @@ async function handleKick(row: MonitorApi.OnlineUserItem) {
   } catch (error) {
     logger.error(error);
     message.error($t('common.forceLogoutFailed'));
+  } finally {
+    kickingKey.value = null;
   }
 }
 
@@ -143,56 +169,74 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="100px" layout="inline" colon>
-          <div class="grid grid-cols-2 gap-x-4 gap-y-3 w-full">
-            <FormItem label="用户账户" name="username">
+    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-filter">
+        <Form :colon="false" :data="searchForm" label-width="100px" layout="inline">
+          <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-4">
+            <FormItem :label="$t('system.user.username')" name="username">
               <Input
                 v-model="searchForm.username"
-                placeholder="请输入用户账户"
+                :placeholder="$t('ui.placeholder.input')"
                 clearable
                 @enter="handleSearch"
               />
             </FormItem>
-            <FormItem label="App" name="app_id">
+            <FormItem :label="$t('system.monitor.onlineUser.app')" name="app_id">
               <Select
                 v-model="searchForm.app_id"
                 :options="appOptions"
-                placeholder="请选择App"
+                :placeholder="$t('ui.placeholder.select')"
                 clearable
                 class="w-full"
               />
             </FormItem>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
+          <div class="flex justify-end gap-2 pt-3">
             <Button theme="default" @click="handleReset">
-              <template #icon><DeleteIcon /></template>
-              重置
+              {{ $t('common.reset') }}
             </Button>
             <Button theme="primary" @click="handleSearch">
               <template #icon><SearchIcon /></template>
-              搜索
+              {{ $t('common.query') }}
             </Button>
           </div>
         </Form>
       </div>
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
-        <div class="mb-3 flex items-center justify-end gap-2">
-          <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-            <Button shape="square" variant="outline" @click="toggleFullscreen">
-              <template #icon>
-                <FullscreenExitIcon v-if="isFullscreen" />
-                <FullscreenIcon v-else />
-              </template>
-            </Button>
-          </Tooltip>
-          <Button shape="square" variant="outline" @click="fetchOnlineUsers">
-            <template #icon><RefreshIcon /></template>
-          </Button>
+      <div class="dg-crud-body">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <span v-if="lastUpdated" class="text-xs text-muted-foreground">
+            {{ $t('common.lastUpdatedAt', [lastUpdated]) }}
+          </span>
+          <span v-else />
+          <div class="flex items-center gap-2">
+            <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
+              <Button
+                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+                shape="square"
+                variant="outline"
+                @click="toggleFullscreen"
+              >
+                <template #icon>
+                  <FullscreenExitIcon v-if="isFullscreen" />
+                  <FullscreenIcon v-else />
+                </template>
+              </Button>
+            </Tooltip>
+            <Tooltip :content="$t('common.refresh')">
+              <Button
+                :aria-label="$t('common.refresh')"
+                shape="square"
+                variant="outline"
+                @click="fetchOnlineUsers"
+              >
+                <template #icon><RefreshIcon /></template>
+              </Button>
+            </Tooltip>
+          </div>
         </div>
-        <div class="min-h-0 flex-1 overflow-hidden">
+
+        <div class="min-h-0 flex-1 overflow-auto">
           <Table
             :columns="columns"
             :data="tableData"
@@ -203,23 +247,29 @@ onUnmounted(() => {
             stripe
             @page-change="handlePageChange"
           >
-          <template #app_id="{ row }">
-            {{ row.app_id ? (appMap[row.app_id] || row.app_id) : '-' }}
-          </template>
-          <template #login_time="{ row }">
-            {{ formatQueueMonitorTime(row.login_time) || '-' }}
-          </template>
-          <template #action="{ row }">
-            <Button
-              size="small"
-              theme="primary"
-              variant="text"
-              @click="handleKick(row)"
-            >
-              强制退出
-            </Button>
-          </template>
-        </Table>
+            <template #app_id="{ row }">
+              {{ row.app_id ? (appMap[row.app_id] || row.app_id) : '-' }}
+            </template>
+            <template #login_time="{ row }">
+              {{ formatQueueMonitorTime(row.login_time) || '-' }}
+            </template>
+            <template #action="{ row }">
+              <Popconfirm
+                :content="$t('system.monitor.onlineUser.confirmForceLogout', [row.username || row.nickname || row.id])"
+                theme="danger"
+                @confirm="handleKick(row)"
+              >
+                <Button
+                  :loading="kickingKey === `${row.id}-${row.app_id ?? ''}`"
+                  size="small"
+                  theme="danger"
+                  variant="text"
+                >
+                  {{ $t('system.monitor.onlineUser.forceLogout') }}
+                </Button>
+              </Popconfirm>
+            </template>
+          </Table>
         </div>
       </div>
     </div>

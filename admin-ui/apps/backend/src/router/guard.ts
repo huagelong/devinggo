@@ -132,7 +132,7 @@ function setupAccessGuard(router: Router) {
     }
 
     const redirectPath = (from.query.redirect ??
-      (to.path === preferences.app.defaultHomePath
+      (to.path === '/'
         ? userStore.userInfo?.homePath || preferences.app.defaultHomePath
         : to.fullPath)) as string;
 

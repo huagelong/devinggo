@@ -1,13 +1,12 @@
 <script lang="ts" setup>
-import type { NotificationItem } from '@vben/layouts';
 import type { MessageApi } from '#/api/core/message';
+import type { NotificationItem } from '@vben/layouts';
 
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { AuthenticationLoginExpiredModal } from '@vben/common-ui';
 import { useWatermark } from '@vben/hooks';
-import { BookOpenText, CircleHelp, SvgGithubIcon } from '@vben/icons';
 import {
   BasicLayout,
   LockScreen,
@@ -16,22 +15,22 @@ import {
 } from '@vben/layouts';
 import { preferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
-import { openWindow } from '@vben/utils';
 
 import { dialog, message } from '#/adapter/tdesign';
-import { Dialog } from 'tdesign-vue-next';
-import { $t } from '#/locales';
-import { useAuthStore } from '#/store';
-import { clearAllCache } from '#/api/system/monitor';
 import {
   deleteQueueMessageApi,
   getQueueMessageReceiveListApi,
   updateQueueMessageReadStatusApi,
 } from '#/api/core/message';
+import { clearAllCache } from '#/api/system/monitor';
 import { useRealtimeNotifications } from '#/composables/pusher';
-import { sanitizeHtml } from '#/utils/sanitize';
+import { $t } from '#/locales';
+import { useAuthStore } from '#/store';
 import { logger } from '#/utils/logger';
+import { sanitizeHtml } from '#/utils/sanitize';
 import LoginForm from '#/views/_core/authentication/login.vue';
+
+import { Drawer } from 'tdesign-vue-next';
 
 const router = useRouter();
 
@@ -41,15 +40,12 @@ const {
   latestNotification,
 } = useRealtimeNotifications();
 
-// 通知消息列表
 const notifications = ref<NotificationItem[]>([]);
 const rawMessages = ref<MessageApi.QueueMessageItem[]>([]);
 
-// 弹窗相关
 const detailVisible = ref(false);
 const detailData = ref<MessageApi.QueueMessageItem | null>(null);
 
-// 定时器
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 const userStore = useUserStore();
 const authStore = useAuthStore();
@@ -60,7 +56,6 @@ const showDot = computed(() =>
   notifications.value.some((item) => !item.isRead),
 );
 
-// 格式化相对时间
 function formatRelativeTime(time: string): string {
   if (!time) return '';
   const date = new Date(time);
@@ -70,14 +65,13 @@ function formatRelativeTime(time: string): string {
   const hours = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);
 
-  if (minutes < 1) return '刚刚';
-  if (minutes < 60) return `${minutes}分钟前`;
-  if (hours < 24) return `${hours}小时前`;
-  if (days < 30) return `${days}天前`;
-  return date.toLocaleDateString('zh-CN');
+  if (minutes < 1) return $t('common.timeJustNow');
+  if (minutes < 60) return $t('common.timeMinutesAgo', [minutes]);
+  if (hours < 24) return $t('common.timeHoursAgo', [hours]);
+  if (days < 30) return $t('common.timeDaysAgo', [days]);
+  return date.toLocaleDateString(preferences.app.locale || 'zh-CN');
 }
 
-// 获取未读消息
 async function fetchMessages() {
   try {
     const res = await getQueueMessageReceiveListApi({
@@ -102,14 +96,12 @@ async function fetchMessages() {
   }
 }
 
-// 查看详情
 async function handleViewDetail(item: NotificationItem) {
   const msg = rawMessages.value.find((m) => m.id === item.id);
 
   if (msg) {
     detailData.value = msg;
     detailVisible.value = true;
-    // 自动标记为已读
     try {
       await updateQueueMessageReadStatusApi({ ids: [item.id as number] });
       await fetchMessages();
@@ -119,7 +111,6 @@ async function handleViewDetail(item: NotificationItem) {
   }
 }
 
-// 标记已读
 async function markRead(id: number | string) {
   try {
     await updateQueueMessageReadStatusApi({ ids: [id as number] });
@@ -129,7 +120,6 @@ async function markRead(id: number | string) {
   }
 }
 
-// 删除单条
 async function remove(id: number | string) {
   try {
     await deleteQueueMessageApi({ ids: [id as number] });
@@ -140,7 +130,6 @@ async function remove(id: number | string) {
   }
 }
 
-// 全部已读
 async function handleMakeAll() {
   const unreadIds = notifications.value
     .filter((item) => !item.isRead)
@@ -154,7 +143,6 @@ async function handleMakeAll() {
   }
 }
 
-// 全部标记已读
 async function handleNoticeClear() {
   const ids = notifications.value.map((item) => item.id as number);
   if (ids.length === 0) return;
@@ -167,15 +155,13 @@ async function handleNoticeClear() {
   }
 }
 
-// 查看全部
 function handleViewAll() {
   router.push('/dashboard/message');
 }
 
-// 轮询刷新
 function startPolling() {
   pollTimer = setInterval(() => {
-    fetchMessages();
+    void fetchMessages();
   }, 60000);
 }
 
@@ -187,7 +173,7 @@ function stopPolling() {
 }
 
 onMounted(() => {
-  fetchMessages();
+  void fetchMessages();
   startPolling();
   try {
     startRealtime();
@@ -203,7 +189,7 @@ onUnmounted(() => {
 
 watch(latestNotification, (notification) => {
   if (notification) {
-    fetchMessages();
+    void fetchMessages();
   }
 });
 
@@ -215,37 +201,10 @@ const menus = computed(() => [
     icon: 'lucide:user',
     text: $t('page.auth.profile'),
   },
-  {
-    handler: () => {
-      openWindow('https://devinggo.devinghub.com', {
-        target: '_blank',
-      });
-    },
-    icon: BookOpenText,
-    text: $t('ui.widgets.document'),
-  },
-  {
-    handler: () => {
-      openWindow('https://github.com/huagelong/devinggo', {
-        target: '_blank',
-      });
-    },
-    icon: SvgGithubIcon,
-    text: 'GitHub',
-  },
-  {
-    handler: () => {
-      openWindow('https://github.com/huagelong/devinggo/issues', {
-        target: '_blank',
-      });
-    },
-    icon: CircleHelp,
-    text: $t('ui.widgets.qa'),
-  },
 ]);
 
 const avatar = computed(() => {
-  return userStore.userInfo?.avatar ?? preferences.app.defaultAvatar;
+  return userStore.userInfo?.avatar || preferences.app.defaultAvatar;
 });
 
 async function handleLogout() {
@@ -256,6 +215,7 @@ function handleClearAllCache() {
   const dialogInstance = dialog.confirm({
     body: $t('common.confirmClearAllCache'),
     header: $t('common.prompt'),
+    theme: 'danger',
     onClose: () => dialogInstance.hide(),
     onConfirm: async () => {
       try {
@@ -329,24 +289,24 @@ watch(
     </template>
   </BasicLayout>
 
-  <!-- 消息详情弹窗 -->
-  <Dialog
+  <!-- 消息详情抽屉 -->
+  <Drawer
     v-model:visible="detailVisible"
+    :close-btn="true"
     :header="detailData?.title || ''"
-    width="800px"
+    size="640px"
     :footer="false"
     destroy-on-close
-    placement="center"
   >
-    <div class="flex flex-col gap-4 py-4 px-2">
-      <div class="flex justify-between text-gray-500 text-sm border-b pb-2">
+    <div class="flex flex-col gap-4 py-2">
+      <div class="flex justify-between border-b border-border pb-2 text-sm text-muted-foreground">
         <span>{{ detailData?.send_user?.nickname || '' }}</span>
         <span>{{ detailData?.created_at || '' }}</span>
       </div>
       <div
-        class="bg-gray-50 p-4 rounded min-h-[200px]"
+        class="min-h-[200px] rounded-md border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground"
         v-html="sanitizeHtml(detailData?.content || '')"
       ></div>
     </div>
-  </Dialog>
+  </Drawer>
 </template>

@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { logger } from '#/utils/logger';
 import type { DictApi } from '#/api/system/dict';
 
@@ -8,7 +8,7 @@ import { useVbenModal } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import { MessagePlugin } from 'tdesign-vue-next';
-import { AddIcon, DeleteIcon, SearchIcon } from 'tdesign-icons-vue-next';
+import { AddIcon, DeleteIcon, SearchIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,

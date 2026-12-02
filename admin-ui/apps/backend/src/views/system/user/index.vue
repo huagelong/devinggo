@@ -15,6 +15,7 @@ import type { RoleApi } from '#/api/system/role';
 import type { DictOption } from '#/composables/crud/use-dict-options';
 import { useDictOptions } from '#/composables/crud/use-dict-options';
 
+import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
 import DeptTree from './components/dept-tree.vue';
 import ImportDialog from './components/import-dialog.vue';
 import SetHomePageDialog from './components/set-home-page-dialog.vue';
@@ -209,11 +210,11 @@ onUnmounted(() => {
 <template>
   <Page auto-content-height>
     <div class="flex h-full flex-row gap-4">
-      <div class="h-full rounded-md bg-background p-2">
+      <div class="dg-side-panel h-full">
         <DeptTree @select="handleDeptSelect" />
       </div>
 
-      <div class="flex h-full min-w-0 flex-1 flex-col gap-3 overflow-hidden">
+      <div ref="tableContainerRef" class="dg-crud-sheet h-full">
         <UserSearchForm
           :form-data="searchForm"
           :role-options="roleOptions"
@@ -226,9 +227,11 @@ onUnmounted(() => {
           @update:form-data="(val) => Object.assign(searchForm, val)"
         />
 
-        <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+        <div class="dg-crud-body">
+          <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
           <UserActionToolbar
             :is-recycle-bin="isRecycleBin"
+            :selected-count="selectedRowKeys.length"
             :import-loading="importLoading"
             :export-loading="exportLoading"
             :is-fullscreen="isFullscreen"
@@ -245,25 +248,27 @@ onUnmounted(() => {
             @update:visible-columns="(val) => (visibleColumns = val)"
           />
 
-          <UserTable
-            :columns="columns"
-            :data="tableData"
-            :loading="loading"
-            :pagination="pagination"
-            :selected-row-keys="selectedRowKeys"
-            :display-columns="displayColumns"
-            :is-recycle-bin="isRecycleBin"
-            :is-super-admin="isSuperAdmin"
-            @page-change="handlePageChange"
-            @select-change="handleTableSelectChange"
-            @edit="handleEdit"
-            @delete="handleDelete"
-            @status-change="handleStatusSwitchChange"
-            @action-dropdown-click="handleActionDropdownItemClick"
-            @clear-cache="handleClearCache"
-            @recovery="handleRecovery"
-            @update:display-columns="(val) => (displayColumns = val)"
-          />
+          <div class="min-h-0 flex-1 overflow-auto">
+            <UserTable
+              :columns="columns"
+              :data="tableData"
+              :loading="loading"
+              :pagination="pagination"
+              :selected-row-keys="selectedRowKeys"
+              :display-columns="displayColumns"
+              :is-recycle-bin="isRecycleBin"
+              :is-super-admin="isSuperAdmin"
+              @page-change="handlePageChange"
+              @select-change="handleTableSelectChange"
+              @edit="handleEdit"
+              @delete="handleDelete"
+              @status-change="handleStatusSwitchChange"
+              @action-dropdown-click="handleActionDropdownItemClick"
+              @clear-cache="handleClearCache"
+              @recovery="handleRecovery"
+              @update:display-columns="(val) => (displayColumns = val)"
+            />
+          </div>
         </div>
       </div>
     </div>

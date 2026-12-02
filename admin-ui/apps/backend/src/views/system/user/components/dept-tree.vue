@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { logger } from '#/utils/logger';
 import type { DeptApi } from '#/api/system/dept';
 import type { IdType } from '#/types/common';
@@ -11,7 +11,7 @@ import {
   CaretDownSmallIcon,
   CaretRightSmallIcon,
   SearchIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import { Input, Tree } from 'tdesign-vue-next';
 
 import { getDeptTree } from '#/api/system/dept';
@@ -43,7 +43,7 @@ const filter = computed(() => {
 });
 
 const expandButtonText = computed(() =>
-  expanded.value.length > 0 ? $t('common.expandCollapse') : $t('common.collapse'),
+  expanded.value.length > 0 ? $t('common.collapse') : $t('common.expand'),
 );
 
 async function fetchDeptTree() {
@@ -107,12 +107,14 @@ onMounted(() => {
           <SearchIcon />
         </template>
       </Input>
-      <div
-        class="cursor-pointer whitespace-nowrap text-[14px] text-primary hover:text-primary-hover"
+      <button
+        type="button"
+        :aria-expanded="expanded.length > 0"
+        class="shrink-0 cursor-pointer whitespace-nowrap text-xs font-medium text-muted-foreground transition hover:text-foreground"
         @click="toggleExpand"
       >
         {{ expandButtonText }}
-      </div>
+      </button>
     </div>
     <div class="custom-tree-wrap flex-1 overflow-auto p-2">
       <Tree

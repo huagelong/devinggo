@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { CodeListItem } from './model';
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
@@ -6,7 +6,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { message } from '#/adapter/tdesign';
+import { dialog, message } from '#/adapter/tdesign';
 import { logger } from '#/utils/logger';
 import { deleteCode, generateCode, syncTable } from '#/api/system/generate';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
@@ -15,20 +15,19 @@ import { downloadResponseBlob } from '#/utils/download';
 import {
   BrowseIcon,
   CodeIcon,
-  DeleteIcon,
   EditIcon,
   ExportIcon,
   FullscreenExitIcon,
   FullscreenIcon,
-  RefreshIcon,
+  MoreIcon,
   SearchIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
   Button,
+  Dropdown,
   Form,
   FormItem,
   Input,
-  Popconfirm,
   Select,
   Space,
   Table,
@@ -42,7 +41,6 @@ import Preview from './components/preview.vue';
 import type { CodeTableColumn } from './model';
 import {
   createCodeColumnOptions,
-  createCodeSearchForm,
   createCodeTableColumns,
   generateTypeOptions,
 } from './schemas';
@@ -62,14 +60,12 @@ type PreviewInstance = {
 };
 
 type EditInfoInstance = {
-  open: (id: number) => void;
+  open: (row: CodeListItem) => void;
 };
 
 const loadTableRef = ref<LoadTableInstance>();
 const previewRef = ref<PreviewInstance>();
 const editInfoRef = ref<EditInfoInstance>();
-
-const searchForm = ref(createCodeSearchForm());
 
 const columns: CodeTableColumn[] = createCodeTableColumns();
 const columnOptions = createCodeColumnOptions(columns);
@@ -87,17 +83,50 @@ const selectedTables = ref<number[]>([]);
 
 const {
   fetchTableData,
+  handlePageChange,
   handleReset,
   handleSearch,
   handleSelectChange,
   loading,
   pagination,
+  searchForm,
   selectedRowKeys,
   tableData,
 } = useCodeCrud();
 
 function toIds(keys: Array<number | string>) {
   return keys.map((key) => Number(key)).filter((id) => !Number.isNaN(id));
+}
+
+function handleCodeRowAction(
+  item: { value?: string | number },
+  row: CodeListItem,
+) {
+  if (item.value === 'generate') {
+    void handleGenerate(row);
+  } else if (item.value === 'sync') {
+    const confirmDialog = dialog.confirm({
+      body: $t('system.code.confirmSync', [row.table_name]),
+      header: $t('common.sync'),
+      theme: 'info',
+      onClose: () => confirmDialog.hide(),
+      onConfirm: async () => {
+        confirmDialog.hide();
+        await handleSync(row);
+      },
+    });
+  } else if (item.value === 'delete') {
+    const confirmDialog = dialog.confirm({
+      body: $t('system.code.confirmDelete'),
+      header: $t('common.delete'),
+      theme: 'danger',
+      onClose: () => confirmDialog.hide(),
+      onConfirm: async () => {
+        confirmDialog.hide();
+        await handleDelete(row);
+      },
+    });
+  }
 }
 
 function handleOpenLoadTable() {
@@ -109,7 +138,7 @@ function handleOpenPreview(row: CodeListItem) {
 }
 
 function handleOpenEdit(row: CodeListItem) {
-  editInfoRef.value?.open(row.id);
+  editInfoRef.value?.open(row);
 }
 
 async function handleSync(row: CodeListItem) {
@@ -198,37 +227,38 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="80px" layout="inline" colon>
-          <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-filter">
+        <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
+          <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
             <FormItem :label="$t('system.code.tableName')" name="table_name">
               <Input
                 v-model="searchForm.table_name"
-                :placeholder="$t('ui.placeholder.input')"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.code.tableName')])"
                 clearable
+                @enter="handleSearch"
               />
             </FormItem>
             <FormItem :label="$t('system.code.genType')" name="type">
               <Select
                 v-model="searchForm.type"
                 :options="generateTypeOptions"
-                :placeholder="$t('ui.placeholder.select')"
+                :placeholder="$t('ui.placeholder.selectField', [$t('system.code.genType')])"
                 clearable
               />
             </FormItem>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
-            <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
-            </Button>
+            <div class="flex items-center justify-end gap-2">
+              <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
+              <Button theme="primary" @click="handleSearch">
+                <template #icon><SearchIcon /></template>
+                {{ $t('common.query') }}
+              </Button>
+            </div>
           </div>
         </Form>
       </div>
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+      <div class="dg-crud-body">
         <div class="mb-3 flex items-center justify-between">
           <Space>
             <Button theme="primary" @click="handleOpenLoadTable">
@@ -242,13 +272,18 @@ onUnmounted(() => {
               @click="handleBatchGenerate"
             >
               <template #icon><CodeIcon /></template>
-              {{ $t('system.code.batchGenerate') }}
+              {{ $t('system.code.batchGenerate') }}<template v-if="selectedTables.length > 0"> ({{ selectedTables.length }})</template>
             </Button>
           </Space>
 
           <div class="flex items-center gap-2">
             <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button shape="square" variant="outline" @click="toggleFullscreen">
+              <Button
+                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+                shape="square"
+                variant="outline"
+                @click="toggleFullscreen"
+              >
                 <template #icon>
                   <FullscreenExitIcon v-if="isFullscreen" />
                   <FullscreenIcon v-else />
@@ -259,6 +294,7 @@ onUnmounted(() => {
             <CrudToolbar
               v-model="visibleColumns"
               :column-options="columnOptions"
+              :show-recycle-bin="false"
               @refresh="fetchTableData"
             />
           </div>
@@ -273,11 +309,11 @@ onUnmounted(() => {
           :selected-row-keys="selectedRowKeys"
           row-key="id"
           hover
-          stripe
+          @page-change="handlePageChange"
           @select-change="handleSelectChangeFn"
         >
           <template #type="{ row }">
-            <Tag :theme="row?.type === 'single' ? 'primary' : 'warning'">
+            <Tag :theme="row?.type === 'single' ? 'primary' : 'warning'" variant="light">
               {{ row?.type === 'single' ? $t('system.code.singleCrud') : $t('system.code.treeCrud') }}
             </Tag>
           </template>
@@ -287,7 +323,7 @@ onUnmounted(() => {
               <Button
                 size="small"
                 theme="default"
-                variant="outline"
+                variant="text"
                 @click="handleOpenPreview(row)"
               >
                 <template #icon><BrowseIcon /></template>
@@ -295,40 +331,26 @@ onUnmounted(() => {
               </Button>
               <Button
                 size="small"
-                theme="default"
-                variant="outline"
-                @click="handleSync(row)"
-              >
-                <template #icon><RefreshIcon /></template>
-                {{ $t('common.sync') }}
-              </Button>
-              <Button
-                size="small"
                 theme="primary"
-                variant="outline"
+                variant="text"
                 @click="handleOpenEdit(row)"
               >
                 <template #icon><EditIcon /></template>
                 {{ $t('common.edit') }}
               </Button>
-              <Button
-                size="small"
-                theme="primary"
-                variant="outline"
-                @click="handleGenerate(row)"
+              <Dropdown
+                :options="[
+                  { content: $t('common.generate'), value: 'generate' },
+                  { content: $t('common.sync'), value: 'sync' },
+                  { content: $t('common.delete'), value: 'delete', theme: 'error' },
+                ]"
+                @click="(item) => handleCodeRowAction(item as { value?: string | number }, row)"
               >
-                <template #icon><CodeIcon /></template>
-                {{ $t('common.generate') }}
-              </Button>
-              <Popconfirm
-                :content="$t('system.code.confirmDelete')"
-                @confirm="handleDelete(row)"
-              >
-                <Button size="small" theme="danger" variant="outline">
-                  <template #icon><DeleteIcon /></template>
-                  {{ $t('common.delete') }}
+                <Button size="small" theme="default" variant="text">
+                  <template #icon><MoreIcon /></template>
+                  {{ $t('common.more') }}
                 </Button>
-              </Popconfirm>
+              </Dropdown>
             </div>
           </template>
         </Table>

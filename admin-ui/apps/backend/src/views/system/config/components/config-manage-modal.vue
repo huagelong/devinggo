@@ -8,7 +8,7 @@ import { nextTick, reactive, ref } from 'vue';
 import { useVbenModal } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { SearchIcon } from 'tdesign-icons-vue-next';
+import { SearchIcon } from '#/components/icons';
 import {
   Button,
   Form,
@@ -134,11 +134,11 @@ defineExpose({
   <Modal>
     <div class="config-manage-modal flex flex-col gap-4">
       <Form
+        :colon="false"
         :data="searchForm"
         class="config-search-form"
-        label-width="90px"
+        label-width="80px"
         layout="inline"
-        colon
       >
         <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
           <FormItem :label="$t('system.config.name')" name="name">
@@ -146,6 +146,7 @@ defineExpose({
               v-model="searchForm.name"
               :placeholder="$t('system.config.placeholder.enterConfigName')"
               clearable
+              @enter="handleSearch"
             />
           </FormItem>
           <FormItem :label="$t('system.config.code')" name="key">
@@ -153,6 +154,7 @@ defineExpose({
               v-model="searchForm.key"
               :placeholder="$t('system.config.placeholder.enterConfigCode')"
               clearable
+              @enter="handleSearch"
             />
           </FormItem>
           <FormItem :label="$t('system.config.currentGroup')">
@@ -188,22 +190,24 @@ defineExpose({
             { colKey: 'value', title: $t('system.config.value'), minWidth: 200 },
             { colKey: 'input_type', title: $t('system.config.inputComponent'), width: 120 },
             { colKey: 'sort', title: $t('common.sort'), width: 80 },
-            { colKey: 'action', title: $t('common.action'), width: 180, align: 'center' },
+            { colKey: 'action', title: $t('common.action'), width: 140, align: 'center' },
           ]"
           :data="tableData"
           :loading="loading"
           row-key="key"
           hover
-          stripe
           table-layout="fixed"
         >
+          <template #key="{ row }">
+            <span class="font-mono text-[13px] text-secondary-foreground">{{ row?.key || '-' }}</span>
+          </template>
           <template #action="{ row }">
-            <div class="flex items-center justify-center gap-2">
-              <Button size="small" theme="primary" variant="outline" @click="handleEdit(row)">
+            <div class="flex items-center justify-center gap-1">
+              <Button size="small" theme="primary" variant="text" @click="handleEdit(row)">
                 {{ $t('common.edit') }}
               </Button>
               <Popconfirm :content="$t('system.config.confirmDelete')" @confirm="handleDelete(row)">
-                <Button size="small" theme="danger" variant="outline">
+                <Button size="small" theme="danger" variant="text">
                   {{ $t('common.delete') }}
                 </Button>
               </Popconfirm>
@@ -223,10 +227,10 @@ defineExpose({
 }
 
 .config-search-form {
-  border: 1px solid var(--td-component-border, #e7e7e7);
-  border-radius: 10px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
   padding: 14px 14px 10px;
-  background: hsl(var(--muted) / 0.2);
+  background: hsl(var(--muted) / 0.35);
 }
 
 .config-search-form :deep(.t-form__item) {
@@ -248,8 +252,8 @@ defineExpose({
 }
 
 .manage-table-card {
-  border: 1px solid var(--td-component-border, #e7e7e7);
-  border-radius: 10px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
   background: hsl(var(--card));
   padding: 14px;
 }

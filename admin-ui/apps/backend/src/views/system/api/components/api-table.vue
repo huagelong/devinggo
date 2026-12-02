@@ -3,7 +3,7 @@ import { computed } from 'vue';
 
 import { $t } from '@vben/locales';
 
-import { DeleteIcon, EditIcon } from 'tdesign-icons-vue-next';
+import { DeleteIcon, EditIcon } from '#/components/icons';
 import {
   Button,
   Popconfirm,
@@ -97,11 +97,14 @@ function handleUpdateDisplayColumns(value: string[]) {
     :scroll="scrollConfig"
     row-key="id"
     hover
-    stripe
     @page-change="handlePageChange"
     @select-change="handleSelectChange"
     @update:display-columns="handleUpdateDisplayColumns"
   >
+    <template #access_name="{ row }">
+      <span class="font-mono text-[13px] text-foreground">{{ row?.access_name || '-' }}</span>
+    </template>
+
     <template #group_name="{ row }">
       {{ resolveGroupLabel(row?.group_id) }}
     </template>
@@ -136,7 +139,7 @@ function handleUpdateDisplayColumns(value: string[]) {
           <Button
             size="small"
             theme="primary"
-            variant="outline"
+            variant="text"
             @click="handleEdit(row)"
           >
             <template #icon><EditIcon /></template>
@@ -146,7 +149,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             :content="$t('system.api.confirmDelete')"
             @confirm="handleDelete(row)"
           >
-            <Button size="small" theme="danger" variant="outline">
+            <Button size="small" theme="danger" variant="text">
               <template #icon><DeleteIcon /></template>
               {{ $t('common.delete') }}
             </Button>
@@ -158,7 +161,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             :content="$t('system.api.confirmRecovery')"
             @confirm="handleRecovery(row)"
           >
-            <Button size="small" theme="primary" variant="outline">
+            <Button size="small" theme="primary" variant="text">
               {{ $t('common.recovery') }}
             </Button>
           </Popconfirm>
@@ -166,7 +169,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             :content="$t('system.api.confirmPermanentDelete')"
             @confirm="handleDelete(row)"
           >
-            <Button size="small" theme="danger" variant="outline">
+            <Button size="small" theme="danger" variant="text">
               {{ $t('common.permanentDelete') }}
             </Button>
           </Popconfirm>

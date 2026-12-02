@@ -19,6 +19,7 @@ import {
 import { useDictOptions } from '#/composables/crud/use-dict-options';
 
 import RoleActionToolbar from './components/role-action-toolbar.vue';
+import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
 import RoleDataPermissionModal from './components/role-data-permission-modal.vue';
 import RoleMenuPermissionModal from './components/role-menu-permission-modal.vue';
 import RoleModal from './components/role-modal.vue';
@@ -258,7 +259,7 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
+    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
       <RoleSearchForm
         :form-data="searchForm"
         :status-options="statusOptions"
@@ -267,9 +268,11 @@ onUnmounted(() => {
         @update:form-data="(val) => Object.assign(searchForm, val)"
       />
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+      <div class="dg-crud-body">
+        <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
         <RoleActionToolbar
           :is-recycle-bin="isRecycleBin"
+          :selected-count="selectedRowKeys.length"
           :is-fullscreen="isFullscreen"
           :visible-columns="visibleColumns"
           :column-options="columnOptions"

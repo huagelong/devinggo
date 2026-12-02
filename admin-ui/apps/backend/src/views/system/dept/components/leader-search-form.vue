@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { $t } from '@vben/locales';
 
 import { Button, Form, FormItem, Input, Select } from 'tdesign-vue-next';
@@ -41,7 +41,7 @@ function updateField(field: keyof Props['formData'], value: string | number | un
         <FormItem :label="$t('system.dept.username')" name="username">
           <Input
             :value="formData.username"
-            :placeholder="$t('ui.placeholder.input', [$t('system.dept.username')])"
+            :placeholder="$t('ui.placeholder.inputField', [$t('system.dept.username')])"
             clearable
             @change="(val: any) => updateField('username', val)"
           />
@@ -49,7 +49,7 @@ function updateField(field: keyof Props['formData'], value: string | number | un
         <FormItem :label="$t('system.dept.nickname')" name="nickname">
           <Input
             :value="formData.nickname"
-            :placeholder="$t('ui.placeholder.input', [$t('system.dept.nickname')])"
+            :placeholder="$t('ui.placeholder.inputField', [$t('system.dept.nickname')])"
             clearable
             @change="(val: any) => updateField('nickname', val)"
           />
@@ -58,7 +58,7 @@ function updateField(field: keyof Props['formData'], value: string | number | un
           <Select
             :value="formData.status"
             :options="statusOptions"
-            :placeholder="$t('ui.placeholder.select', [$t('common.status')])"
+            :placeholder="$t('ui.placeholder.selectField', [$t('common.status')])"
             clearable
             @change="(val: any) => updateField('status', val)"
           />

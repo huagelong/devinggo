@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { DataMaintainApi } from '#/api/system/data-maintain';
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
@@ -18,16 +18,14 @@ import { logger } from '#/utils/logger';
 import {
   FullscreenExitIcon,
   FullscreenIcon,
-  InfoCircleFilledIcon,
   SearchIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
   Button,
   Form,
   FormItem,
   Input,
   Popconfirm,
-  Popup,
   Space,
   Table,
   Tooltip,
@@ -198,22 +196,28 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="90px" layout="inline" colon>
+    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-filter">
+        <Form :colon="false" :data="searchForm" label-width="90px" layout="inline">
           <div class="grid grid-cols-4 gap-x-4 gap-y-3">
             <FormItem :label="$t('system.dataMaintain.dbGroup')" name="group_name">
               <Input
                 v-model="searchForm.group_name"
                 :placeholder="$t('system.dataMaintain.defaultGroup')"
                 clearable
+                @enter="handleSearch"
               />
             </FormItem>
             <FormItem :label="$t('system.dataMaintain.tableName')" name="name">
-              <Input v-model="searchForm.name" :placeholder="$t('ui.placeholder.input')" clearable />
+              <Input
+                v-model="searchForm.name"
+                :placeholder="$t('ui.placeholder.input')"
+                clearable
+                @enter="handleSearch"
+              />
             </FormItem>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
+          <div class="flex justify-end gap-2 pt-3">
             <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
             <Button theme="primary" @click="handleSearch">
               <template #icon><SearchIcon /></template>
@@ -223,40 +227,28 @@ onUnmounted(() => {
         </Form>
       </div>
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
-        <div class="mb-3 flex items-center justify-between">
-          <Space>
-            <Button variant="outline" @click="handleUnimplementedAction($t('system.dataMaintain.viewFields'))">
-              {{ $t('system.dataMaintain.viewFields') }}
+      <div class="dg-crud-body">
+        <div class="mb-3 flex items-center justify-end gap-2">
+          <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
+            <Button
+              :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+              shape="square"
+              variant="outline"
+              @click="toggleFullscreen"
+            >
+              <template #icon>
+                <FullscreenExitIcon v-if="isFullscreen" />
+                <FullscreenIcon v-else />
+              </template>
             </Button>
-            <Button variant="outline" @click="handleUnimplementedAction($t('system.dataMaintain.optimizeTable'))">
-              {{ $t('system.dataMaintain.optimizeTable') }}
-            </Button>
-            <Button variant="outline" @click="handleUnimplementedAction($t('system.dataMaintain.cleanFragment'))">
-              {{ $t('system.dataMaintain.cleanFragment') }}
-            </Button>
-            <Popup placement="bottom" trigger="hover" :content="$t('system.dataMaintain.firstVersionTooltip')">
-              <InfoCircleFilledIcon class="cursor-help text-muted-foreground/80" />
-            </Popup>
-          </Space>
+          </Tooltip>
 
-          <div class="flex items-center gap-2">
-            <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button shape="square" variant="outline" @click="toggleFullscreen">
-                <template #icon>
-                  <FullscreenExitIcon v-if="isFullscreen" />
-                  <FullscreenIcon v-else />
-                </template>
-              </Button>
-            </Tooltip>
-
-            <CrudToolbar
-              v-model="displayColumns"
-              :column-options="columnOptions"
-              :is-recycle-bin="false"
-              @refresh="fetchTableData"
-            />
-          </div>
+          <CrudToolbar
+            v-model="displayColumns"
+            :column-options="columnOptions"
+            :show-recycle-bin="false"
+            @refresh="fetchTableData"
+          />
         </div>
 
         <div v-if="!canView" class="rounded-md border border-dashed border-border p-6 text-center text-muted-foreground">
@@ -299,7 +291,7 @@ onUnmounted(() => {
                   {{ $t('common.detail') }}
                 </Button>
                 <Popconfirm
-                  v-if="canOptimize"
+                  v-if="hasOptimizeApi && canOptimize"
                   :content="$t('system.dataMaintain.confirmOptimize')"
                   placement="bottom"
                   @confirm="handleOptimize(row)"
@@ -314,7 +306,7 @@ onUnmounted(() => {
                   </Button>
                 </Popconfirm>
                 <Popconfirm
-                  v-if="canFragment"
+                  v-if="hasFragmentApi && canFragment"
                   :content="$t('system.dataMaintain.confirmFragment')"
                   placement="bottom"
                   @confirm="handleFragment(row)"

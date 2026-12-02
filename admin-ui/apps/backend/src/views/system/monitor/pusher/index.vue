@@ -565,28 +565,27 @@ onUnmounted(() => {
 <template>
   <Page auto-content-height>
     <div class="flex flex-col gap-4">
-      <Card class="border-border/70 bg-background/95 shadow-sm">
+      <Card class="border-border bg-card">
         <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div class="min-w-0">
-            <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground/70">
-              <span class="h-2 w-2 rounded-full bg-cyan-500"></span>
-              <span>Pusher Protocol</span>
-            </div>
-            <div class="mt-2 flex flex-wrap items-center gap-3">
-              <div class="text-2xl font-semibold text-foreground">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-xl font-semibold tracking-tight text-foreground">
                 {{ $t('system.monitor.pusher.title') }}
-              </div>
+              </h1>
               <Tag theme="primary" variant="light">
                 {{ selectedApp?.appName || '-' }}
               </Tag>
               <Tag v-if="selectedApp?.groupName" theme="default" variant="light">
                 {{ selectedApp?.groupName }}
               </Tag>
+              <Tag theme="default" variant="light">
+                Pusher Protocol
+              </Tag>
             </div>
-            <div class="mt-2 text-sm text-muted-foreground">
+            <div class="mt-1.5 text-sm text-muted-foreground">
               {{ $t('system.monitor.pusher.description') }}
             </div>
-            <div class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <div class="mt-2 flex flex-wrap gap-3 font-mono text-xs text-muted-foreground">
               <span>{{ $t('system.monitor.pusher.appId') }}: {{ selectedApp?.appId || '-' }}</span>
               <span>{{ $t('system.monitor.pusher.appKey') }}: {{ selectedApp?.appKey || '-' }}</span>
             </div>
@@ -610,7 +609,7 @@ onUnmounted(() => {
                 {{ $t('system.monitor.pusher.autoRefresh') }}
               </div>
               <div class="flex items-center justify-between rounded-lg border border-border/70 bg-muted/30 px-3 py-2">
-                <span class="text-sm text-muted-foreground">{{ $t('system.monitor.pusher.autoRefresh') }}</span>
+                <span class="text-sm text-muted-foreground">{{ autoRefresh ? $t('common.enabled') : $t('common.disabled') }}</span>
                 <Switch v-model="autoRefresh" size="small" />
               </div>
             </div>
@@ -729,7 +728,7 @@ onUnmounted(() => {
                 size="small"
               >
                 <div v-if="channelDetail" class="flex flex-col gap-4">
-                  <div class="rounded-xl border border-border/70 bg-background px-4 py-3">
+                  <div class="rounded-lg border border-border/70 bg-background px-4 py-3">
                     <div class="text-sm font-medium text-foreground">
                       {{ channelDetail.channel.name }}
                     </div>
@@ -749,7 +748,7 @@ onUnmounted(() => {
                     </div>
                   </div>
 
-                  <div class="rounded-xl border border-border/70 bg-background px-4 py-3">
+                  <div class="rounded-lg border border-border/70 bg-background px-4 py-3">
                     <div class="mb-2 text-sm font-medium text-foreground">
                       {{ $t('system.monitor.pusher.quickActions') }}
                     </div>
@@ -786,7 +785,7 @@ onUnmounted(() => {
                     </div>
                   </div>
 
-                  <div class="rounded-xl border border-border/70 bg-background px-4 py-3">
+                  <div class="rounded-lg border border-border/70 bg-background px-4 py-3">
                     <div class="mb-2 text-sm font-medium text-foreground">
                       {{ $t('system.monitor.pusher.serverNames') }}
                     </div>
@@ -809,7 +808,7 @@ onUnmounted(() => {
                   </div>
 
                   <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                    <div class="rounded-xl border border-border/70 bg-background px-4 py-3">
+                    <div class="rounded-lg border border-border/70 bg-background px-4 py-3">
                       <div class="mb-2 text-sm font-medium text-foreground">
                         {{ $t('system.monitor.pusher.channelSockets') }}
                       </div>
@@ -833,7 +832,7 @@ onUnmounted(() => {
                       </div>
                     </div>
 
-                    <div class="rounded-xl border border-border/70 bg-background px-4 py-3">
+                    <div class="rounded-lg border border-border/70 bg-background px-4 py-3">
                       <div class="mb-2 text-sm font-medium text-foreground">
                         {{ $t('system.monitor.pusher.channelUsers') }}
                       </div>
@@ -1004,7 +1003,7 @@ onUnmounted(() => {
           />
         </div>
 
-        <div class="rounded-xl border border-border/70 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+        <div class="rounded-lg border border-border/70 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
           {{ $t('system.monitor.pusher.debugTips') }}
         </div>
       </div>

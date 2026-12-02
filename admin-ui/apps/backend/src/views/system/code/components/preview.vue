@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { PreviewCodeRow } from '../model';
 
 import { ref } from 'vue';
@@ -10,7 +10,7 @@ import { message } from '#/adapter/tdesign';
 import { logger } from '#/utils/logger';
 
 import { previewCode } from '#/api/system/generate';
-import { CodeIcon } from 'tdesign-icons-vue-next';
+import { CodeIcon } from '#/components/icons';
 
 import { Button, TabPanel, Tabs } from 'tdesign-vue-next';
 
@@ -86,7 +86,7 @@ defineExpose({ open });
               </Button>
             </div>
             <pre
-              class="max-h-[500px] overflow-auto rounded bg-gray-900 p-4 text-sm text-gray-100"
+              class="max-h-[500px] overflow-auto rounded-md border border-border bg-muted/50 p-4 font-mono text-[13px] text-foreground"
             >{{ item.code }}</pre>
           </TabPanel>
         </Tabs>

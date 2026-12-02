@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { $t } from '@vben/locales';
 
-import { AddIcon, RefreshIcon, SettingIcon } from 'tdesign-icons-vue-next';
+import { AddIcon, RefreshIcon, SettingIcon } from '#/components/icons';
 import { Button, Space } from 'tdesign-vue-next';
 
 interface Props {

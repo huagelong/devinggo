@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { logger } from '#/utils/logger';
 import type { DeptApi } from '#/api/system/dept';
 import type { RoleApi } from '#/api/system/role';
@@ -171,7 +171,7 @@ defineExpose({
         <Select
           v-model="dataScope"
           :options="roleDataScopeOptions"
-          :placeholder="$t('ui.placeholder.select', [$t('system.role.dataScope')])"
+          :placeholder="$t('ui.placeholder.selectField', [$t('system.role.dataScope')])"
         />
       </FormItem>
 

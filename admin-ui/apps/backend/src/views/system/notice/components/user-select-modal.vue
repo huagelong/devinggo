@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { logger } from '#/utils/logger';
 import type { UserApi } from '#/api/system/user';
 
@@ -194,7 +194,7 @@ watch(
             <FormItem :label="$t('system.user.username')" name="username">
               <Input
                 :value="searchForm.username"
-                :placeholder="$t('ui.placeholder.input', [$t('system.user.username')])"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.user.username')])"
                 clearable
                 @change="(val: any) => (searchForm.username = val)"
               />
@@ -202,7 +202,7 @@ watch(
             <FormItem :label="$t('system.user.nickname')" name="nickname">
               <Input
                 :value="searchForm.nickname"
-                :placeholder="$t('ui.placeholder.input', [$t('system.user.nickname')])"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.user.nickname')])"
                 clearable
                 @change="(val: any) => (searchForm.nickname = val)"
               />
@@ -210,7 +210,7 @@ watch(
             <FormItem :label="$t('system.user.phone')" name="phone">
               <Input
                 :value="searchForm.phone"
-                :placeholder="$t('ui.placeholder.input', [$t('system.user.phone')])"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.user.phone')])"
                 clearable
                 @change="(val: any) => (searchForm.phone = val)"
               />
@@ -218,7 +218,7 @@ watch(
             <FormItem :label="$t('system.user.email')" name="email">
               <Input
                 :value="searchForm.email"
-                :placeholder="$t('ui.placeholder.input', [$t('system.user.email')])"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.user.email')])"
                 clearable
                 @change="(val: any) => (searchForm.email = val)"
               />
@@ -230,7 +230,7 @@ watch(
                 :keys="{ value: 'id', label: 'label', children: 'children' }"
                 :multiple="true"
                 :tree-props="{ checkStrictly: true }"
-                :placeholder="$t('ui.placeholder.select', [$t('system.user.dept')])"
+                :placeholder="$t('ui.placeholder.selectField', [$t('system.user.dept')])"
                 clearable
                 class="w-full"
                 @change="(val: any) => (searchForm.dept_ids = val || [])"
@@ -240,7 +240,7 @@ watch(
               <Select
                 :value="searchForm.role_id"
                 :options="roleOptions"
-                :placeholder="$t('ui.placeholder.select', [$t('system.user.role')])"
+                :placeholder="$t('ui.placeholder.selectField', [$t('system.user.role')])"
                 clearable
                 class="w-full"
                 @change="(val: any) => (searchForm.role_id = val)"
@@ -250,7 +250,7 @@ watch(
               <Select
                 :value="searchForm.post_id"
                 :options="postOptions"
-                :placeholder="$t('ui.placeholder.select', [$t('system.user.post')])"
+                :placeholder="$t('ui.placeholder.selectField', [$t('system.user.post')])"
                 clearable
                 class="w-full"
                 @change="(val: any) => (searchForm.post_id = val)"

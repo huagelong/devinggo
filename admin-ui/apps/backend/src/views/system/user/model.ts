@@ -34,6 +34,7 @@ export type ColumnOptionItem = OptionItem<string>;
 export interface UserTableColumn {
   align?: 'left' | 'center' | 'right';
   colKey: string;
+  ellipsis?: boolean;
   fixed?: 'left' | 'right';
   minWidth?: number;
   title?: string;

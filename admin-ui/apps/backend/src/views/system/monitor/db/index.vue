@@ -74,27 +74,27 @@ const summaryCards = computed(() => {
     {
       label: $t('system.monitor.db.connectionStatus'),
       value: summary.connectionStatus,
-      tone: 'text-emerald-600',
+      tone: 'text-[#00b42a]',
     },
     {
       label: $t('system.monitor.db.currentConn'),
       value: summary.currentConn,
-      tone: 'text-sky-600',
+      tone: 'text-foreground',
     },
     {
       label: $t('system.monitor.db.activeConn'),
       value: summary.activeConn,
-      tone: 'text-orange-600',
+      tone: 'text-foreground',
     },
     {
       label: $t('system.monitor.db.databaseSize'),
       value: formatBytes(summary.databaseSize),
-      tone: 'text-violet-600',
+      tone: 'text-foreground',
     },
     {
       label: $t('system.monitor.db.hitRate'),
       value: `${summary.hitRate.toFixed(2)}%`,
-      tone: 'text-cyan-600',
+      tone: 'text-foreground',
     },
     {
       label: $t('system.monitor.db.capabilities'),
@@ -267,7 +267,7 @@ function fieldKeyTheme(key?: string) {
 function renderCharts() {
   const points = timeseries.value;
   renderTpsChart({
-    color: ['#0ea5e9', '#f97316'],
+    color: ['#165dff', '#ff7d00'],
     tooltip: { trigger: 'axis' },
     legend: {
       bottom: 0,
@@ -299,7 +299,7 @@ function renderCharts() {
   });
 
   renderLatencyChart({
-    color: ['#8b5cf6', '#22c55e'],
+    color: ['#165dff', '#00b42a'],
     tooltip: { trigger: 'axis' },
     legend: {
       bottom: 0,
@@ -513,29 +513,24 @@ onUnmounted(() => {
 <template>
   <Page auto-content-height>
     <div class="flex flex-col gap-4">
-      <Card class="border-border/70 bg-background/95 shadow-sm">
+      <Card class="border-border bg-card">
         <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div class="min-w-0">
-            <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground/70">
-              <span class="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>PostgreSQL</span>
-            </div>
-            <div class="mt-2 flex flex-wrap items-center gap-3">
-              <div class="text-2xl font-semibold text-foreground">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-xl font-semibold tracking-tight text-foreground">
                 {{ $t('system.monitor.db.title') }}
-              </div>
+              </h1>
               <Tag theme="primary" variant="light">
                 {{ activeGroup || '-' }}
               </Tag>
-            </div>
-            <div class="mt-2 text-sm text-muted-foreground">
-              {{ $t('system.monitor.db.title') }}
-              · PostgreSQL
+              <Tag theme="default" variant="light">
+                PostgreSQL
+              </Tag>
             </div>
           </div>
 
           <div class="grid gap-3 md:grid-cols-2 2xl:flex 2xl:flex-wrap 2xl:items-center 2xl:justify-end">
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-1.5">
               <div class="text-xs font-medium text-muted-foreground">
                 {{ $t('system.monitor.db.group') }}
               </div>
@@ -546,17 +541,17 @@ onUnmounted(() => {
               />
             </div>
 
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-1.5">
               <div class="text-xs font-medium text-muted-foreground">
                 {{ $t('system.monitor.db.autoRefresh') }}
               </div>
-              <div class="flex items-center justify-between rounded-lg border border-border/70 bg-muted/30 px-3 py-2">
-                <span class="text-sm text-muted-foreground">{{ $t('system.monitor.db.autoRefresh') }}</span>
+              <div class="flex h-8 items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3">
+                <span class="text-sm text-muted-foreground">{{ autoRefresh ? $t('common.enabled') : $t('common.disabled') }}</span>
                 <Switch v-model="autoRefresh" size="small" />
               </div>
             </div>
 
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-1.5">
               <div class="text-xs font-medium text-muted-foreground">
                 {{ $t('system.monitor.db.refreshInterval') }}
               </div>
@@ -567,20 +562,20 @@ onUnmounted(() => {
               />
             </div>
 
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-1.5">
               <div class="text-xs font-medium text-muted-foreground">
                 {{ $t('system.monitor.db.manualRefresh') }}
               </div>
-              <Button block theme="primary" @click="handleManualRefresh">
+              <Button block variant="outline" @click="handleManualRefresh">
                 {{ $t('common.refresh') }}
               </Button>
             </div>
 
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-1.5">
               <div class="text-xs font-medium text-muted-foreground">
                 {{ $t('system.monitor.db.lastRefreshAt') }}
               </div>
-              <div class="rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-sm text-muted-foreground">
+              <div class="flex h-8 items-center rounded-md border border-border bg-muted/30 px-3 text-sm tabular-nums text-muted-foreground">
                 <span class="font-medium text-foreground">{{ lastRefreshAt || '-' }}</span>
               </div>
             </div>
@@ -590,21 +585,20 @@ onUnmounted(() => {
 
       <div
         v-if="summaryCards.length > 0"
-        class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6"
       >
-        <Card
+        <div
           v-for="card in summaryCards"
           :key="card.label"
-          class="border-border/70 bg-background/90"
-          size="small"
+          class="rounded-lg border border-border bg-card px-4 py-3.5"
         >
-          <div class="text-xs uppercase tracking-wide text-muted-foreground/70">
+          <div class="text-[13px] font-medium text-muted-foreground">
             {{ card.label }}
           </div>
-          <div class="mt-2 text-xl font-semibold" :class="card.tone">
+          <div class="mt-2 text-xl font-semibold tabular-nums" :class="card.tone">
             {{ card.value }}
           </div>
-        </Card>
+        </div>
       </div>
 
       <Card v-if="groupOptions.length === 0">
@@ -613,7 +607,7 @@ onUnmounted(() => {
         </div>
       </Card>
 
-      <Card v-else class="border-border/70">
+      <Card v-else class="border-border">
         <Tabs v-model:value="activeTab" class="min-h-[420px]">
           <TabPanel value="overview" :label="$t('system.monitor.db.overview')">
             <div
@@ -623,12 +617,12 @@ onUnmounted(() => {
               <div
                 v-for="item in overviewItems"
                 :key="item.label"
-                class="rounded-xl border border-border/70 bg-muted/30 px-4 py-3"
+                class="rounded-md border border-border bg-muted/40 px-4 py-3"
               >
-                <div class="text-xs uppercase tracking-wide text-muted-foreground/70">
+                <div class="text-xs font-medium text-muted-foreground">
                   {{ item.label }}
                 </div>
-                <div class="mt-2 text-base font-medium text-foreground">
+                <div class="mt-1.5 font-mono text-sm font-medium tabular-nums text-foreground">
                   {{ item.value }}
                 </div>
               </div>
@@ -641,29 +635,35 @@ onUnmounted(() => {
           <TabPanel value="timeseries" :label="$t('system.monitor.db.timeseries')">
             <div
               v-if="timeseries.length === 0"
-              class="mt-4 flex min-h-80 items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 text-muted-foreground"
+              class="mt-4 flex min-h-80 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 text-muted-foreground"
             >
               {{ $t('system.monitor.db.dataCollecting') }}
             </div>
             <div v-else class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <Card :title="$t('system.monitor.db.tps')" size="small">
-                <EchartsUI ref="tpsChartRef" class="h-80" />
-              </Card>
-              <Card :title="$t('system.monitor.db.avgQueryMs')" size="small">
+              <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-4">
+                <div class="mb-3 text-[13px] font-medium text-foreground">
+                  {{ $t('system.monitor.db.tps') }}
+                </div>
+                <EchartsUI ref="tpsChartRef" class="h-80 w-full" />
+              </div>
+              <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-4">
+                <div class="mb-3 text-[13px] font-medium text-foreground">
+                  {{ $t('system.monitor.db.avgQueryMs') }}
+                </div>
                 <div
                   v-if="!capabilityData?.hasPgStatStatements"
-                  class="flex h-80 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 text-sm text-muted-foreground"
+                  class="flex h-80 items-center justify-center rounded-md border border-dashed border-border bg-muted/20 text-sm text-muted-foreground"
                 >
                   {{ $t('system.monitor.db.pgStatStatementsMissing') }}
                 </div>
-                <EchartsUI v-else ref="latencyChartRef" class="h-80" />
-              </Card>
+                <EchartsUI v-else ref="latencyChartRef" class="h-80 w-full" />
+              </div>
             </div>
           </TabPanel>
 
           <TabPanel value="capabilities" :label="$t('system.monitor.db.capabilities')">
             <div v-if="capabilityData" class="mt-4 flex flex-col gap-4">
-              <Card size="small">
+              <div class="rounded-lg border border-border bg-muted/30 p-4">
                 <div class="flex flex-wrap items-center gap-3">
                   <Tag
                     :theme="capabilityData.hasPgStatStatements ? 'success' : 'warning'"
@@ -675,10 +675,10 @@ onUnmounted(() => {
                     threshold: {{ capabilityData.slowQueryThreshold }}ms
                   </Tag>
                 </div>
-              </Card>
+              </div>
 
-              <Card size="small">
-                <div class="text-sm font-medium">
+              <div class="rounded-lg border border-border bg-muted/20 p-4">
+                <div class="text-[13px] font-medium text-foreground">
                   {{ $t('common.enabled') }}
                 </div>
                 <div class="mt-3 flex flex-wrap gap-2">
@@ -691,10 +691,10 @@ onUnmounted(() => {
                     {{ metricLabel(metric) }}
                   </Tag>
                 </div>
-              </Card>
+              </div>
 
-              <Card size="small">
-                <div class="text-sm font-medium">
+              <div class="rounded-lg border border-border bg-muted/20 p-4">
+                <div class="text-[13px] font-medium text-foreground">
                   {{ $t('common.disabled') }}
                 </div>
                 <div
@@ -713,11 +713,11 @@ onUnmounted(() => {
                 <div v-else class="mt-3 text-sm text-muted-foreground">
                   {{ $t('common.noData') }}
                 </div>
-              </Card>
+              </div>
 
-              <Card
+              <div
                 v-if="!capabilityData.hasPgStatStatements || alerts.length > 0"
-                size="small"
+                class="rounded-lg border border-border bg-muted/20 p-4"
               >
                 <div class="flex flex-col gap-2">
                   <Tag
@@ -736,7 +736,7 @@ onUnmounted(() => {
                     {{ alert.message }}
                   </Tag>
                 </div>
-              </Card>
+              </div>
             </div>
             <div v-else class="py-12 text-center text-muted-foreground">
               {{ loading ? $t('common.loading') : $t('common.noData') }}
@@ -745,7 +745,7 @@ onUnmounted(() => {
 
           <TabPanel value="tables" :label="$t('system.monitor.db.tables')">
             <div class="mt-4 flex flex-col gap-4">
-              <div class="flex items-center justify-between rounded-xl border border-border/70 bg-muted/20 px-4 py-3">
+              <div class="flex items-center justify-between rounded-lg border border-border/70 bg-muted/20 px-4 py-3">
                 <div>
                   <div class="text-sm font-medium text-foreground">
                     {{ $t('system.monitor.db.tables') }}
@@ -778,13 +778,13 @@ onUnmounted(() => {
                   {{ formatBytes(row.data_length ?? 0) }}
                 </template>
                 <template #expandedRow="{ row }">
-                  <div class="rounded-xl border border-border/70 bg-muted/10 p-4">
-                    <div class="mb-3 grid grid-cols-2 gap-3 text-sm text-muted-foreground xl:grid-cols-5">
-                      <div>{{ $t('system.dataMaintain.engine') }}：{{ row.engine || '-' }}</div>
-                      <div>{{ $t('system.dataMaintain.collation') }}：{{ row.collation || '-' }}</div>
-                      <div>{{ $t('system.dataMaintain.rows') }}：{{ row.rows ?? '-' }}</div>
-                      <div>{{ $t('system.dataMaintain.tableSize') }}：{{ formatBytes(row.data_length ?? 0) }}</div>
-                      <div>{{ $t('common.updateTime') }}：{{ formatQueueMonitorTime(row.update_time) || '-' }}</div>
+                  <div class="rounded-lg border border-border/70 bg-muted/10 p-4">
+                    <div class="mb-3 grid grid-cols-2 gap-3 text-sm tabular-nums text-muted-foreground xl:grid-cols-5">
+                      <div>{{ $t('system.dataMaintain.engine') }}: {{ row.engine || '-' }}</div>
+                      <div>{{ $t('system.dataMaintain.collation') }}: {{ row.collation || '-' }}</div>
+                      <div>{{ $t('system.dataMaintain.rows') }}: {{ row.rows ?? '-' }}</div>
+                      <div>{{ $t('system.dataMaintain.tableSize') }}: {{ formatBytes(row.data_length ?? 0) }}</div>
+                      <div>{{ $t('common.updateTime') }}: {{ formatQueueMonitorTime(row.update_time) || '-' }}</div>
                     </div>
 
                     <Table
@@ -818,7 +818,7 @@ onUnmounted(() => {
 
               <div
                 v-if="!tableInfoLoading && tableInfoList.length === 0"
-                class="rounded-xl border border-dashed border-border bg-muted/10 px-4 py-10 text-center text-muted-foreground"
+                class="rounded-lg border border-dashed border-border bg-muted/10 px-4 py-10 text-center text-muted-foreground"
               >
                 {{ $t('common.noData') }}
               </div>

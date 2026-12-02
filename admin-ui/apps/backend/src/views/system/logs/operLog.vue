@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { LogApi } from '#/api/system/log';
 
 import { onMounted, ref } from 'vue';
@@ -10,7 +10,7 @@ import { message } from '#/adapter/tdesign';
 import { getOperLogPageList } from '#/api/system/log';
 import { logger } from '#/utils/logger';
 
-import { SearchIcon } from 'tdesign-icons-vue-next';
+import { RefreshIcon, SearchIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -21,6 +21,7 @@ import {
   Select,
   Table,
   Tag,
+  Tooltip,
 } from 'tdesign-vue-next';
 
 defineOptions({ name: 'SystemOperLog' });
@@ -45,8 +46,8 @@ const pagination = ref({
 });
 
 const statusOptions = [
-  { label: $t('system.logs.loginSuccess'), value: 1 },
-  { label: $t('system.logs.loginFailed'), value: 2 },
+  { label: $t('common.operationSuccess'), value: 1 },
+  { label: $t('common.operationFailed'), value: 2 },
 ];
 
 const detailVisible = ref(false);
@@ -120,15 +121,16 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="80px" layout="inline" colon>
-          <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+    <div class="dg-crud-sheet h-full">
+      <div class="dg-crud-filter">
+        <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
+          <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
             <FormItem :label="$t('system.logs.username')" name="username">
               <Input
                 v-model="searchForm.username"
                 :placeholder="$t('ui.placeholder.input')"
                 clearable
+                @enter="handleSearch"
               />
             </FormItem>
             <FormItem :label="$t('system.logs.serviceName')" name="service_name">
@@ -136,6 +138,7 @@ onMounted(() => {
                 v-model="searchForm.service_name"
                 :placeholder="$t('ui.placeholder.input')"
                 clearable
+                @enter="handleSearch"
               />
             </FormItem>
             <FormItem :label="$t('system.logs.ip')" name="ip">
@@ -143,6 +146,7 @@ onMounted(() => {
                 v-model="searchForm.ip"
                 :placeholder="$t('ui.placeholder.input')"
                 clearable
+                @enter="handleSearch"
               />
             </FormItem>
             <FormItem :label="$t('system.logs.status')" name="status">
@@ -154,7 +158,7 @@ onMounted(() => {
                 class="w-full"
               />
             </FormItem>
-            <FormItem :label="$t('system.logs.createdAt')" name="created_at">
+            <FormItem :label="$t('system.logs.createdAt')" name="created_at" class="sm:col-span-2">
               <DateRangePicker
                 v-model="searchForm.created_at"
                 :placeholder="[$t('common.startTime'), $t('common.endTime')]"
@@ -162,18 +166,32 @@ onMounted(() => {
                 class="w-full"
               />
             </FormItem>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
-            <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
-            </Button>
+            <div class="flex items-center justify-end gap-2 sm:col-span-2">
+              <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
+              <Button theme="primary" @click="handleSearch">
+                <template #icon><SearchIcon /></template>
+                {{ $t('common.query') }}
+              </Button>
+            </div>
           </div>
         </Form>
       </div>
 
-      <div class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+      <div class="dg-crud-body">
+        <div class="mb-3 flex items-center justify-end">
+          <Tooltip :content="$t('common.refresh')">
+            <Button
+              :aria-label="$t('common.refresh')"
+              :loading="loading"
+              shape="square"
+              variant="outline"
+              @click="fetchTableData"
+            >
+              <template #icon><RefreshIcon /></template>
+            </Button>
+          </Tooltip>
+        </div>
+
         <Table
           :columns="columns"
           :data="tableData"
@@ -181,9 +199,14 @@ onMounted(() => {
           :pagination="pagination"
           row-key="id"
           hover
-          stripe
           @page-change="handlePageChange"
         >
+        <template #router="{ row }">
+          <span class="font-mono text-[13px] text-foreground">{{ row.router || '-' }}</span>
+        </template>
+        <template #ip="{ row }">
+          <span class="font-mono text-[13px] tabular-nums text-secondary-foreground">{{ row.ip || '-' }}</span>
+        </template>
         <template #response_code="{ row }">
           <Tag :theme="String(row.response_code) === '200' ? 'success' : 'danger'" variant="light">
             {{ row.response_code }}
@@ -208,7 +231,7 @@ onMounted(() => {
         <div class="grid grid-cols-2 gap-4">
           <div class="flex">
             <span class="w-24 text-muted-foreground">{{ $t('system.logs.router') }}:</span>
-            <span class="flex-1 break-all">{{ detailRow.router }}</span>
+            <span class="flex-1 break-all font-mono text-[13px]">{{ detailRow.router }}</span>
           </div>
           <div class="flex">
             <span class="w-24 text-muted-foreground">{{ $t('system.logs.username') }}:</span>
@@ -216,7 +239,7 @@ onMounted(() => {
           </div>
           <div class="flex">
             <span class="w-24 text-muted-foreground">{{ $t('system.logs.method') }}:</span>
-            <span>{{ detailRow.method }}</span>
+            <span class="font-mono text-[13px]">{{ detailRow.method }}</span>
           </div>
           <div class="flex">
             <span class="w-24 text-muted-foreground">{{ $t('system.logs.responseCode') }}:</span>
@@ -230,24 +253,24 @@ onMounted(() => {
           </div>
           <div class="flex">
             <span class="w-24 text-muted-foreground">{{ $t('system.logs.createdAt') }}:</span>
-            <span>{{ detailRow.created_at }}</span>
+            <span class="tabular-nums">{{ detailRow.created_at }}</span>
           </div>
           <div class="flex">
             <span class="w-24 text-muted-foreground">{{ $t('system.logs.ip') }}:</span>
-            <span>{{ detailRow.ip }}</span>
+            <span class="font-mono text-[13px] tabular-nums">{{ detailRow.ip }}</span>
           </div>
           <div class="flex">
             <span class="w-24 text-muted-foreground">{{ $t('system.logs.ipLocation') }}:</span>
             <span>{{ detailRow.ip_location }}</span>
           </div>
         </div>
-        <div class="border-t pt-4">
-          <div class="mb-2 font-medium">{{ $t('system.logs.requestData') }}</div>
-          <pre class="max-h-40 overflow-auto rounded bg-muted/50 p-3 text-sm">{{ detailRow.request_data || '-' }}</pre>
+        <div class="border-t border-border pt-4">
+          <div class="mb-2 text-[13px] font-medium text-secondary-foreground">{{ $t('system.logs.requestData') }}</div>
+          <pre class="max-h-40 overflow-auto rounded-sm border border-border bg-muted/50 p-3 font-mono text-[13px]">{{ detailRow.request_data || '-' }}</pre>
         </div>
-        <div class="border-t pt-4">
-          <div class="mb-2 font-medium">{{ $t('system.logs.responseData') }}</div>
-          <pre class="max-h-40 overflow-auto rounded bg-muted/50 p-3 text-sm">{{ detailRow.response_data || '-' }}</pre>
+        <div class="border-t border-border pt-4">
+          <div class="mb-2 text-[13px] font-medium text-secondary-foreground">{{ $t('system.logs.responseData') }}</div>
+          <pre class="max-h-40 overflow-auto rounded-sm border border-border bg-muted/50 p-3 font-mono text-[13px]">{{ detailRow.response_data || '-' }}</pre>
         </div>
       </div>
     </Dialog>

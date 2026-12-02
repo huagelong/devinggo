@@ -6,7 +6,7 @@ import {
   DeleteIcon,
   FullscreenExitIcon,
   FullscreenIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import { Button, Popconfirm, Space, Tooltip } from 'tdesign-vue-next';
 
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
@@ -18,6 +18,7 @@ interface ColumnOption {
 
 interface Props {
   isRecycleBin: boolean;
+  selectedCount?: number;
   isFullscreen: boolean;
   visibleColumns: string[];
   columnOptions: ColumnOption[];
@@ -74,34 +75,50 @@ function handleUpdateVisibleColumns(value: string[]) {
           {{ $t('common.create') }}
         </Button>
         <Popconfirm
-          :content="$t('common.batchDeleteDataConfirm')"
+          :content="$t('common.batchDeleteCountConfirm', [selectedCount || 0])"
+          :disabled="!selectedCount"
           @confirm="handleBatchDelete"
         >
-          <Button theme="danger" variant="outline">
+          <Button
+            :disabled="!selectedCount"
+            theme="danger"
+            variant="outline"
+          >
             <template #icon><DeleteIcon /></template>
-            {{ $t('common.delete') }}
+            {{ $t('common.delete') }}<template v-if="selectedCount"> ({{ selectedCount }})</template>
           </Button>
         </Popconfirm>
       </template>
       <template v-else>
         <Popconfirm
-          :content="$t('common.batchRecoveryDataConfirm')"
+          :content="$t('common.batchRecoveryCountConfirm', [selectedCount || 0])"
+          :disabled="!selectedCount"
           @confirm="handleBatchRecovery"
         >
-          <Button theme="success">{{ $t('common.recovery') }}</Button>
+          <Button :disabled="!selectedCount" theme="success">
+            {{ $t('common.recovery') }}<template v-if="selectedCount"> ({{ selectedCount }})</template>
+          </Button>
         </Popconfirm>
         <Popconfirm
-          :content="$t('common.batchPermanentDeleteDataConfirm')"
+          :content="$t('common.batchPermanentDeleteCountConfirm', [selectedCount || 0])"
+          :disabled="!selectedCount"
           @confirm="handleBatchDelete"
         >
-          <Button theme="danger">{{ $t('common.permanentDelete') }}</Button>
+          <Button :disabled="!selectedCount" theme="danger">
+            {{ $t('common.permanentDelete') }}<template v-if="selectedCount"> ({{ selectedCount }})</template>
+          </Button>
         </Popconfirm>
       </template>
     </Space>
 
     <div class="flex items-center gap-2">
       <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-        <Button shape="square" variant="outline" @click="handleToggleFullscreen">
+        <Button
+          :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+          shape="square"
+          variant="outline"
+          @click="handleToggleFullscreen"
+        >
           <template #icon>
             <FullscreenExitIcon v-if="isFullscreen" />
             <FullscreenIcon v-else />

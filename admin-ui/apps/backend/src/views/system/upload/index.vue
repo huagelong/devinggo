@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { UploadTreeItem } from './model';
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
@@ -16,7 +16,7 @@ import {
   FullscreenIcon,
   SearchIcon,
   UploadIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -25,8 +25,7 @@ import {
   Input,
   MessagePlugin,
   Popconfirm,
-  Radio,
-  RadioGroup,
+  Select,
   Space,
   Table,
   Tag,
@@ -50,6 +49,11 @@ const treeData = ref<UploadTreeItem[]>(defaultUploadTreeData);
 const uploadingFiles = ref(0);
 const tableContainerRef = ref<HTMLElement>();
 const isFullscreen = ref(false);
+
+const storageModeOptions = computed(() => [
+  { label: $t('common.local'), value: 1 },
+  { label: $t('common.cloudStorage'), value: 2 },
+]);
 
 const columns: UploadTableColumn[] = createUploadTableColumns();
 const columnOptions = createUploadColumnOptions(columns);
@@ -138,12 +142,12 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full gap-3">
+    <div class="flex h-full gap-4">
       <!-- Left Tree Slider -->
-      <div class="w-48 flex-shrink-0 rounded-md bg-card p-2">
-        <div class="mb-2 px-2 text-sm font-medium text-muted-foreground">{{ $t('system.upload.fileType') }}</div>
+      <div class="dg-side-panel w-52 flex-shrink-0 p-3">
+        <div class="mb-2 px-2 text-[13px] font-medium text-foreground">{{ $t('system.upload.fileType') }}</div>
         <Tree
-          v-model="selectedTreeKey"
+          v-model:value="selectedTreeKey"
           :data="treeData"
           hover
           expand-all
@@ -152,55 +156,56 @@ onUnmounted(() => {
       </div>
 
       <!-- Main Content -->
-      <div class="flex min-h-0 flex-1 flex-col gap-3">
+      <div ref="tableContainerRef" class="dg-crud-sheet h-full">
         <!-- Upload Area -->
-        <div class="rounded-md bg-card p-4">
-          <div class="flex items-center gap-4">
-            <Upload
-              :auto="false"
-              :show-upload-progress="true"
-              accept="*"
-              multiple
-              theme="file-input"
-@select-files="(files: any[]) => {
-                 files.forEach((f: any) => {
-                   handleUpload(f.raw ?? f);
-                 });
-               }"
-            >
-              <template #trigger>
-                <Button theme="primary">
-                  <template #icon>
-                    <UploadIcon />
-                  </template>
-                  {{ $t('common.uploadFile') }}
-                </Button>
-              </template>
-            </Upload>
-            <div v-if="uploadingFiles > 0" class="text-sm text-muted-foreground">
-              {{ $t('common.uploadingCount', [uploadingFiles]) }}
-            </div>
+        <div class="dg-crud-filter flex items-center gap-4">
+          <Upload
+            :auto="false"
+            :show-upload-progress="true"
+            accept="*"
+            multiple
+            theme="file-input"
+            @select-files="(files: any[]) => {
+              files.forEach((f: any) => {
+                handleUpload(f.raw ?? f);
+              });
+            }"
+          >
+            <template #trigger>
+              <Button theme="primary">
+                <template #icon>
+                  <UploadIcon />
+                </template>
+                {{ $t('common.uploadFile') }}
+              </Button>
+            </template>
+          </Upload>
+          <div v-if="uploadingFiles > 0" class="text-sm text-muted-foreground">
+            {{ $t('common.uploadingCount', [uploadingFiles]) }}
           </div>
         </div>
 
         <!-- Search Form -->
-        <div class="rounded-md bg-card p-4">
-          <Form :data="searchForm" label-width="80px" layout="inline" colon>
-            <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+        <div class="dg-crud-filter">
+          <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
+            <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
               <FormItem :label="$t('system.upload.fileName')" name="origin_name">
                 <Input
                   v-model="searchForm.origin_name"
-                  :placeholder="$t('ui.placeholder.input')"
+                  :placeholder="$t('ui.placeholder.inputField', [$t('system.upload.fileName')])"
                   clearable
+                  @enter="handleSearch"
                 />
               </FormItem>
               <FormItem :label="$t('system.upload.storageMode')" name="storage_mode">
-                <RadioGroup v-model="searchForm.storage_mode">
-                  <Radio :value="1">{{ $t('common.local') }}</Radio>
-                  <Radio :value="2">{{ $t('common.cloudStorage') }}</Radio>
-                </RadioGroup>
+                <Select
+                  v-model="searchForm.storage_mode"
+                  :options="storageModeOptions"
+                  :placeholder="$t('ui.placeholder.selectField', [$t('system.upload.storageMode')])"
+                  clearable
+                />
               </FormItem>
-              <FormItem :label="$t('common.createTime')" name="created_at" class="col-span-2">
+              <FormItem :label="$t('common.createTime')" name="created_at" class="sm:col-span-2">
                 <DateRangePicker
                   v-model="searchForm.created_at"
                   :placeholder="[$t('common.startTime'), $t('common.endTime')]"
@@ -209,7 +214,7 @@ onUnmounted(() => {
                 />
               </FormItem>
             </div>
-            <div class="flex justify-end gap-2 pt-2">
+            <div class="flex justify-end gap-2 pt-3">
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
                 <template #icon><SearchIcon /></template>
@@ -220,23 +225,33 @@ onUnmounted(() => {
         </div>
 
         <!-- Table Area -->
-        <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+        <div class="dg-crud-body">
           <div class="mb-3 flex items-center justify-between">
             <Space>
-                <Popconfirm
-                  :content="$t('common.batchDeleteDataConfirm')"
-                  @confirm="handleBatchDelete"
+              <Popconfirm
+                :content="$t('common.batchDeleteCountConfirm', [selectedRowKeys.length])"
+                :disabled="selectedRowKeys.length === 0"
+                @confirm="handleBatchDelete"
+              >
+                <Button
+                  :disabled="selectedRowKeys.length === 0"
+                  theme="danger"
+                  variant="outline"
                 >
-                  <Button theme="danger" variant="outline">
-                    <template #icon><DeleteIcon /></template>
-                    {{ $t('common.delete') }}
-                  </Button>
-                </Popconfirm>
+                  <template #icon><DeleteIcon /></template>
+                  {{ $t('common.delete') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
+                </Button>
+              </Popconfirm>
             </Space>
 
             <div class="flex items-center gap-2">
               <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-                <Button shape="square" variant="outline" @click="toggleFullscreen">
+                <Button
+                  :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+                  shape="square"
+                  variant="outline"
+                  @click="toggleFullscreen"
+                >
                   <template #icon>
                     <FullscreenExitIcon v-if="isFullscreen" />
                     <FullscreenIcon v-else />
@@ -245,15 +260,15 @@ onUnmounted(() => {
               </Tooltip>
 
               <CrudToolbar
-                v-model="displayColumns"
+                v-model="visibleColumns"
                 :column-options="columnOptions"
-                :is-recycle-bin="false"
+                :show-recycle-bin="false"
                 @refresh="fetchTableData"
               />
             </div>
           </div>
 
-          <div class="min-h-0 flex-1 overflow-hidden">
+          <div class="min-h-0 flex-1 overflow-auto">
             <Table
               v-model:display-columns="displayColumns"
               :columns="columns"
@@ -263,12 +278,11 @@ onUnmounted(() => {
               :selected-row-keys="selectedRowKeys"
               row-key="id"
               hover
-              stripe
               @page-change="handlePageChange"
               @select-change="handleSelectChange"
             >
               <template #storage_mode="{ row }">
-                <Tag :theme="row?.storage_mode === 1 ? 'primary' : 'warning'">
+                <Tag :theme="row?.storage_mode === 1 ? 'primary' : 'warning'" variant="light">
                   {{ getStorageModeText(row?.storage_mode) }}
                 </Tag>
               </template>
@@ -277,7 +291,7 @@ onUnmounted(() => {
                 <Button
                   size="small"
                   theme="primary"
-                  variant="outline"
+                  variant="text"
                   @click="handleDownload(row)"
                 >
                   {{ $t('common.download') }}
@@ -290,18 +304,3 @@ onUnmounted(() => {
     </div>
   </Page>
 </template>
-
-<style scoped>
-.upload-area {
-  border: 2px dashed hsl(var(--border));
-  border-radius: 0.5rem;
-  padding: 2rem;
-  text-align: center;
-  transition: all 0.3s;
-}
-
-.upload-area:hover {
-  border-color: hsl(var(--primary));
-  background-color: hsl(var(--muted) / 0.3);
-}
-</style>

@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { LogApi } from '#/api/system/log';
 
 import { onMounted, ref } from 'vue';
@@ -10,7 +10,7 @@ import { message } from '#/adapter/tdesign';
 import { getLoginLogPageList } from '#/api/system/log';
 import { logger } from '#/utils/logger';
 
-import { SearchIcon } from 'tdesign-icons-vue-next';
+import { SearchIcon } from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -108,9 +108,9 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="80px" layout="inline" colon>
+    <div class="dg-crud-sheet h-full">
+      <div class="dg-crud-filter">
+        <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
           <div class="grid grid-cols-4 gap-x-4 gap-y-3">
             <FormItem :label="$t('system.logs.username')" name="username">
               <Input
@@ -154,7 +154,7 @@ onMounted(() => {
         </Form>
       </div>
 
-      <div class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+      <div class="dg-crud-body">
         <Table
           :columns="columns"
           :data="tableData"

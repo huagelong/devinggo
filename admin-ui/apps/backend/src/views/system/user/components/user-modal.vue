@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { logger } from '#/utils/logger';
 import type { DeptApi } from '#/api/system/dept';
 import type { PostApi } from '#/api/system/post';
@@ -73,11 +73,13 @@ const AvatarUpload = defineComponent({
     return () =>
       h('div', { class: 'flex items-center gap-3' }, [
         h(
-          'div',
+          'button',
           {
+            type: 'button',
+            'aria-label': $t('system.user.clickUploadAvatar'),
             onClick: handleClick,
             class:
-              'relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-border bg-muted/50 hover:border-blue-400',
+              'relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-border bg-muted/50 transition-colors hover:border-primary focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25',
           },
           [
             getAvatarValue()
@@ -132,7 +134,7 @@ const [Form, formApi] = useVbenForm({
       label: $t('system.user.username'),
       component: 'Input',
       rules: 'required',
-      componentProps: { placeholder: $t('ui.placeholder.input', [$t('system.user.username')]) },
+      componentProps: { placeholder: $t('ui.placeholder.inputField', [$t('system.user.username')]) },
     },
     {
       fieldName: 'dept_ids',
@@ -142,7 +144,7 @@ const [Form, formApi] = useVbenForm({
         data: [],
         keys: { label: 'label', value: 'value', children: 'children' },
         multiple: true,
-        placeholder: $t('ui.placeholder.select', [$t('system.user.dept')]),
+        placeholder: $t('ui.placeholder.selectField', [$t('system.user.dept')]),
       },
       rules: 'required',
     },
@@ -156,7 +158,7 @@ const [Form, formApi] = useVbenForm({
       },
       rules: 'required',
       componentProps: {
-        placeholder: $t('ui.placeholder.input', [$t('system.user.password')]),
+        placeholder: $t('ui.placeholder.inputField', [$t('system.user.password')]),
         type: 'password',
       },
     },
@@ -164,7 +166,7 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'nickname',
       label: $t('system.user.nickname'),
       component: 'Input',
-      componentProps: { placeholder: $t('ui.placeholder.input', [$t('system.user.nickname')]) },
+      componentProps: { placeholder: $t('ui.placeholder.inputField', [$t('system.user.nickname')]) },
     },
     {
       fieldName: 'role_ids',
@@ -174,7 +176,7 @@ const [Form, formApi] = useVbenForm({
         options: [],
         keys: { label: 'name', value: 'id' },
         multiple: true,
-        placeholder: $t('ui.placeholder.select', [$t('system.user.role')]),
+        placeholder: $t('ui.placeholder.selectField', [$t('system.user.role')]),
       },
       rules: 'required',
     },
@@ -182,7 +184,7 @@ const [Form, formApi] = useVbenForm({
       fieldName: 'phone',
       label: $t('system.user.phone'),
       component: 'Input',
-      componentProps: { placeholder: $t('ui.placeholder.input', [$t('system.user.phone')]) },
+      componentProps: { placeholder: $t('ui.placeholder.inputField', [$t('system.user.phone')]) },
     },
     {
       fieldName: 'post_ids',
@@ -192,14 +194,14 @@ const [Form, formApi] = useVbenForm({
         options: [],
         keys: { label: 'name', value: 'id' },
         multiple: true,
-        placeholder: $t('ui.placeholder.select', [$t('system.user.post')]),
+        placeholder: $t('ui.placeholder.selectField', [$t('system.user.post')]),
       },
     },
     {
       fieldName: 'email',
       label: $t('system.user.email'),
       component: 'Input',
-      componentProps: { placeholder: $t('ui.placeholder.input', [$t('system.user.email')]) },
+      componentProps: { placeholder: $t('ui.placeholder.inputField', [$t('system.user.email')]) },
     },
     {
       fieldName: 'status',
@@ -221,7 +223,7 @@ const [Form, formApi] = useVbenForm({
       defaultValue: '100',
       componentProps: {
         options: [],
-        placeholder: $t('ui.placeholder.select', [$t('system.user.userType')]),
+        placeholder: $t('ui.placeholder.selectField', [$t('system.user.userType')]),
       },
       rules: 'required',
       formItemClass: 'md:col-span-2',
@@ -231,7 +233,7 @@ const [Form, formApi] = useVbenForm({
       label: $t('common.remark'),
       component: 'Textarea',
       formItemClass: 'md:col-span-2',
-      componentProps: { placeholder: $t('ui.placeholder.input', [$t('common.remark')]) },
+      componentProps: { placeholder: $t('ui.placeholder.inputField', [$t('common.remark')]) },
     },
   ],
 });
@@ -260,71 +262,78 @@ const [Modal, modalApi] = useVbenModal({
 });
 
 async function open(data?: UserModalOpenData) {
-  modalApi.setState({ title: data?.id ? $t('system.user.editTitle') : $t('system.user.createTitle') });
+  modalApi.setState({
+    loading: true,
+    title: data?.id ? $t('system.user.editTitle') : $t('system.user.createTitle'),
+  });
   modalApi.open();
 
-  const { getDictOptions } = useDictOptions();
-  const [roleRes, postRes, deptRes, userTypeDict] = await Promise.all([
-    getRoleList().catch(() => null),
-    getPostList().catch(() => null),
-    getDeptTree().catch(() => null),
-    getDictOptions('user_type').catch(() => []),
-  ]);
+  try {
+    const { getDictOptions } = useDictOptions();
+    const [roleRes, postRes, deptRes, userTypeDict] = await Promise.all([
+      getRoleList().catch(() => null),
+      getPostList().catch(() => null),
+      getDeptTree().catch(() => null),
+      getDictOptions('user_type').catch(() => []),
+    ]);
 
-  const roleOptions = normalizeListData<RoleApi.ListItem>(roleRes);
-  const postOptions = normalizeListData<PostApi.ListItem>(postRes);
-  const deptData = Array.isArray(deptRes) ? (deptRes as DeptApi.TreeNode[]) : [];
+    const roleOptions = normalizeListData<RoleApi.ListItem>(roleRes);
+    const postOptions = normalizeListData<PostApi.ListItem>(postRes);
+    const deptData = Array.isArray(deptRes) ? (deptRes as DeptApi.TreeNode[]) : [];
 
-  formApi.updateSchema([
-    {
-      fieldName: 'role_ids',
-      componentProps: { options: roleOptions },
-    },
-    {
-      fieldName: 'post_ids',
-      componentProps: { options: postOptions },
-    },
-    {
-      fieldName: 'dept_ids',
-      componentProps: { data: deptData },
-    },
-    {
-      fieldName: 'user_type',
-      componentProps: { options: userTypeDict || [] },
-    },
-  ]);
+    formApi.updateSchema([
+      {
+        fieldName: 'role_ids',
+        componentProps: { options: roleOptions },
+      },
+      {
+        fieldName: 'post_ids',
+        componentProps: { options: postOptions },
+      },
+      {
+        fieldName: 'dept_ids',
+        componentProps: { data: deptData },
+      },
+      {
+        fieldName: 'user_type',
+        componentProps: { options: userTypeDict || [] },
+      },
+    ]);
 
-  await formApi.resetForm();
+    await formApi.resetForm();
 
-  if (data?.id) {
-    const detail = await getUserDetail(data.id).catch(() => null);
-    const detailValues = detail
-      ? {
-          ...detail,
-          dept_ids:
-            detail.dept_ids ??
-            extractEntityIds(detail.deptList) ??
-            data.dept_ids ??
-            [],
-          role_ids:
-            detail.role_ids ??
-            extractEntityIds(detail.roleList) ??
-            data.role_ids ??
-            [],
-          post_ids:
-            detail.post_ids ??
-            extractEntityIds(detail.postList) ??
-            data.post_ids ??
-            [],
-        }
-      : data;
-    formApi.setValues(detailValues);
-  } else if (data) {
-    formApi.setValues(data);
+    if (data?.id) {
+      const detail = await getUserDetail(data.id).catch(() => null);
+      const detailValues = detail
+        ? {
+            ...detail,
+            dept_ids:
+              detail.dept_ids ??
+              extractEntityIds(detail.deptList) ??
+              data.dept_ids ??
+              [],
+            role_ids:
+              detail.role_ids ??
+              extractEntityIds(detail.roleList) ??
+              data.role_ids ??
+              [],
+            post_ids:
+              detail.post_ids ??
+              extractEntityIds(detail.postList) ??
+              data.post_ids ??
+              [],
+          }
+        : data;
+      formApi.setValues(detailValues);
+    } else if (data) {
+      formApi.setValues(data);
+    }
+
+    await nextTick();
+    await formApi.resetValidate();
+  } finally {
+    modalApi.setState({ loading: false });
   }
-
-  await nextTick();
-  await formApi.resetValidate();
 }
 
 defineExpose({

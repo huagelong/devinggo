@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { DictOption } from '#/composables/crud/use-dict-options';
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
@@ -15,10 +15,19 @@ import {
   recoveryDept,
   updateDeptNumber,
 } from '#/api/system/dept';
+import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import { useDictOptions } from '#/composables/crud/use-dict-options';
 
-import {   DeleteIcon, EditIcon, FullscreenExitIcon, FullscreenIcon, PlusIcon, SearchIcon, UserIcon } from 'tdesign-icons-vue-next';
+import {
+  AddIcon,
+  DeleteIcon,
+  EditIcon,
+  FullscreenExitIcon,
+  FullscreenIcon,
+  SearchIcon,
+  UserIcon,
+} from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -243,50 +252,51 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="80px" layout="inline" colon>
-          <div class="w-full">
-            <div class="grid grid-cols-4 gap-x-4 gap-y-3 w-full">
-              <FormItem :label="$t('system.dept.name')" name="name">
-                <Input
-                  v-model="searchForm.name"
-                  :placeholder="$t('ui.placeholder.input', [$t('system.dept.name')])"
-                  clearable
-                />
-              </FormItem>
-              <FormItem :label="$t('system.dept.leader')" name="leader">
-                <Input
-                  v-model="searchForm.leader"
-                  :placeholder="$t('ui.placeholder.input', [$t('system.dept.leader')])"
-                  clearable
-                />
-              </FormItem>
-              <FormItem :label="$t('system.user.phone')" name="phone">
-                <Input
-                  v-model="searchForm.phone"
-                  :placeholder="$t('ui.placeholder.input', [$t('system.user.phone')])"
-                  clearable
-                />
-              </FormItem>
-              <FormItem :label="$t('common.status')" name="status">
-                <Select
-                  v-model="searchForm.status"
-                  :options="statusOptions"
-                  :placeholder="$t('ui.placeholder.select', [$t('common.status')])"
-                  clearable
-                />
-              </FormItem>
-              <FormItem :label="$t('common.createTime')" name="created_at" class="col-span-2">
-                <DateRangePicker
-                  v-model="searchForm.created_at"
-                  :placeholder="[$t('common.startTime'), $t('common.endTime')]"
-                  clearable
-                  class="w-full"
-                />
-              </FormItem>
-            </div>
-            <div class="flex justify-start gap-2 pt-4">
+    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+      <div class="dg-crud-filter">
+        <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
+          <div class="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+            <FormItem :label="$t('system.dept.name')" name="name">
+              <Input
+                v-model="searchForm.name"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.dept.name')])"
+                clearable
+                @enter="handleSearch"
+              />
+            </FormItem>
+            <FormItem :label="$t('system.dept.leader')" name="leader">
+              <Input
+                v-model="searchForm.leader"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.dept.leader')])"
+                clearable
+                @enter="handleSearch"
+              />
+            </FormItem>
+            <FormItem :label="$t('system.user.phone')" name="phone">
+              <Input
+                v-model="searchForm.phone"
+                :placeholder="$t('ui.placeholder.inputField', [$t('system.user.phone')])"
+                clearable
+                @enter="handleSearch"
+              />
+            </FormItem>
+            <FormItem :label="$t('common.status')" name="status">
+              <Select
+                v-model="searchForm.status"
+                :options="statusOptions"
+                :placeholder="$t('ui.placeholder.selectField', [$t('common.status')])"
+                clearable
+              />
+            </FormItem>
+            <FormItem :label="$t('common.createTime')" name="created_at" class="sm:col-span-2">
+              <DateRangePicker
+                v-model="searchForm.created_at"
+                :placeholder="[$t('common.startTime'), $t('common.endTime')]"
+                clearable
+                class="w-full"
+              />
+            </FormItem>
+            <div class="flex items-center justify-end gap-2 sm:col-span-2">
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
                 <template #icon><SearchIcon /></template>
@@ -297,43 +307,60 @@ onUnmounted(() => {
         </Form>
       </div>
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+      <div class="dg-crud-body">
+        <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
         <div class="mb-3 flex items-center justify-between">
           <Space>
             <template v-if="!isRecycleBin">
               <Button theme="primary" @click="handleAdd()">
-                <template #icon><PlusIcon /></template>
+                <template #icon><AddIcon /></template>
                 {{ $t('common.create') }}
               </Button>
               <Popconfirm
-                :content="$t('common.batchDeleteDataConfirm')"
+                :content="$t('common.batchDeleteCountConfirm', [selectedRowKeys.length])"
+                :disabled="selectedRowKeys.length === 0"
                 @confirm="handleBatchDelete"
               >
-                <Button theme="danger" variant="outline">
+                <Button
+                  :disabled="selectedRowKeys.length === 0"
+                  theme="danger"
+                  variant="outline"
+                >
                   <template #icon><DeleteIcon /></template>
-                  {{ $t('common.delete') }}
+                  {{ $t('common.delete') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
                 </Button>
               </Popconfirm>
             </template>
             <template v-else>
               <Popconfirm
-                :content="$t('common.batchRecoveryDataConfirm')"
+                :content="$t('common.batchRecoveryCountConfirm', [selectedRowKeys.length])"
+                :disabled="selectedRowKeys.length === 0"
                 @confirm="handleBatchRecovery"
               >
-                <Button theme="success">{{ $t('common.recovery') }}</Button>
+                <Button :disabled="selectedRowKeys.length === 0" theme="success">
+                  {{ $t('common.recovery') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
+                </Button>
               </Popconfirm>
               <Popconfirm
-                :content="$t('common.batchPermanentDeleteDataConfirm')"
+                :content="$t('common.batchPermanentDeleteCountConfirm', [selectedRowKeys.length])"
+                :disabled="selectedRowKeys.length === 0"
                 @confirm="handleBatchDelete"
               >
-                <Button theme="danger">{{ $t('common.permanentDelete') }}</Button>
+                <Button :disabled="selectedRowKeys.length === 0" theme="danger">
+                  {{ $t('common.permanentDelete') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
+                </Button>
               </Popconfirm>
             </template>
           </Space>
 
           <div class="flex items-center gap-2">
             <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button shape="square" variant="outline" @click="toggleFullscreen">
+              <Button
+                :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+                shape="square"
+                variant="outline"
+                @click="toggleFullscreen"
+              >
                 <template #icon>
                   <FullscreenExitIcon v-if="isFullscreen" />
                   <FullscreenIcon v-else />
@@ -371,6 +398,7 @@ onUnmounted(() => {
           >
           <template #sort="{ row }">
             <InputNumber
+              :disabled="isRecycleBin"
               :value="row?.sort"
               :min="0"
               :max="1000"
@@ -393,7 +421,7 @@ onUnmounted(() => {
                 <Button
                   size="small"
                   theme="default"
-                  variant="outline"
+                  variant="text"
                   @click="handleOpenLeaderList(row)"
                 >
                   <template #icon><UserIcon /></template>
@@ -402,16 +430,16 @@ onUnmounted(() => {
                 <Button
                   size="small"
                   theme="primary"
-                  variant="outline"
+                  variant="text"
                   @click="handleAdd(row.id)"
                 >
-                  <template #icon><PlusIcon /></template>
+                  <template #icon><AddIcon /></template>
                   {{ $t('common.create') }}
                 </Button>
                 <Button
                   size="small"
                   theme="primary"
-                  variant="outline"
+                  variant="text"
                   @click="handleEdit(row)"
                 >
                   <template #icon><EditIcon /></template>
@@ -421,7 +449,7 @@ onUnmounted(() => {
                   :content="$t('system.dept.confirmDelete')"
                   @confirm="handleDelete(row)"
                 >
-                  <Button size="small" theme="danger" variant="outline">
+                  <Button size="small" theme="danger" variant="text">
                     <template #icon><DeleteIcon /></template>
                     {{ $t('common.delete') }}
                   </Button>
@@ -433,7 +461,7 @@ onUnmounted(() => {
                   :content="$t('common.confirmRecoveryDept')"
                   @confirm="handleRecovery(row)"
                 >
-                  <Button size="small" theme="primary" variant="outline">
+                  <Button size="small" theme="primary" variant="text">
                     {{ $t('common.recovery') }}
                   </Button>
                 </Popconfirm>
@@ -441,7 +469,7 @@ onUnmounted(() => {
                   :content="$t('common.confirmPermanentDeleteDept')"
                   @confirm="handleDelete(row)"
                 >
-                  <Button size="small" theme="danger" variant="outline">
+                  <Button size="small" theme="danger" variant="text">
                     {{ $t('common.permanentDelete') }}
                   </Button>
                 </Popconfirm>

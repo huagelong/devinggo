@@ -19,6 +19,7 @@ import type { DictOption } from '#/composables/crud/use-dict-options';
 import { useDictOptions } from '#/composables/crud/use-dict-options';
 
 import ApiActionToolbar from './components/api-action-toolbar.vue';
+import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
 import ApiModal from './components/api-modal.vue';
 import ApiSearchForm from './components/api-search-form.vue';
 import ApiTable from './components/api-table.vue';
@@ -276,7 +277,7 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
+    <div ref="tableContainerRef" class="dg-crud-sheet h-full">
       <ApiSearchForm
         :form-data="searchForm"
         :group-options="groupOptions"
@@ -287,9 +288,11 @@ onUnmounted(() => {
         @update:form-data="(val) => Object.assign(searchForm, val)"
       />
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+      <div class="dg-crud-body">
+        <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
         <ApiActionToolbar
           :is-recycle-bin="isRecycleBin"
+          :selected-count="selectedRowKeys.length"
           :is-fullscreen="isFullscreen"
           :visible-columns="visibleColumns"
           :column-options="columnOptions"

@@ -1,19 +1,21 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { $t } from '@vben/locales';
 
-import { InfoCircleIcon } from 'tdesign-icons-vue-next';
-import { Button, Form, FormItem, Tabs, TabPanel } from 'tdesign-vue-next';
+import { InfoCircleIcon } from '#/components/icons';
+import { Button, Form, FormItem, TabPanel, Tabs, Tag } from 'tdesign-vue-next';
 
-import type { ConfigFormModel, ConfigGroup, ConfigFieldMeta } from '../model';
+import type { ConfigFieldMeta, ConfigFormModel, ConfigGroup } from '../model';
 import ConfigFieldRenderer from './config-field-renderer.vue';
 
 interface Props {
   groupList: ConfigGroup[];
   activeGroupKey: number | undefined;
   groupLoading: boolean;
+  savingGroupId?: number | null;
   configFieldsMap: Record<number, ConfigFieldMeta[]>;
   configFormMap: Record<number, ConfigFormModel>;
   hasGroups: boolean;
+  isDirty?: boolean;
 }
 
 interface Emits {
@@ -38,7 +40,7 @@ function updateFormValue(groupId: number, key: string, value: unknown) {
   if (!newFormMap[groupId]) {
     newFormMap[groupId] = {};
   }
-    newFormMap[groupId] = { ...newFormMap[groupId]!, [key]: value } as ConfigFormModel;
+  newFormMap[groupId] = { ...newFormMap[groupId]!, [key]: value } as ConfigFormModel;
   emit('update:configFormMap', newFormMap);
 }
 </script>
@@ -60,38 +62,51 @@ function updateFormValue(groupId: number, key: string, value: unknown) {
         <Form
           v-if="configFormMap[group.id]"
           :data="configFormMap[group.id]!"
+          :colon="false"
           class="config-edit-form"
-          label-width="auto" colon
+          label-align="left"
+          label-width="180px"
         >
           <div class="config-form-list">
             <FormItem
               v-for="field in configFieldsMap[group.id] ?? []"
               :key="field.id"
-              :label="field.label"
               :name="field.key"
               class="config-field-item"
             >
+              <template #label>
+                <div class="config-label-stack">
+                  <span class="config-label-title">{{ field.label }}</span>
+                  <span class="config-label-key font-mono">{{ field.key }}</span>
+                </div>
+              </template>
               <div class="field-content">
-                <div style="width: 100%">
+                <div class="w-full">
                   <ConfigFieldRenderer
                     :model-value="configFormMap[group.id]![field.key]"
                     :field="field"
                     @update:model-value="(val: unknown) => updateFormValue(group.id, field.key, val)"
                   />
                 </div>
-                <div
-                  v-if="field.remark"
-                  class="config-field-remark"
-                >
+                <div v-if="field.remark" class="config-field-remark">
                   {{ field.remark }}
                 </div>
               </div>
             </FormItem>
           </div>
           <div class="config-save-bar">
-            <Button theme="primary" @click="handleSubmit(group.id)">
-              {{ $t('system.config.saveConfig') }}
-            </Button>
+            <div class="flex items-center gap-3">
+              <Tag v-if="isDirty && activeGroupKey === group.id" theme="warning" variant="light" size="small">
+                {{ $t('system.config.unsavedBadge') || '有未保存的更改' }}
+              </Tag>
+              <Button
+                :loading="savingGroupId === group.id"
+                theme="primary"
+                @click="handleSubmit(group.id)"
+              >
+                {{ $t('system.config.saveConfig') }}
+              </Button>
+            </div>
           </div>
         </Form>
         <div
@@ -119,6 +134,7 @@ function updateFormValue(groupId: number, key: string, value: unknown) {
 .config-form-list {
   display: flex;
   flex-direction: column;
+  width: 100%;
 }
 
 .config-edit-form {
@@ -126,21 +142,20 @@ function updateFormValue(groupId: number, key: string, value: unknown) {
 }
 
 .config-field-item {
-  margin-bottom: 0 !important;
-  padding: 18px 16px;
+  margin-bottom: 0;
+  padding: 16px 8px;
   border-bottom: 1px solid hsl(var(--border));
-  transition: background-color 0.2s ease;
+  transition: background-color 150ms ease;
 }
 
 .config-field-item:hover {
-  background-color: hsl(var(--muted) / 0.3);
+  background-color: hsl(var(--muted) / 0.4);
 }
 
 .config-field-remark {
   margin-top: 6px;
-  margin-left: 0;
   font-size: 13px;
-  color: hsl(var(--muted-foreground) / 0.7);
+  color: var(--td-text-color-placeholder);
   line-height: 1.5;
 }
 
@@ -151,45 +166,59 @@ function updateFormValue(groupId: number, key: string, value: unknown) {
 .config-edit-form :deep(.t-form__item) {
   width: 100%;
   margin-right: 0;
-  display: flex !important;
-  flex-direction: row !important;
+  display: flex;
+  flex-direction: row;
   align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .config-edit-form :deep(.t-form__label) {
-  min-width: 160px;
+  width: 180px;
   flex-shrink: 0;
   padding-right: 16px;
-  color: var(--td-text-color-primary, #374151);
+  color: var(--td-text-color-secondary);
   font-weight: 500;
-  line-height: 40px;
-  font-size: 14px;
+  line-height: 1.4;
+  font-size: 13px;
+}
+
+.config-label-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.config-label-title {
+  color: var(--td-text-color-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.config-label-key {
+  color: var(--td-text-color-placeholder);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  word-break: break-all;
 }
 
 .config-edit-form :deep(.t-form__controls) {
   flex: 1;
   min-width: 0;
-  max-width: 100%;
+  max-width: 560px;
+  margin-left: 0 !important;
 }
 
 .config-edit-form :deep(.t-form__controls-content) {
-  display: block !important;
+  display: block;
   width: 100%;
 }
 
 .field-content {
   display: block;
   width: 100%;
-}
-
-.config-edit-form :deep(.t-input),
-.config-edit-form :deep(.t-textarea),
-.config-edit-form :deep(.t-textarea__inner),
-.config-edit-form :deep(.t-select),
-.config-edit-form :deep(.t-select__wrap) {
-  border-radius: 8px;
-  width: 100% !important;
-  max-width: 100%;
 }
 
 .config-edit-form :deep(.t-radio-group),
@@ -199,12 +228,12 @@ function updateFormValue(groupId: number, key: string, value: unknown) {
 
 .config-save-bar {
   margin-top: 0;
-  padding: 16px 20px;
+  padding: 16px 8px 4px 188px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   border-top: 1px solid hsl(var(--border));
-  background: linear-gradient(to bottom, hsl(var(--muted) / 0.2), hsl(var(--card)));
-  border-radius: 0 0 10px 10px;
+  background: hsl(var(--card));
+  border-radius: 0 0 6px 6px;
 }
 
 .config-tabs :deep(.t-tabs__content) {
@@ -217,7 +246,7 @@ function updateFormValue(groupId: number, key: string, value: unknown) {
   }
 
   .config-field-item {
-    padding: 14px 12px;
+    padding: 14px 8px;
   }
 
   .config-save-bar {

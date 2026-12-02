@@ -1,7 +1,7 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { AttachmentListItem, AttachmentTreeItem } from './model';
 
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 import { $t } from '@vben/locales';
 import { Page } from '@vben/common-ui';
@@ -15,6 +15,7 @@ import {
 import { getDictList } from '#/api/system/dict';
 import type { DictApi } from '#/api/system/dict';
 import { logger } from '#/utils/logger';
+import CrudRecycleBanner from '#/components/crud/crud-recycle-banner.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 
 import {
@@ -29,7 +30,7 @@ import {
   MusicIcon,
   SearchIcon,
   VideoIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
   Button,
   DateRangePicker,
@@ -37,6 +38,7 @@ import {
   FormItem,
   ImageViewer,
   Input,
+  Pagination,
   Popconfirm,
   Select,
   Space,
@@ -129,29 +131,17 @@ const {
   toggleRecycleBin,
 } = useAttachmentCrud();
 
-// Watch tree selection changes
-watch(selectedTreeKey, (newValue) => {
-  const key = newValue[0];
-  if (key === 'all') {
-    searchForm.mime_type = undefined;
-  } else {
-    searchForm.mime_type = key;
-  }
-  handleSearch();
-});
-
 function toIds(keys: Array<number | string>) {
   return keys.map((key) => Number(key));
 }
 
 function handleTreeClick(context: { node?: { value?: string | number } }) {
   const key = String(context?.node?.value ?? 'all');
-  selectedTreeKey.value = [key];
-  if (key === 'all') {
-    searchForm.mime_type = undefined;
-  } else {
-    searchForm.mime_type = key;
+  if (selectedTreeKey.value[0] === key) {
+    return;
   }
+  selectedTreeKey.value = [key];
+  searchForm.mime_type = key === 'all' ? undefined : key;
   handleSearch();
 }
 
@@ -344,10 +334,10 @@ onUnmounted(() => {
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full gap-3">
+    <div class="flex h-full gap-3.5">
       <!-- Left Tree Slider -->
-      <div class="w-48 flex-shrink-0 rounded-md bg-card p-2">
-        <div class="mb-2 px-2 text-sm font-medium text-muted-foreground">{{ $t('system.attachment.resourceType') }}</div>
+      <div class="dg-side-panel w-52 flex-shrink-0">
+        <div class="mb-2 px-2 text-xs font-semibold text-foreground">{{ $t('system.attachment.resourceType') }}</div>
         <div class="mb-2">
           <Input
             v-model="treeSearchKeyword"
@@ -376,15 +366,16 @@ onUnmounted(() => {
       </div>
 
       <!-- Main Content -->
-      <div class="flex min-h-0 flex-1 flex-col gap-3">
-        <div class="rounded-md bg-card p-4">
-          <Form :data="searchForm" label-width="80px" layout="inline" colon>
+      <div ref="tableContainerRef" class="dg-crud-sheet h-full">
+        <div class="dg-crud-filter">
+          <Form :colon="false" :data="searchForm" label-width="80px" layout="inline">
             <div class="grid grid-cols-4 gap-x-4 gap-y-3">
               <FormItem :label="$t('system.attachment.originName')" name="origin_name">
                 <Input
                   v-model="searchForm.origin_name"
                   :placeholder="$t('ui.placeholder.input')"
                   clearable
+                  @enter="handleSearch"
                 />
               </FormItem>
               <FormItem :label="$t('system.attachment.storageMode')" name="storage_mode">
@@ -405,7 +396,7 @@ onUnmounted(() => {
                 />
               </FormItem>
             </div>
-            <div class="flex justify-end gap-2 pt-2">
+            <div class="flex justify-end gap-2 pt-3">
               <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
               <Button theme="primary" @click="handleSearch">
                 <template #icon><SearchIcon /></template>
@@ -415,32 +406,44 @@ onUnmounted(() => {
           </Form>
         </div>
 
-        <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
+        <div class="dg-crud-body">
+          <CrudRecycleBanner :visible="isRecycleBin" @exit="toggleRecycleBin" />
           <div class="mb-3 flex items-center justify-between">
             <Space>
               <template v-if="!isRecycleBin">
                 <Popconfirm
-                  :content="$t('common.batchDeleteDataConfirm')"
+                  :content="$t('common.batchDeleteCountConfirm', [selectedRowKeys.length])"
+                  :disabled="selectedRowKeys.length === 0"
                   @confirm="handleBatchDelete"
                 >
-                  <Button theme="danger" variant="outline">
+                  <Button
+                    :disabled="selectedRowKeys.length === 0"
+                    theme="danger"
+                    variant="outline"
+                  >
                     <template #icon><DeleteIcon /></template>
-                    {{ $t('common.delete') }}
+                    {{ $t('common.delete') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
                   </Button>
                 </Popconfirm>
               </template>
               <template v-else>
                 <Popconfirm
-                  :content="$t('common.batchRecoveryDataConfirm')"
+                  :content="$t('common.batchRecoveryCountConfirm', [selectedRowKeys.length])"
+                  :disabled="selectedRowKeys.length === 0"
                   @confirm="handleBatchRecovery"
                 >
-                  <Button theme="success">{{ $t('common.recovery') }}</Button>
+                  <Button :disabled="selectedRowKeys.length === 0" theme="success">
+                    {{ $t('common.recovery') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
+                  </Button>
                 </Popconfirm>
                 <Popconfirm
-                  :content="$t('common.batchPermanentDeleteDataConfirm')"
+                  :content="$t('common.batchPermanentDeleteCountConfirm', [selectedRowKeys.length])"
+                  :disabled="selectedRowKeys.length === 0"
                   @confirm="handleBatchDelete"
                 >
-                  <Button theme="danger">{{ $t('common.permanentDelete') }}</Button>
+                  <Button :disabled="selectedRowKeys.length === 0" theme="danger">
+                    {{ $t('common.permanentDelete') }}<template v-if="selectedRowKeys.length > 0"> ({{ selectedRowKeys.length }})</template>
+                  </Button>
                 </Popconfirm>
               </template>
             </Space>
@@ -458,7 +461,12 @@ onUnmounted(() => {
               </Button>
 
               <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-                <Button shape="square" variant="outline" @click="toggleFullscreen">
+                <Button
+                  :aria-label="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')"
+                  shape="square"
+                  variant="outline"
+                  @click="toggleFullscreen"
+                >
                   <template #icon>
                     <FullscreenExitIcon v-if="isFullscreen" />
                     <FullscreenIcon v-else />
@@ -500,14 +508,14 @@ onUnmounted(() => {
                   class="h-10 w-10 cursor-zoom-in rounded object-cover transition hover:opacity-80"
                   @click="handlePreviewImage(row?.url)"
                 />
-                <Tag v-else theme="default">
+                <Tag v-else theme="default" variant="light">
                   {{ getFileExtension(row?.mime_type, row?.origin_name) }}
                 </Tag>
               </div>
             </template>
 
             <template #storage_mode="{ row }">
-              <Tag theme="primary">
+              <Tag theme="primary" variant="light">
                 {{ getStorageModeLabel(row?.storage_mode) }}
               </Tag>
             </template>
@@ -518,37 +526,39 @@ onUnmounted(() => {
                   <Button
                     size="small"
                     theme="primary"
-                    variant="outline"
+                    variant="text"
                     @click="handleDownload(row)"
                   >
                     {{ $t('common.download') }}
                   </Button>
-                  <Button
-                    size="small"
+                  <Popconfirm
+                    :content="$t('common.deleteItemConfirm', [row?.origin_name])"
                     theme="danger"
-                    variant="outline"
-                    @click="handleDelete(row)"
+                    @confirm="handleDelete(row)"
                   >
-                    {{ $t('common.delete') }}
-                  </Button>
+                    <Button size="small" theme="danger" variant="text">
+                      {{ $t('common.delete') }}
+                    </Button>
+                  </Popconfirm>
                 </template>
                 <template v-else>
-                  <Button
-                    size="small"
-                    theme="primary"
-                    variant="outline"
-                    @click="handleRecovery(row)"
+                  <Popconfirm
+                    :content="$t('common.recoveryItemConfirm', [row?.origin_name])"
+                    @confirm="handleRecovery(row)"
                   >
-                    {{ $t('common.recovery') }}
-                  </Button>
-                  <Button
-                    size="small"
+                    <Button size="small" theme="primary" variant="text">
+                      {{ $t('common.recovery') }}
+                    </Button>
+                  </Popconfirm>
+                  <Popconfirm
+                    :content="$t('common.permanentDeleteItemConfirm', [row?.origin_name])"
                     theme="danger"
-                    variant="outline"
-                    @click="handleDelete(row)"
+                    @confirm="handleDelete(row)"
                   >
-                    {{ $t('common.permanentDelete') }}
-                  </Button>
+                    <Button size="small" theme="danger" variant="text">
+                      {{ $t('common.permanentDelete') }}
+                    </Button>
+                  </Popconfirm>
                 </template>
               </div>
             </template>
@@ -556,56 +566,96 @@ onUnmounted(() => {
           </div>
 
           <!-- Window View (Gallery) -->
-          <div v-else class="grid grid-cols-4 gap-4">
-            <div
-              v-for="row in tableData"
-              :key="row.id"
-              class="group relative rounded-md border border-gray-200 p-2 transition hover:border-blue-400"
-            >
-              <div class="flex h-32 items-center justify-center overflow-hidden rounded bg-muted/50">
-                <img
-                  v-if="isImageType(row.mime_type, row.origin_name)"
-                  :src="row.url"
-                  :alt="row.origin_name"
-                  class="max-h-full max-w-full cursor-zoom-in object-contain"
-                  @click="handlePreviewImage(row.url)"
-                />
-                <Tag v-else theme="default" size="large">
-                  {{ getFileExtension(row.mime_type, row.origin_name) }}
-                </Tag>
-              </div>
-              <div class="mt-2 text-sm">
-                <div class="truncate text-foreground" :title="row.origin_name">
-                  {{ row.origin_name }}
-                </div>
-                <div class="text-xs text-muted-foreground/80">{{ row.size_info }}</div>
-              </div>
+          <div v-else class="flex min-h-0 flex-1 flex-col">
+            <div class="min-h-0 flex-1 overflow-auto">
               <div
-                class="absolute left-0 top-0 flex h-full w-full items-center justify-center gap-2 rounded bg-black/50 opacity-0 transition group-hover:opacity-100"
+                v-if="tableData.length === 0"
+                class="flex h-48 items-center justify-center text-sm text-muted-foreground"
               >
-                <Button
-                  size="small"
-                  theme="default"
-                  variant="outline"
-                  @click="handlePreview(row)"
-                >
-                  {{ $t('common.preview') }}
-                </Button>
-                <Button
-                  size="small"
-                  theme="primary"
-                  @click="handleDownload(row)"
-                >
-                  {{ $t('common.download') }}
-                </Button>
-                <Button
-                  size="small"
-                  theme="danger"
-                  @click="handleDelete(row)"
-                >
-                  {{ $t('common.delete') }}
-                </Button>
+                {{ $t('common.noData') }}
               </div>
+              <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div
+                  v-for="row in tableData"
+                  :key="row.id"
+                  class="flex flex-col rounded-md border border-border bg-card p-2 transition hover:border-primary/60"
+                >
+                  <div class="flex h-32 items-center justify-center overflow-hidden rounded bg-muted/50">
+                    <img
+                      v-if="isImageType(row.mime_type, row.origin_name)"
+                      :src="row.url"
+                      :alt="row.origin_name"
+                      class="max-h-full max-w-full cursor-zoom-in object-contain"
+                      @click="handlePreviewImage(row.url)"
+                    />
+                    <Tag v-else theme="default" size="large">
+                      {{ getFileExtension(row.mime_type, row.origin_name) }}
+                    </Tag>
+                  </div>
+                  <div class="mt-2 text-sm">
+                    <div class="truncate text-foreground" :title="row.origin_name">
+                      {{ row.origin_name }}
+                    </div>
+                    <div class="text-xs text-muted-foreground">{{ row.size_info }}</div>
+                  </div>
+                  <div class="mt-2 flex flex-wrap items-center justify-end gap-1 border-t border-border pt-2">
+                    <template v-if="!isRecycleBin">
+                      <Button
+                        size="small"
+                        theme="default"
+                        variant="text"
+                        @click="handlePreview(row)"
+                      >
+                        {{ $t('common.preview') }}
+                      </Button>
+                      <Button
+                        size="small"
+                        theme="primary"
+                        variant="text"
+                        @click="handleDownload(row)"
+                      >
+                        {{ $t('common.download') }}
+                      </Button>
+                      <Popconfirm
+                        :content="$t('common.deleteItemConfirm', [row.origin_name])"
+                        theme="danger"
+                        @confirm="handleDelete(row)"
+                      >
+                        <Button size="small" theme="danger" variant="text">
+                          {{ $t('common.delete') }}
+                        </Button>
+                      </Popconfirm>
+                    </template>
+                    <template v-else>
+                      <Popconfirm
+                        :content="$t('common.recoveryItemConfirm', [row.origin_name])"
+                        @confirm="handleRecovery(row)"
+                      >
+                        <Button size="small" theme="primary" variant="text">
+                          {{ $t('common.recovery') }}
+                        </Button>
+                      </Popconfirm>
+                      <Popconfirm
+                        :content="$t('common.permanentDeleteItemConfirm', [row.origin_name])"
+                        theme="danger"
+                        @confirm="handleDelete(row)"
+                      >
+                        <Button size="small" theme="danger" variant="text">
+                          {{ $t('common.permanentDelete') }}
+                        </Button>
+                      </Popconfirm>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3 flex justify-end border-t border-border pt-3">
+              <Pagination
+                :current="pagination.current"
+                :page-size="pagination.pageSize"
+                :total="pagination.total"
+                @change="handlePageChange"
+              />
             </div>
           </div>
         </div>

@@ -144,7 +144,7 @@ const initOptions = computed(() => ({
 }
 
 .config-rich-text-editor :deep(.tox-tinymce) {
-  border-radius: 8px;
-  border-color: var(--td-component-border, #dcdcdc);
+  border-radius: 6px;
+  border-color: hsl(var(--border));
 }
 </style>

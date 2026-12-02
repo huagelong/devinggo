@@ -37,7 +37,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       componentProps: {
-        placeholder: $t('ui.placeholder.input', [$t('system.role.name')]),
+        placeholder: $t('ui.placeholder.inputField', [$t('system.role.name')]),
       },
       fieldName: 'name',
       label: $t('system.role.name'),
@@ -46,7 +46,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       componentProps: {
-        placeholder: $t('ui.placeholder.input', [$t('system.role.code')]),
+        placeholder: $t('ui.placeholder.inputField', [$t('system.role.code')]),
       },
       fieldName: 'code',
       label: $t('system.role.code'),
@@ -79,7 +79,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Textarea',
       componentProps: {
-        placeholder: $t('ui.placeholder.input', [$t('common.remark')]),
+        placeholder: $t('ui.placeholder.inputField', [$t('common.remark')]),
       },
       fieldName: 'remark',
       formItemClass: 'md:col-span-2',

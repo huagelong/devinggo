@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { computed } from 'vue';
 
 import { $t } from '@vben/locales';
@@ -8,7 +8,7 @@ import {
   EditIcon,
   MoreIcon,
   RefreshIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
   Button,
   Dropdown,
@@ -110,9 +110,9 @@ function handleUpdateDisplayColumns(value: string[]) {
     :pagination="pagination"
     :selected-row-keys="selectedRowKeys"
     :scroll="scrollConfig"
+    table-content-width="1480px"
     row-key="id"
     hover
-    stripe
     @page-change="handlePageChange"
     @select-change="handleSelectChange"
     @update:display-columns="handleUpdateDisplayColumns"
@@ -121,10 +121,15 @@ function handleUpdateDisplayColumns(value: string[]) {
       <img
         v-if="row?.avatar"
         :src="row?.avatar"
-        class="mx-auto h-8 w-8 rounded-full object-cover"
+        class="mx-auto h-7 w-7 rounded-full object-cover ring-1 ring-border"
         alt="avatar"
       />
-      <span v-else class="text-muted-foreground/80">-</span>
+      <span
+        v-else
+        class="mx-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-muted text-xs font-medium text-foreground"
+      >
+        {{ (row?.nickname || row?.username || 'U').charAt(0).toUpperCase() }}
+      </span>
     </template>
 
     <template #status="{ row }">
@@ -142,7 +147,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             <Button
               size="small"
               theme="default"
-              variant="outline"
+              variant="text"
               @click="handleClearCache(row)"
             >
               <template #icon><RefreshIcon /></template>
@@ -153,7 +158,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             <Button
               size="small"
               theme="primary"
-              variant="outline"
+              variant="text"
               @click="handleEdit(row)"
             >
               <template #icon><EditIcon /></template>
@@ -163,7 +168,7 @@ function handleUpdateDisplayColumns(value: string[]) {
               :content="$t('system.user.confirmDelete')"
               @confirm="handleDelete(row)"
             >
-              <Button size="small" theme="danger" variant="outline">
+              <Button size="small" theme="danger" variant="text">
                 <template #icon><DeleteIcon /></template>
                 {{ $t('common.delete') }}
               </Button>
@@ -173,7 +178,7 @@ function handleUpdateDisplayColumns(value: string[]) {
               trigger="click"
               @click="(item: unknown) => handleActionDropdownClick(item, row)"
             >
-              <Button size="small" theme="default" variant="outline">
+              <Button size="small" theme="default" variant="text">
                 <template #icon><MoreIcon /></template>
                 {{ $t('common.more') }}
               </Button>
@@ -186,7 +191,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             :content="$t('system.user.confirmRecovery')"
             @confirm="handleRecovery(row)"
           >
-            <Button size="small" theme="primary" variant="outline">
+            <Button size="small" theme="primary" variant="text">
               {{ $t('common.recovery') }}
             </Button>
           </Popconfirm>
@@ -194,7 +199,7 @@ function handleUpdateDisplayColumns(value: string[]) {
             :content="$t('system.user.confirmPermanentDelete')"
             @confirm="handleDelete(row)"
           >
-            <Button size="small" theme="danger" variant="outline">
+            <Button size="small" theme="danger" variant="text">
               {{ $t('common.permanentDelete') }}
             </Button>
           </Popconfirm>

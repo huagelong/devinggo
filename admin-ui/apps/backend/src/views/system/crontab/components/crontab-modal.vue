@@ -45,7 +45,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       componentProps: {
-        placeholder: $t('ui.placeholder.input', [$t('system.crontab.name')]),
+        placeholder: $t('ui.placeholder.inputField', [$t('system.crontab.name')]),
       },
       fieldName: 'name',
       label: $t('system.crontab.name'),
@@ -55,7 +55,7 @@ const [Form, formApi] = useVbenForm({
       component: 'Select',
       componentProps: {
         options: crontabTypeOptions,
-        placeholder: $t('ui.placeholder.select', [$t('system.crontab.taskType')]),
+        placeholder: $t('ui.placeholder.selectField', [$t('system.crontab.taskType')]),
         onChange: (value: number) => {
           formApi.updateSchema([
             {
@@ -64,7 +64,7 @@ const [Form, formApi] = useVbenForm({
                 api: getCrontabTarget,
                 params: { type: value },
                 resultField: 'data',
-                placeholder: $t('ui.placeholder.select', [$t('system.crontab.target')]),
+                placeholder: $t('ui.placeholder.selectField', [$t('system.crontab.target')]),
               },
             },
           ]);
@@ -79,7 +79,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       componentProps: {
-        placeholder: $t('ui.placeholder.input', [$t('system.crontab.rule')]),
+        placeholder: $t('ui.placeholder.inputField', [$t('system.crontab.rule')]),
       },
       description: $t('system.crontab.expression'),
       fieldName: 'rule',
@@ -92,7 +92,7 @@ const [Form, formApi] = useVbenForm({
         api: getCrontabTarget,
         params: { type: 1 },
         resultField: 'data',
-        placeholder: $t('ui.placeholder.select', [$t('system.crontab.target')]),
+        placeholder: $t('ui.placeholder.selectField', [$t('system.crontab.target')]),
       },
       fieldName: 'target',
       label: $t('system.crontab.target'),
@@ -128,7 +128,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Textarea',
       componentProps: {
-        placeholder: $t('ui.placeholder.input', [$t('common.remark')]),
+        placeholder: $t('ui.placeholder.inputField', [$t('common.remark')]),
         autosize: { minRows: 2, maxRows: 4 },
       },
       fieldName: 'remark',
@@ -140,12 +140,6 @@ const [Form, formApi] = useVbenForm({
 const [Modal, modalApi] = useVbenModal({
   onCancel: () => {
     modalApi.close();
-  },
-  onOpened: () => {
-    // 弹窗完全展开后通知表单重新布局
-    nextTick(() => {
-      formApi.validate();
-    });
   },
   onConfirm: async () => {
     let isEdit = false;
@@ -207,7 +201,7 @@ async function open(data?: Partial<CrontabApi.SubmitPayload>) {
         api: getCrontabTarget,
         params: { type: currentType },
         resultField: 'data',
-        placeholder: $t('ui.placeholder.select', [$t('system.crontab.target')]),
+        placeholder: $t('ui.placeholder.selectField', [$t('system.crontab.target')]),
       },
     },
   ]);

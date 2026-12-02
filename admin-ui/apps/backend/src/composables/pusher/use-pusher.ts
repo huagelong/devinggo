@@ -69,7 +69,7 @@ export function usePusher(config?: Partial<PusherConfig>) {
     );
 
     pusherInstance.connection.bind('error', (err: Error) => {
-      logger.error('[Pusher] connection error:', err);
+      logger.debug('[Pusher] connection error:', err);
     });
 
     return pusherInstance;

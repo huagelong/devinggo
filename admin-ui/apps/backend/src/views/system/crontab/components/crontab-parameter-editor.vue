@@ -3,7 +3,7 @@ import type { CrontabParameterFormValue, KeyValueRow } from '../utils/crontab-pa
 
 import { computed, ref, watch } from 'vue';
 
-import { DeleteIcon, PlusIcon } from 'tdesign-icons-vue-next';
+import { DeleteIcon, PlusIcon } from '#/components/icons';
 import { Button, Input, Select, Switch } from 'tdesign-vue-next';
 
 import CodeEditor from '#/components/code-editor/code-editor.vue';

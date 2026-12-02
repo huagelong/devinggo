@@ -27,7 +27,9 @@
   },
   "placeholder": {
     "input": "请输入",
+    "inputField": "请输入{0}",
     "select": "请选择",
+    "selectField": "请选择{0}",
     "upload": "点击上传",
     "search": "请输入关键词"
   },

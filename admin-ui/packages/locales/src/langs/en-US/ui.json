@@ -27,7 +27,9 @@
   },
   "placeholder": {
     "input": "Please enter",
+    "inputField": "Please enter {0}",
     "select": "Please select",
+    "selectField": "Please select {0}",
     "upload": "Click to upload",
     "search": "Enter keywords"
   },

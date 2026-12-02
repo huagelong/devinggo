@@ -370,22 +370,21 @@ onUnmounted(() => {
 <template>
   <Page auto-content-height>
     <div class="flex flex-col gap-4">
-      <Card class="border-border/70 bg-background/95 shadow-sm">
+      <Card class="border-border bg-card">
         <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div class="min-w-0">
-            <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground/70">
-              <span class="h-2 w-2 rounded-full bg-sky-500" />
-              <span>Asynq</span>
-            </div>
-            <div class="mt-2 flex flex-wrap items-center gap-3">
-              <div class="text-2xl font-semibold text-foreground">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-xl font-semibold tracking-tight text-foreground">
                 {{ $t('system.monitor.queue.title') }}
-              </div>
+              </h1>
               <Tag theme="primary" variant="light">
                 {{ activeQueue || '-' }}
               </Tag>
+              <Tag theme="default" variant="light">
+                Asynq
+              </Tag>
             </div>
-            <div class="mt-2 text-sm text-muted-foreground">
+            <div class="mt-1.5 text-sm text-muted-foreground">
               {{ $t('system.monitor.queue.description') }}
             </div>
           </div>
@@ -407,7 +406,7 @@ onUnmounted(() => {
                 {{ $t('system.monitor.queue.autoRefresh') }}
               </div>
               <div class="flex items-center justify-between rounded-lg border border-border/70 bg-muted/30 px-3 py-2">
-                <span class="text-sm text-muted-foreground">{{ $t('system.monitor.queue.autoRefresh') }}</span>
+                <span class="text-sm text-muted-foreground">{{ autoRefresh ? $t('common.enabled') : $t('common.disabled') }}</span>
                 <Switch v-model="autoRefresh" size="small" />
               </div>
             </div>
@@ -479,7 +478,7 @@ onUnmounted(() => {
               <div
                 v-for="item in overviewItems"
                 :key="item.label"
-                class="rounded-xl border border-border/70 bg-muted/30 px-4 py-3"
+                class="rounded-lg border border-border/70 bg-muted/30 px-4 py-3"
               >
                 <div class="text-xs uppercase tracking-wide text-muted-foreground/70">
                   {{ item.label }}
@@ -554,12 +553,6 @@ onUnmounted(() => {
                   {{ formatQueueMonitorTime(row.prev) || '-' }}
                 </template>
               </Table>
-              <div
-                v-if="!scheduleLoading && filteredSchedulerEntries.length === 0"
-                class="rounded-xl border border-dashed border-border bg-muted/10 px-4 py-10 text-center text-muted-foreground"
-              >
-                {{ $t('common.noData') }}
-              </div>
             </div>
           </TabPanel>
 
@@ -585,12 +578,6 @@ onUnmounted(() => {
                   {{ formatQueueMonitorTime(row.started) || '-' }}
                 </template>
               </Table>
-              <div
-                v-if="!loading && workerItems.length === 0"
-                class="rounded-xl border border-dashed border-border bg-muted/10 px-4 py-10 text-center text-muted-foreground"
-              >
-                {{ $t('common.noData') }}
-              </div>
             </div>
           </TabPanel>
         </Tabs>

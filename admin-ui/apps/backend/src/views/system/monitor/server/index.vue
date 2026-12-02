@@ -1,7 +1,7 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import type { MonitorApi } from '#/api/system/monitor';
 
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -14,14 +14,15 @@ import { formatQueueMonitorTime } from '#/utils/queue-monitor-time';
 import {
   CpuIcon,
   DesktopIcon,
+  RefreshIcon,
   ServerIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
+  Button,
   Card,
-  Col,
   Progress,
-  Row,
   Space,
+  Switch,
   Tag,
 } from 'tdesign-vue-next';
 
@@ -30,6 +31,8 @@ defineOptions({ name: 'SystemServer' });
 const loading = ref(false);
 const serverInfo = ref<MonitorApi.ServerInfoResponse | null>(null);
 const hasServerApi = ref(true);
+const autoRefresh = ref(true);
+const lastUpdated = ref('');
 const refreshTimer = ref<ReturnType<typeof setInterval>>();
 
 function formatBytes(bytes: number): string {
@@ -58,9 +61,11 @@ async function fetchServerInfo() {
   try {
     const response = await getServerInfo();
     serverInfo.value = response;
+    lastUpdated.value = new Date().toLocaleTimeString();
   } catch (error: unknown) {
     if ((error as { response?: { status?: number } })?.response?.status === 404) {
       hasServerApi.value = false;
+      stopAutoRefresh();
       message.info($t('common.serverMonitorNotAvailable'));
     } else {
       logger.error(error);
@@ -72,6 +77,8 @@ async function fetchServerInfo() {
 }
 
 function startAutoRefresh() {
+  stopAutoRefresh();
+  if (!autoRefresh.value || !hasServerApi.value) return;
   refreshTimer.value = setInterval(() => {
     void fetchServerInfo();
   }, 10000);
@@ -83,6 +90,14 @@ function stopAutoRefresh() {
     refreshTimer.value = undefined;
   }
 }
+
+watch(autoRefresh, (enabled) => {
+  if (enabled) {
+    startAutoRefresh();
+  } else {
+    stopAutoRefresh();
+  }
+});
 
 onMounted(() => {
   void fetchServerInfo();
@@ -111,159 +126,158 @@ onUnmounted(() => {
         <!-- System Overview -->
         <Card :title="$t('system.monitor.server.systemOverview')">
           <template #actions>
-            <Tag
-              :theme="loading ? 'default' : 'success'"
-              variant="light"
-            >
-              {{ loading ? $t('system.monitor.server.refreshing') : $t('system.monitor.server.realtimeMonitoring') }}
-            </Tag>
+            <div class="flex flex-wrap items-center gap-3">
+              <span v-if="lastUpdated" class="text-xs text-muted-foreground">
+                {{ $t('common.lastUpdatedAt', [lastUpdated]) }}
+              </span>
+              <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span>{{ $t('system.monitor.db.autoRefresh') }}</span>
+                <Switch v-model="autoRefresh" size="small" />
+              </div>
+              <Tag
+                :theme="loading ? 'default' : autoRefresh ? 'success' : 'warning'"
+                variant="light"
+              >
+                {{
+                  loading
+                    ? $t('system.monitor.server.refreshing')
+                    : autoRefresh
+                      ? $t('system.monitor.server.realtimeMonitoring')
+                      : $t('system.monitor.server.paused')
+                }}
+              </Tag>
+              <Button
+                :loading="loading"
+                size="small"
+                variant="outline"
+                @click="fetchServerInfo"
+              >
+                <template #icon><RefreshIcon /></template>
+                {{ $t('common.refresh') }}
+              </Button>
+            </div>
           </template>
-          <Row :gutter="24">
-            <Col :span="6">
-              <div class="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <div class="mb-1.5 flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
                 <DesktopIcon />
                 {{ $t('system.monitor.server.os') }}
               </div>
-              <div class="text-base">{{ serverInfo?.os || '-' }}</div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+              <div class="font-mono text-sm text-foreground">{{ serverInfo?.os || '-' }}</div>
+            </div>
+            <div>
+              <div class="mb-1.5 flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
                 <ServerIcon />
                 {{ $t('system.monitor.server.arch') }}
               </div>
-              <div class="text-base">{{ serverInfo?.arch || '-' }}</div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.hostname') }}</div>
-              <div class="text-base">{{ serverInfo?.hostname || '-' }}</div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.uptime') }}</div>
-              <div class="text-base">
+              <div class="font-mono text-sm text-foreground">{{ serverInfo?.arch || '-' }}</div>
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.hostname') }}</div>
+              <div class="font-mono text-sm text-foreground">{{ serverInfo?.hostname || '-' }}</div>
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.uptime') }}</div>
+              <div class="text-sm tabular-nums text-foreground">
                 {{ serverInfo?.uptime ? formatUptime(serverInfo.uptime) : '-' }}
               </div>
-            </Col>
-          </Row>
-          <Row :gutter="24" class="mt-4">
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.serverTime') }}</div>
-              <div class="text-base">{{ formatQueueMonitorTime(serverInfo?.server_time) || '-' }}</div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.goVersion') }}</div>
-              <div class="text-base">{{ serverInfo?.go_runtime?.go_version || '-' }}</div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">Goroutines</div>
-              <div class="text-base">{{ serverInfo?.go_runtime?.goroutines || '-' }}</div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.gcStats') }}</div>
-              <div class="text-base">{{ serverInfo?.go_runtime?.gc_stats || '-' }}</div>
-            </Col>
-          </Row>
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.serverTime') }}</div>
+              <div class="font-mono text-sm tabular-nums text-foreground">{{ formatQueueMonitorTime(serverInfo?.server_time) || '-' }}</div>
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.goVersion') }}</div>
+              <div class="font-mono text-sm tabular-nums text-foreground">{{ serverInfo?.go_runtime?.go_version || '-' }}</div>
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.goroutines') }}</div>
+              <div class="font-mono text-sm tabular-nums text-foreground">{{ serverInfo?.go_runtime?.goroutines || '-' }}</div>
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.gcStats') }}</div>
+              <div class="font-mono text-sm tabular-nums text-foreground">{{ serverInfo?.go_runtime?.gc_stats || '-' }}</div>
+            </div>
+          </div>
         </Card>
 
         <!-- CPU & Memory -->
-        <Row :gutter="16">
-          <Col :span="12">
-            <Card :title="$t('system.monitor.server.cpuUsage')">
-              <div class="flex flex-col items-center py-4">
-                <Progress
-                  :percentage="serverInfo?.cpu?.usage ?? 0"
-                  :size="'large'"
-                  :theme="((
-                    serverInfo?.cpu?.usage ?? 0
-                  ) > 80
-                    ? 'danger'
-                    : (serverInfo?.cpu?.usage ?? 0) > 60
-                      ? 'warning'
-                      : 'primary') as any"
-                  :label="`${(serverInfo?.cpu?.usage ?? 0).toFixed(1)}%`"
-                />
-                <div class="mt-4 text-sm text-muted-foreground">
-                  <Space>
-                    <span>
-                      <CpuIcon />
-                      {{ $t('system.monitor.server.cores') }}: {{ serverInfo?.cpu?.num ?? '-' }}
-                    </span>
-                    <span>{{ $t('system.monitor.server.model') }}: {{ serverInfo?.cpu?.model ?? '-' }}</span>
-                  </Space>
-                </div>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card :title="$t('system.monitor.server.cpuUsage')">
+            <div class="flex flex-col gap-3 py-2">
+              <Progress
+                :percentage="Number((serverInfo?.cpu?.usage ?? 0).toFixed(1))"
+                :status="(serverInfo?.cpu?.usage ?? 0) > 80 ? 'error' : (serverInfo?.cpu?.usage ?? 0) > 60 ? 'warning' : 'active'"
+                :label="`${(serverInfo?.cpu?.usage ?? 0).toFixed(1)}%`"
+              />
+              <div class="text-sm tabular-nums text-muted-foreground">
+                <Space>
+                  <span class="inline-flex items-center gap-1.5">
+                    <CpuIcon />
+                    {{ $t('system.monitor.server.cores') }}: {{ serverInfo?.cpu?.num ?? '-' }}
+                  </span>
+                  <span>{{ $t('system.monitor.server.model') }}: {{ serverInfo?.cpu?.model ?? '-' }}</span>
+                </Space>
               </div>
-            </Card>
-          </Col>
-          <Col :span="12">
-            <Card :title="$t('system.monitor.server.memoryUsage')">
-              <div class="flex flex-col items-center py-4">
-                <Progress
-                  :percentage="serverInfo?.memory?.usage ?? 0"
-                  :size="'large'"
-                  :theme="((
-                    serverInfo?.memory?.usage ?? 0
-                  ) > 80
-                    ? 'danger'
-                    : (serverInfo?.memory?.usage ?? 0) > 60
-                      ? 'warning'
-                      : 'primary') as any"
-                  :label="`${(serverInfo?.memory?.usage ?? 0).toFixed(1)}%`"
-                />
-                <div class="mt-4 text-sm text-muted-foreground">
-                  <Space>
-                    <span>
-                      {{ $t('system.monitor.server.used') }}: {{ formatBytes(serverInfo?.memory?.used ?? 0) }}
-                    </span>
-                    <span>
-                      {{ $t('system.monitor.server.total') }}: {{ formatBytes(serverInfo?.memory?.total ?? 0) }}
-                    </span>
-                    <span>
-                      {{ $t('system.monitor.server.available') }}: {{ formatBytes(serverInfo?.memory?.free ?? 0) }}
-                    </span>
-                  </Space>
-                </div>
+            </div>
+          </Card>
+
+          <Card :title="$t('system.monitor.server.memoryUsage')">
+            <div class="flex flex-col gap-3 py-2">
+              <Progress
+                :percentage="Number((serverInfo?.memory?.usage ?? 0).toFixed(1))"
+                :status="(serverInfo?.memory?.usage ?? 0) > 80 ? 'error' : (serverInfo?.memory?.usage ?? 0) > 60 ? 'warning' : 'active'"
+                :label="`${(serverInfo?.memory?.usage ?? 0).toFixed(1)}%`"
+              />
+              <div class="text-sm tabular-nums text-muted-foreground">
+                <Space>
+                  <span>
+                    {{ $t('system.monitor.server.used') }}: {{ formatBytes(serverInfo?.memory?.used ?? 0) }}
+                  </span>
+                  <span>
+                    {{ $t('system.monitor.server.total') }}: {{ formatBytes(serverInfo?.memory?.total ?? 0) }}
+                  </span>
+                  <span>
+                    {{ $t('system.monitor.server.available') }}: {{ formatBytes(serverInfo?.memory?.free ?? 0) }}
+                  </span>
+                </Space>
               </div>
-            </Card>
-          </Col>
-        </Row>
+            </div>
+          </Card>
+        </div>
 
         <!-- Disk Info -->
         <Card :title="$t('system.monitor.server.diskInfo')">
-          <Row :gutter="16">
-            <Col
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div
               v-for="(disk, index) in serverInfo?.disks ?? []"
               :key="index"
-              :span="8"
+              class="rounded-md border border-border bg-muted/40 p-4"
             >
-              <Card :bordered="false" class="bg-muted/50">
-                <div class="mb-2 text-sm font-medium text-muted-foreground">
-                  {{ disk.mount_point }}
-                </div>
-                <Progress
-                  :percentage="disk.usage"
-                  :theme="(disk.usage > 80
-                      ? 'danger'
-                      : disk.usage > 60
-                        ? 'warning'
-                        : 'primary') as any"
-                  :label="`${disk.usage.toFixed(1)}%`"
-                />
-                <div class="mt-2 text-xs text-muted-foreground">
-                  <Space>
-                    <span>{{ $t('system.monitor.server.fileSystem') }}: {{ disk.file_system }}</span>
-                    <span>
-                      {{ $t('system.monitor.server.total') }}: {{ formatBytes(disk.total) }}
-                    </span>
-                    <span>
-                      {{ $t('system.monitor.server.used') }}: {{ formatBytes(disk.used) }}
-                    </span>
-                  </Space>
-                </div>
-              </Card>
-            </Col>
-          </Row>
+              <div class="mb-2 font-mono text-[13px] font-medium text-foreground">
+                {{ disk.mount_point }}
+              </div>
+              <Progress
+                :percentage="Number(disk.usage.toFixed(1))"
+                :status="disk.usage > 80 ? 'error' : disk.usage > 60 ? 'warning' : 'active'"
+                :label="`${disk.usage.toFixed(1)}%`"
+              />
+              <div class="mt-2 text-xs tabular-nums text-muted-foreground">
+                <Space>
+                  <span>{{ $t('system.monitor.server.fileSystem') }}: {{ disk.file_system }}</span>
+                  <span>
+                    {{ $t('system.monitor.server.total') }}: {{ formatBytes(disk.total) }}
+                  </span>
+                  <span>
+                    {{ $t('system.monitor.server.used') }}: {{ formatBytes(disk.used) }}
+                  </span>
+                </Space>
+              </div>
+            </div>
+          </div>
           <div
             v-if="!serverInfo?.disks?.length"
-            class="py-8 text-center text-muted-foreground/80"
+            class="py-8 text-center text-muted-foreground"
           >
             {{ $t('system.monitor.server.noDiskInfo') }}
           </div>
@@ -271,26 +285,26 @@ onUnmounted(() => {
 
         <!-- Go Runtime -->
         <Card :title="$t('system.monitor.server.goRuntime')">
-          <Row :gutter="24">
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.heapAlloc') }}</div>
-              <div class="text-base">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.heapAlloc') }}</div>
+              <div class="font-mono text-sm tabular-nums text-foreground">
                 {{ formatBytes(serverInfo?.go_runtime?.heap_alloc ?? 0) }}
               </div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.heapSysMemory') }}</div>
-              <div class="text-base">
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.heapSysMemory') }}</div>
+              <div class="font-mono text-sm tabular-nums text-foreground">
                 {{ formatBytes(serverInfo?.go_runtime?.heap_sys ?? 0) }}
               </div>
-            </Col>
-            <Col :span="6">
-              <div class="mb-2 text-sm text-muted-foreground">{{ $t('system.monitor.server.stackInUse') }}</div>
-              <div class="text-base">
+            </div>
+            <div>
+              <div class="mb-1.5 text-[13px] font-medium text-muted-foreground">{{ $t('system.monitor.server.stackInUse') }}</div>
+              <div class="font-mono text-sm tabular-nums text-foreground">
                 {{ formatBytes(serverInfo?.go_runtime?.stack_in_use ?? 0) }}
               </div>
-            </Col>
-          </Row>
+            </div>
+          </div>
         </Card>
       </template>
     </div>

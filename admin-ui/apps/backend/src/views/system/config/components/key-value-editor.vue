@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { DeleteIcon, PlusIcon } from 'tdesign-icons-vue-next';
+import { DeleteIcon, PlusIcon } from '#/components/icons';
 import { Button, Input, Space } from 'tdesign-vue-next';
 import { computed } from 'vue';
 

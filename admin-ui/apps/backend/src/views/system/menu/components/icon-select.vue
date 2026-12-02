@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
 import { computed, ref } from 'vue';
 
 import { VbenIcon } from '@vben/common-ui';
@@ -7,7 +7,7 @@ import { $t } from '@vben/locales';
 
 import {
   SearchIcon,
-} from 'tdesign-icons-vue-next';
+} from '#/components/icons';
 import {
   Input,
   Popup,

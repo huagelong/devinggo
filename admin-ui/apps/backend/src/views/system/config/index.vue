@@ -2,7 +2,8 @@
 import type { ConfigApi } from '#/api/system/config';
 import type { ConfigFormModel, ConfigGroup } from './model';
 
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -33,10 +34,22 @@ const configManageModalRef = ref<{ open: (groupId: number) => void }>();
 const groupList = ref<ConfigGroup[]>([]);
 const activeGroupKey = ref<number>();
 const groupLoading = ref(false);
+const savingGroupId = ref<number | null>(null);
 const configFieldsMap = reactive<Record<number, ConfigFieldMeta[]>>({});
 const configFormMap = reactive<Record<number, ConfigFormModel>>({});
+const initialSnapshotMap = reactive<Record<number, string>>({});
 
 const hasGroups = computed(() => groupList.value.length > 0);
+
+function serializeGroupForm(groupId: number): string {
+  const form = configFormMap[groupId];
+  return form ? JSON.stringify(form) : '';
+}
+
+function isGroupDirty(groupId?: number): boolean {
+  if (!groupId || !(groupId in initialSnapshotMap)) return false;
+  return serializeGroupForm(groupId) !== initialSnapshotMap[groupId];
+}
 
 function normalizeOptions(data: unknown): ConfigFieldMeta['config_select_data'] {
   if (Array.isArray(data)) {
@@ -165,19 +178,44 @@ async function fetchGroupConfigs(groupId: number) {
     });
     configFieldsMap[groupId] = fields;
     configFormMap[groupId] = form;
+    initialSnapshotMap[groupId] = JSON.stringify(form);
   } catch (error) {
     logger.error(error);
     message.error($t('common.configDataLoadFailed'));
   }
 }
 
-function handleTabChange(value: string | number) {
-  const id = Number(value);
-  if (Number.isNaN(id)) return;
+function switchToGroup(id: number) {
   activeGroupKey.value = id;
   if (!configFieldsMap[id]) {
     void fetchGroupConfigs(id);
   }
+}
+
+function handleTabChange(value: string | number) {
+  const id = Number(value);
+  if (Number.isNaN(id) || id === activeGroupKey.value) return;
+  const currentId = activeGroupKey.value;
+  if (isGroupDirty(currentId)) {
+    const dialog = DialogPlugin.confirm({
+      header: $t('common.prompt'),
+      body: $t('system.config.unsavedChangesConfirm'),
+      theme: 'warning',
+      onConfirm: () => {
+        if (currentId !== undefined && initialSnapshotMap[currentId]) {
+          try {
+            configFormMap[currentId] = JSON.parse(initialSnapshotMap[currentId]!);
+          } catch {
+            // ignore parse error
+          }
+        }
+        switchToGroup(id);
+        dialog.hide();
+      },
+    });
+    return;
+  }
+  switchToGroup(id);
 }
 
 function formatSubmitValue(
@@ -207,6 +245,7 @@ async function handleSubmit(groupId: number) {
     payload[field.key] = formatSubmitValue(field, currentForm[field.key]);
   });
 
+  savingGroupId.value = groupId;
   try {
     await updateConfigByKeys(payload);
     MessagePlugin.success($t('common.configUpdateSuccess'));
@@ -214,6 +253,8 @@ async function handleSubmit(groupId: number) {
   } catch (error) {
     logger.error(error);
     MessagePlugin.error($t('common.configUpdateFailed'));
+  } finally {
+    savingGroupId.value = null;
   }
 }
 
@@ -251,8 +292,47 @@ function handleConfigFormMapUpdate(value: Record<number, ConfigFormModel>) {
   Object.assign(configFormMap, value);
 }
 
+function handleKeydown(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    if (activeGroupKey.value !== undefined && savingGroupId.value === null) {
+      void handleSubmit(activeGroupKey.value);
+    }
+  }
+}
+
+onBeforeRouteLeave(() => {
+  if (!isGroupDirty(activeGroupKey.value)) {
+    return true;
+  }
+  return new Promise<boolean>((resolve) => {
+    const dialog = DialogPlugin.confirm({
+      header: $t('common.prompt'),
+      body: $t('system.config.unsavedChangesConfirm'),
+      theme: 'warning',
+      onConfirm: () => {
+        dialog.hide();
+        resolve(true);
+      },
+      onClose: () => {
+        dialog.hide();
+        resolve(false);
+      },
+      onCancel: () => {
+        dialog.hide();
+        resolve(false);
+      },
+    });
+  });
+});
+
 onMounted(() => {
   void fetchGroups();
+  window.addEventListener('keydown', handleKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown);
 });
 </script>
 
@@ -274,9 +354,11 @@ onMounted(() => {
             :group-list="groupList"
             :active-group-key="activeGroupKey"
             :group-loading="groupLoading"
+            :saving-group-id="savingGroupId"
             :config-fields-map="configFieldsMap"
             :config-form-map="configFormMap"
             :has-groups="hasGroups"
+            :is-dirty="isGroupDirty(activeGroupKey)"
             @tab-change="handleTabChange"
             @submit="handleSubmit"
             @update:config-form-map="handleConfigFormMapUpdate"
@@ -294,16 +376,11 @@ onMounted(() => {
 
 <style scoped>
 .config-card {
-  border: 1px solid var(--td-component-border, #e7e7e7);
-  border-radius: 10px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
   background: hsl(var(--card));
-  padding: 20px 24px;
-  box-shadow: 0 6px 18px rgb(15 23 42 / 4%);
-  transition: box-shadow 0.3s ease;
-}
-
-.config-card:hover {
-  box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+  padding: 16px 20px;
+  box-shadow: none;
 }
 
 @media (max-width: 1023px) {

@@ -1,53 +1,77 @@
 import { defineOverridesPreferences } from '@vben/preferences';
 
 /**
- * @description 项目配置文件
- * 只需要覆盖项目中的一部分配置，不需要的配置不用覆盖，会自动使用默认配置
- * !!! 更改配置后请清空缓存，否则可能不生效
+ * @description DevingGo 管理控制台偏好配置（Arco Design Pro · 极客蓝 #165DFF 体系）
  */
 export const overridesPreferences = defineOverridesPreferences({
-  // overrides
   app: {
-    name: import.meta.env.VITE_APP_TITLE,
-    // 使用 mixed 模式，既保留前端内置路由（/analytics），也加载后端动态路由
+    name: (() => {
+      const title = import.meta.env.VITE_APP_TITLE?.trim();
+      if (!title || title.toLowerCase() === 'devinggo') return 'DevingGo';
+      return title;
+    })(),
     accessMode: 'mixed',
-    // 登录后默认跳转首页（与后端第一个可访问菜单路径保持一致）
+    defaultAvatar: '/avatar-default.svg',
     defaultHomePath: '/analytics',
     enablePreferences: import.meta.env.VITE_SHOW_PREFERENCES_BUTTON !== 'false',
     enableStickyPreferencesNavigationBar: false,
     layout: 'sidebar-nav',
-    watermark: true,
+    watermark: false,
   },
   sidebar: {
     collapsed: false,
+    width: 220,
+  },
+  navigation: {
+    accordion: true,
+    styleType: 'rounded',
   },
   tabbar: {
+    height: 38,
     middleClickToClose: true,
+    showMaximize: false,
+    showRefresh: false,
+    styleType: 'brisk',
   },
   breadcrumb: {
     showHome: true,
   },
   copyright: {
-    companyName: 'devinggo',
-    companySiteLink: 'https://devinggo.devinghub.com',
-    icp: 'A1111aaaa',
-    icpLink: 'https://devinggo.devinghub.com',
+    companyName: 'DevingGo',
+    companySiteLink: '',
+    date: '2026',
+    enable: true,
+    icp: '',
+    icpLink: '',
   },
   footer: {
-    enable: true,
-  },
-  logo: {
-    source: '/logo.png',
-  },
-  theme: {
-    semiDarkHeader: false,
-    semiDarkSidebar: true,
-    semiDarkSidebarSub: false,
-  },
-  transition: {
     enable: false,
   },
+  logo: {
+    source: '/logo.svg',
+  },
+  theme: {
+    builtinType: 'custom',
+    colorDestructive: 'hsl(0 90% 60%)',
+    colorPrimary: 'hsl(222 100% 54%)',
+    colorSuccess: 'hsl(134 100% 35%)',
+    colorWarning: 'hsl(29 100% 50%)',
+    fontSize: 16,
+    mode: 'light',
+    radius: '0.375',
+    semiDarkHeader: false,
+    semiDarkSidebar: true,
+    semiDarkSidebarSub: true,
+  },
+  transition: {
+    enable: true,
+    loading: false,
+    name: 'fade',
+    progress: true,
+  },
   widget: {
+    fullscreen: false,
+    refresh: false,
     timezone: false,
   },
 });

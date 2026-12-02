@@ -59,16 +59,16 @@ const normalizedInputType = computed(() =>
     <Input
       v-if="normalizedInputType === 'input'"
       v-model="innerValue"
-      allow-clear
+      clearable
       :placeholder="$t('common.enterContent')"
-      style="width: 100%"
+      class="w-full"
     />
     <Textarea
       v-else-if="normalizedInputType === 'textarea'"
       v-model="innerValue"
       :autosize="{ minRows: 3, maxRows: 6 }"
       :placeholder="$t('common.enterContent')"
-      style="width: 100%"
+      class="w-full"
     />
     <ConfigRichTextEditor
       v-else-if="normalizedInputType === 'editor'"
@@ -124,9 +124,9 @@ const normalizedInputType = computed(() =>
     <Input
       v-else
       v-model="innerValue"
-      allow-clear
+      clearable
       :placeholder="$t('common.enterContent')"
-      style="width: 100%"
+      class="w-full"
     />
   </div>
 </template>
@@ -142,14 +142,7 @@ const normalizedInputType = computed(() =>
 .config-field-renderer :deep(.t-tree-select),
 .config-field-renderer :deep(.t-date-picker),
 .config-field-renderer :deep(.t-range-input) {
-  width: 100% !important;
+  width: 100%;
   max-width: 100%;
-}
-
-.config-field-renderer :deep(.t-input),
-.config-field-renderer :deep(.t-textarea__inner),
-.config-field-renderer :deep(.t-select),
-.config-field-renderer :deep(.t-select__wrap) {
-  border-radius: 8px;
 }
 </style>

@@ -8,7 +8,7 @@ import { reactive, ref } from 'vue';
 import { useVbenModal } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { Button, Dialog, MessagePlugin, Popconfirm, Space } from 'tdesign-vue-next';
+import { Button, MessagePlugin, Popconfirm, Space } from 'tdesign-vue-next';
 
 import {
   addDeptLeader,
@@ -341,89 +341,100 @@ defineExpose({
   <Modal>
     <div class="flex flex-col gap-4">
       <!-- Tip Alert -->
-      <div class="rounded-md border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-700">
+      <div class="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
         {{ $t('system.dept.crossDeptLeaderTip') }}
       </div>
 
-      <!-- Search Form -->
-      <LeaderSearchForm
-        :form-data="leaderSearchForm"
-        :status-options="statusOptions"
-        @search="handleLeaderSearch"
-        @reset="handleLeaderReset"
-        @update:form-data="(val) => Object.assign(leaderSearchForm, val)"
-      />
+      <!-- Mode 1: Current Leaders -->
+      <template v-if="!addLeaderDialogVisible">
+        <LeaderSearchForm
+          :form-data="leaderSearchForm"
+          :status-options="statusOptions"
+          @search="handleLeaderSearch"
+          @reset="handleLeaderReset"
+          @update:form-data="(val) => Object.assign(leaderSearchForm, val)"
+        />
 
-      <!-- Action Toolbar -->
-      <div class="flex items-center justify-between rounded-md border border-border bg-card px-4 py-3">
-        <Space>
-          <Button theme="primary" @click="openAddLeaderDialog">
-            {{ $t('system.dept.addLeader') }}
-          </Button>
-          <Popconfirm
-            :content="$t('common.batchDeleteDataConfirm')"
-            @confirm="handleBatchDeleteLeaders"
-          >
-            <Button theme="danger" variant="outline">
-              {{ $t('system.dept.deleteSelected') }}
+        <div class="flex items-center justify-between rounded-md border border-border bg-card px-4 py-3">
+          <Space>
+            <Button theme="primary" @click="openAddLeaderDialog">
+              {{ $t('system.dept.addLeader') }}
             </Button>
-          </Popconfirm>
-        </Space>
-        <Space>
-          <Button theme="default" variant="outline" @click="fetchLeaderList">
-            {{ $t('common.refresh') }}
-          </Button>
-        </Space>
-      </div>
-
-      <!-- Leader Table -->
-      <LeaderTable
-        :data="leaderList"
-        :loading="loading"
-        :pagination="leaderPagination"
-        :selected-row-keys="selectedLeaderKeys"
-        @page-change="handleLeaderPageChange"
-        @select-change="handleLeaderSelectChange"
-        @delete="handleDeleteLeader"
-      />
-
-      <Dialog
-        v-model:visible="addLeaderDialogVisible"
-        width="1200px"
-        placement="center"
-        title="$t('system.dept.addLeader')"
-        :footer="false"
-      >
-        <div class="space-y-4">
-          <CandidateSearchForm
-            :form-data="candidateSearchForm"
-            :dept-options="deptOptions"
-            :role-options="roleOptions"
-            :post-options="postOptions"
-            @search="handleCandidateSearch"
-            @reset="handleCandidateReset"
-            @update:form-data="(val) => Object.assign(candidateSearchForm, val)"
-          />
-
-          <CandidateTable
-            :data="candidateUsers"
-            :loading="candidateLoading"
-            :pagination="candidatePagination"
-            :selected-row-keys="selectedCandidateIds"
-            @page-change="handleCandidatePageChange"
-            @select-change="handleCandidateSelectChange"
-          />
-
-          <div class="flex justify-end gap-2">
-            <Button theme="default" variant="outline" @click="closeAddLeaderDialog">
-              {{ $t('common.cancel') }}
+            <Popconfirm
+              :content="$t('common.batchDeleteCountConfirm', [selectedLeaderKeys.length])"
+              :disabled="selectedLeaderKeys.length === 0"
+              @confirm="handleBatchDeleteLeaders"
+            >
+              <Button
+                :disabled="selectedLeaderKeys.length === 0"
+                theme="danger"
+                variant="outline"
+              >
+                {{ $t('system.dept.deleteSelected') }}<template v-if="selectedLeaderKeys.length > 0"> ({{ selectedLeaderKeys.length }})</template>
+              </Button>
+            </Popconfirm>
+          </Space>
+          <Space>
+            <Button theme="default" variant="outline" @click="fetchLeaderList">
+              {{ $t('common.refresh') }}
             </Button>
-            <Button theme="primary" @click="handleAddLeaders">
-              {{ $t('common.confirm') }}
-            </Button>
-          </div>
+          </Space>
         </div>
-      </Dialog>
+
+        <LeaderTable
+          :data="leaderList"
+          :loading="loading"
+          :pagination="leaderPagination"
+          :selected-row-keys="selectedLeaderKeys"
+          @page-change="handleLeaderPageChange"
+          @select-change="handleLeaderSelectChange"
+          @delete="handleDeleteLeader"
+        />
+      </template>
+
+      <!-- Mode 2: Inline Candidate Picker (no nested modal/dialog) -->
+      <template v-else>
+        <div class="flex items-center justify-between border-b border-border pb-2">
+          <h3 class="text-base font-semibold text-foreground">
+            {{ $t('system.dept.addLeader') }}
+          </h3>
+          <Button theme="default" variant="outline" size="small" @click="closeAddLeaderDialog">
+            {{ $t('common.back') }}
+          </Button>
+        </div>
+
+        <CandidateSearchForm
+          :form-data="candidateSearchForm"
+          :dept-options="deptOptions"
+          :role-options="roleOptions"
+          :post-options="postOptions"
+          @search="handleCandidateSearch"
+          @reset="handleCandidateReset"
+          @update:form-data="(val) => Object.assign(candidateSearchForm, val)"
+        />
+
+        <CandidateTable
+          :data="candidateUsers"
+          :loading="candidateLoading"
+          :pagination="candidatePagination"
+          :selected-row-keys="selectedCandidateIds"
+          @page-change="handleCandidatePageChange"
+          @select-change="handleCandidateSelectChange"
+        />
+
+        <div class="flex justify-end gap-2 border-t border-border pt-3">
+          <Button theme="default" variant="outline" @click="closeAddLeaderDialog">
+            {{ $t('common.cancel') }}
+          </Button>
+          <Button
+            :disabled="selectedCandidateIds.length === 0"
+            theme="primary"
+            @click="handleAddLeaders"
+          >
+            {{ $t('common.confirm') }}<template v-if="selectedCandidateIds.length > 0"> ({{ selectedCandidateIds.length }})</template>
+          </Button>
+        </div>
+      </template>
     </div>
   </Modal>
 </template>
