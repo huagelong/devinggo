@@ -5,7 +5,7 @@ title: 环境搭建
 ## 发给 AI
 
 ```text
-请使用 devinggo-project-init 检查我的开发环境。先列出 Go、gf、Node、pnpm、PostgreSQL、Redis 的实际版本和缺项，对照 go.mod 和 ui/package.json。准备两份本地配置，报告它们各自的用途，用指定练习库迁移，然后启动后台并检查 Swagger 和列表请求。请在每个失败步骤记录原始错误和下一项检查。
+请使用 devinggo-project-init 检查本机工具和现有配置。列出版本、缺项，以及运行时和 DAO 生成器各自指向的数据库主机、端口和库名。隐藏凭据，本轮只做检查。
 ```
 
 如果 API 能打开但后台请求失败，把网络面板中的请求路径、状态和前端终端输出交给 AI，请它核对代理目标与后端监听端口。
@@ -20,9 +20,16 @@ go version
 gf -v
 node -v
 pnpm -v
-go mod download
 make --version
 make gen-help
+```
+
+### 安装开发依赖
+
+核对工具版本后，在应用仓库执行。
+
+```bash
+go mod download
 make ui.install
 ```
 
@@ -43,10 +50,23 @@ if (!(Test-Path hack/config.yaml)) {
 
 运行时配置中的 PostgreSQL、Redis 指向本地开发服务。在 `hack/config.yaml` 中，将 `gfcli.gen.dao` 下的 `link` 指向同一个开发库。两者错配会产生一个典型现象：迁移成功，生成器却找不到新表。使用独立的练习数据库，后续会在其中创建和回滚表。
 
-## 迁移并启动
+## 确认练习库并迁移
+
+核对上一步显示的主机、端口和库名。填写已确认的目标，再把这段发给 AI。
+
+```text
+练习库为【主机、端口、库名】。请核对两份配置，执行迁移并报告实际结果。迁移成功后列出启动命令涉及的文件，再启动开发服务。
+```
 
 ```bash
 go run main.go migrate:up
+```
+
+### 启动 HTTP 和 Worker
+
+`make run` 会安装 `gf@latest`，从开发库重新生成 DAO 和 Service，执行 `go mod tidy`，然后启动服务。运行前后用 `git status --short` 比较生成代码和依赖文件的变化。
+
+```bash
 make run
 ```
 

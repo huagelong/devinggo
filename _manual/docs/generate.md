@@ -5,7 +5,7 @@ title: 代码生成
 ## 发给 AI
 
 ```text
-请使用 devinggo-generator 为【模块名】的【表名】生成【业务名称】后台管理功能。业务字段为【填写类型、必填项、筛选方式】，允许的操作为【填写】。先确认模块、表和 Entity 的现状，列出 up/down 迁移及 dry-run 结果，随后生成 Go 和 Vue 文件，检查路由、菜单、翻译和编译，列出需要手工补充的业务规则。
+请使用 devinggo-generator 检查【模块名】的【表名】和 Entity，按【字段、筛选方式、允许的操作】列出预期文件与权限。核对当前版本支持只读预览后，执行 --dry-run 并报告结果。本轮到预览结束。
 ```
 
 以 blog_post 为例。首次建表先完成[模块及迁移](./schema.md)，已有 Entity 可直接从下面的预览步骤开始。
@@ -13,13 +13,29 @@ title: 代码生成
 
 ## 预览生成范围
 
-请 AI 先通过 `make gen-help` 查生成器入口，再用下方 CLI 的 `--dry-run` 预览范围。确认后用 Make 生成。只生成后端时省略 `frontend`。[Make 参数速查](./make.md)
+本章的只读预览修复随 `dev` 提交 `6bb892d` 提供。较早版本可能在预览期间写入注册文件和翻译。先确认当前分支包含该提交，或在独立工作区试验。
+
+### 检查生成范围（只读）
+
+从应用仓库根目录运行，核对输出中的模块、表名和文件路径。
 
 ```bash
-go run ./hack/generator crud:generate -m=blog -t=blog_post -n=文章 --frontend --dry-run
-make gen-crud module=blog table=blog_post name=文章 frontend=1
-git status --short
+go run ./hack/generator crud:generate --dry-run -m=blog -t=blog_post -n=文章 --frontend
 ```
+
+### 写入项目文件
+
+确认预览结果后，可把下面的任务交给 AI。
+
+```text
+已确认模块、表和预期文件。请执行下方 Make 目标，报告生成或跳过的文件、注册警告和编译结果。
+```
+
+```bash
+make gen-crud module=blog table=blog_post name=文章 frontend=1
+```
+
+用 `git status --short` 检查变更。只生成后端时省略 `frontend`。[Make 参数速查](./make.md)
 
 模块前缀 `blog_` 被剥离后，页面和接口资源名为 `post`，数据库实体名仍是 `BlogPost`。保留生成器的完整输出。注册 service 或路由遇到问题时程序会打印警告，仍有可能打印“生成完成”。按下表检查实际文件。
 
