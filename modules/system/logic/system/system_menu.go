@@ -18,6 +18,7 @@ import (
 	"devinggo/modules/system/model/req"
 	"devinggo/modules/system/model/res"
 	"devinggo/modules/system/pkg/hook"
+	"devinggo/modules/system/pkg/liveplugin"
 	"devinggo/modules/system/pkg/orm"
 	"devinggo/modules/system/pkg/utils"
 	"devinggo/modules/system/service"
@@ -41,12 +42,19 @@ func NewSystemMenu() *sSystemMenu {
 }
 
 func (s *sSystemMenu) Model(ctx context.Context) *gdb.Model {
-	return dao.SystemMenu.Ctx(ctx).Hook(hook.Default()).Cache(orm.SetCacheOption(ctx)).OnConflict("id")
+	// Read current menu visibility and grants on every node.
+	return dao.SystemMenu.Ctx(ctx).Hook(hook.Default()).OnConflict("id")
+}
+
+// availableMenus applies the plugin switch while preserving each menu's own status.
+func availableMenus(ctx context.Context) *gdb.Model {
+	return service.SystemMenu().Model(ctx).Where(dao.SystemMenu.Columns().Status, 1).
+		Where(`NOT EXISTS (SELECT 1 FROM live_plugin p WHERE system_menu.id IN (p.menu_id, p.write_menu_id) AND (NOT p.enabled OR p.page_abi <> ?))`, liveplugin.PageABI)
 }
 
 func (s *sSystemMenu) GetRoutersByIds(ctx context.Context, menuIds []int64) (routes []*res.Router, err error) {
 	systemMenuEntity := []entity.SystemMenu{}
-	err = s.Model(ctx).WhereIn(dao.SystemMenu.Columns().Id, menuIds).Where(dao.SystemMenu.Columns().Status, 1).Order("parent_id, sort desc").Scan(&systemMenuEntity)
+	err = availableMenus(ctx).WhereIn(dao.SystemMenu.Columns().Id, menuIds).Order("parent_id, sort desc").Scan(&systemMenuEntity)
 	if utils.IsError(err) {
 		return
 	}
@@ -56,7 +64,7 @@ func (s *sSystemMenu) GetRoutersByIds(ctx context.Context, menuIds []int64) (rou
 
 func (s *sSystemMenu) GetSuperAdminRouters(ctx context.Context) (routes []*res.Router, err error) {
 	systemMenuEntity := []entity.SystemMenu{}
-	err = s.Model(ctx).Where(dao.SystemMenu.Columns().Status, 1).Order("parent_id, sort desc").Scan(&systemMenuEntity)
+	err = availableMenus(ctx).Order("parent_id, sort desc").Scan(&systemMenuEntity)
 	if utils.IsError(err) {
 		return
 	}
@@ -125,7 +133,7 @@ func (s *sSystemMenu) GetMenuCode(ctx context.Context, menuIds []int64) (menuCod
 }
 
 func (s *sSystemMenu) GetMenuByPermission(ctx context.Context, permission string, menuIds ...[]int64) (systemMenuEntity *entity.SystemMenu, err error) {
-	m := s.Model(ctx).Where(dao.SystemMenu.Columns().Code, permission).Where(dao.SystemMenu.Columns().Status, 1)
+	m := availableMenus(ctx).Where(dao.SystemMenu.Columns().Code, permission)
 
 	if len(menuIds) > 0 {
 		m = m.WhereIn(dao.SystemMenu.Columns().Id, menuIds[0])
@@ -292,7 +300,7 @@ func (s *sSystemMenu) treeSelectList(nodes []entity.SystemMenu) (tree []*res.Sys
 }
 
 func (s *sSystemMenu) GetSelectTree(ctx context.Context, userId int64, onlyMenu, scope bool) (routes []*res.SystemDeptSelectTree, err error) {
-	m := s.Model(ctx).Where(dao.SystemMenu.Columns().Status, 1).Order("parent_id, sort desc")
+	m := availableMenus(ctx).Order("parent_id, sort desc")
 	isSuperAdmin, err := service.SystemUser().IsSuperAdmin(ctx, userId)
 	if utils.IsError(err) {
 		return

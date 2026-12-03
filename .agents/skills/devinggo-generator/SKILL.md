@@ -31,6 +31,8 @@ DevingGo Generator 是一个统一的代码生成 CLI 工具，支持：
 | 命令 | 功能 | 用法 |
 |------|------|------|
 | `module:create` | 创建新模块 | `-name <模块名>` |
+| `plugin:create` | 创建插件 | `-name <模块名>` |
+| `plugin:build` | 编译并签名插件 | `-dir <插件目录> -out <包.zip>` |
 | `module:clone` | 克隆现有模块 | `-source <源> -target <目标>` |
 | `module:export` | 导出模块为 zip | `-name <模块名>` |
 | `module:import` | 从 zip 导入模块 | `-file <zip路径>` |
@@ -156,6 +158,8 @@ make cli
 | 命令 | 用法 | 说明 |
 |------|------|------|
 | `module:create` | `-name <模块名>` | 创建新模块 |
+| `plugin:create` | 创建插件 | `-name <模块名>` |
+| `plugin:build` | 编译并签名插件 | `-dir <插件目录> -out <包.zip>` |
 | `module:clone` | `-source <源> -target <目标>` | 克隆现有模块 |
 | `module:export` | `-name <模块名>` | 导出模块为 zip |
 | `module:import` | `-file <zip路径>` | 导入模块 |

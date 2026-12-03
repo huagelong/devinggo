@@ -12,7 +12,6 @@ import (
 	"devinggo/internal/dao"
 	"devinggo/modules/system/logic/base"
 	"devinggo/modules/system/pkg/hook"
-	"devinggo/modules/system/pkg/orm"
 	"devinggo/modules/system/pkg/utils"
 	"devinggo/modules/system/service"
 
@@ -34,7 +33,8 @@ func NewSystemRoleMenu() *sSystemRoleMenu {
 }
 
 func (s *sSystemRoleMenu) Model(ctx context.Context) *gdb.Model {
-	return dao.SystemRoleMenu.Ctx(ctx).Hook(hook.Default()).Cache(orm.SetCacheOption(ctx)).OnConflict("role_id", "menu_id")
+	// Read current menu visibility and grants on every node.
+	return dao.SystemRoleMenu.Ctx(ctx).Hook(hook.Default()).OnConflict("role_id", "menu_id")
 }
 
 func (s *sSystemRoleMenu) GetMenuIdsByRoleIds(ctx context.Context, roleIds []int64) (rmenuIds []int64, err error) {
@@ -47,7 +47,7 @@ func (s *sSystemRoleMenu) GetMenuIdsByRoleIds(ctx context.Context, roleIds []int
 	}
 
 	menuIds := gconv.SliceInt64(menuIdsResult)
-	rmenuIdsResult, err := service.SystemMenu().Model(ctx).Fields("id").WhereIn(dao.SystemMenu.Columns().Id, menuIds).Where(dao.SystemMenu.Columns().Status, 1).OrderDesc(dao.SystemMenu.Columns().Sort).Array()
+	rmenuIdsResult, err := availableMenus(ctx).Fields("id").WhereIn(dao.SystemMenu.Columns().Id, menuIds).OrderDesc(dao.SystemMenu.Columns().Sort).Array()
 	if utils.IsError(err) {
 		return
 	}

@@ -33,6 +33,8 @@ var (
 			fmt.Println("\n使用方法:")
 			fmt.Println("  generator [COMMAND] [OPTIONS]")
 			fmt.Println("\n可用命令:")
+			fmt.Println("  plugin:create   - 创建插件")
+			fmt.Println("  plugin:build    - 构建插件包")
 			fmt.Println("  module:create   - 创建新模块")
 			fmt.Println("  module:clone    - 从现有模块克隆新模块")
 			fmt.Println("  module:export   - 导出模块包")
@@ -51,6 +53,8 @@ var (
 func init() {
 	// 注册模块管理命令
 	if err := Main.AddCommand(
+		cmd.PluginCreate,
+		cmd.PluginBuild,
 		cmd.ModuleCreate,
 		cmd.ModuleClone,
 		cmd.ModuleExport,

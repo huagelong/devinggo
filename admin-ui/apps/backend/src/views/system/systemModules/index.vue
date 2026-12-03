@@ -324,7 +324,7 @@ onUnmounted(() => {
             <template v-if="!isRecycleBin">
               <Button theme="primary" @click="handleAdd">
                 <template #icon><AddIcon /></template>
-                {{ $t('common.create') }}
+                {{ $t('system.livePlugin.addModule') }}
               </Button>
               <Popconfirm
                 :content="$t('common.batchDeleteCountConfirm', [selectedRowKeys.length])"

@@ -1,4 +1,5 @@
 {
+  "livePlugin": {"name": "插件名称", "identifier": "标识", "version": "版本", "description": "描述", "state": "启用状态", "actions": "操作", "search": "名称或标识", "modules": "模块", "addModule": "新增模块", "installPackage": "安装插件包", "noDescription": "暂无描述", "confirmDelete": "删除「{title}」？插件、所有用户的插件数据和角色授权将被永久删除。", "upgradeRequired": "页面协议需要升级", "title": "插件", "package": "选择签名插件包", "install": "安装或升级", "empty": "尚未安装插件"},
   "user": {
     "title": "用户管理",
     "lastLogin": "最后登录",

@@ -250,3 +250,7 @@ asynq:
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=huagelong/devinggo&type=Date)](https://www.star-history.com/#huagelong/devinggo&Date)
+
+### 在线模块
+
+业务模块可独立构建为签名 ZIP，在后台模块管理中在线安装、升级和停用。开发、部署及协议见 [在线模块指南](docs/online-modules.md)。
