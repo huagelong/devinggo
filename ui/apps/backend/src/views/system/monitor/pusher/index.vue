@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import CrudModal from '#/components/crud/crud-modal.vue';
 import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
 
 import type { MonitorApi } from '#/api/system/monitor';
@@ -11,7 +12,6 @@ import { $t } from '@vben/locales';
 import {
   Button,
   Card,
-  Dialog,
   Input,
   Popconfirm,
   Select,
@@ -971,11 +971,10 @@ onUnmounted(() => {
       </Card>
     </div>
 
-    <Dialog
+    <CrudModal
       :visible="debugDialogVisible"
-      width="720px"
-      :header="$t('system.monitor.pusher.eventDebugTitle')"
-      destroy-on-close
+      class="w-[720px]"
+      :title="$t('system.monitor.pusher.eventDebugTitle')"
       @update:visible="handleDebugDialogVisibleChange"
     >
       <div class="grid gap-4 py-2">
@@ -1022,6 +1021,6 @@ onUnmounted(() => {
           </Button>
         </div>
       </template>
-    </Dialog>
+    </CrudModal>
   </Page>
 </template>

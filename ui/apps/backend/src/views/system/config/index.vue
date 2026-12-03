@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { dialog as confirmationDialog } from '#/adapter/confirm-dialog';
 import type { ConfigApi } from '#/api/system/config';
 import type { ConfigFormModel, ConfigGroup } from './model';
 
@@ -11,7 +12,7 @@ import { $t } from '@vben/locales';
 import { message } from '#/adapter/tdesign';
 import { logger } from '#/utils/logger';
 
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next';
+import { MessagePlugin } from 'tdesign-vue-next';
 
 import {
   deleteConfigGroup,
@@ -197,7 +198,7 @@ function handleTabChange(value: string | number) {
   if (Number.isNaN(id) || id === activeGroupKey.value) return;
   const currentId = activeGroupKey.value;
   if (isGroupDirty(currentId)) {
-    const dialog = DialogPlugin.confirm({
+    const dialog = confirmationDialog.confirm({
       header: $t('common.prompt'),
       body: $t('system.config.unsavedChangesConfirm'),
       theme: 'warning',
@@ -265,7 +266,7 @@ async function handleDeleteGroup(groupId: number) {
     MessagePlugin.info($t('common.defaultGroupCannotDelete'));
     return;
   }
-  const dialog = DialogPlugin.confirm({
+  const dialog = confirmationDialog.confirm({
     header: $t('common.prompt'),
     body: $t('system.config.confirmDeleteGroup'),
     onConfirm: async () => {
@@ -306,7 +307,7 @@ onBeforeRouteLeave(() => {
     return true;
   }
   return new Promise<boolean>((resolve) => {
-    const dialog = DialogPlugin.confirm({
+    const dialog = confirmationDialog.confirm({
       header: $t('common.prompt'),
       body: $t('system.config.unsavedChangesConfirm'),
       theme: 'warning',

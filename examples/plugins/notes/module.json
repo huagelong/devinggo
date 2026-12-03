@@ -1,1 +1,8 @@
-{"abi":1,"pageAbi":2,"id":"notes","title":"个人笔记","description":"创建、编辑和删除自己的笔记。","version":6}
+{
+  "abi": 1,
+  "pageAbi": 2,
+  "id": "notes",
+  "title": "个人笔记",
+  "description": "创建、编辑和删除自己的笔记。",
+  "version": 8
+}

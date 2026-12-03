@@ -530,7 +530,7 @@ body :is(.t-form.grid, .t-form .grid) .t-form__controls {
   background-color: var(--dg-field-fill, hsl(var(--card)));
   border-color: var(--dg-field-border, hsl(var(--border)));
 }
-.dg-list-page :is(.dg-crud-body, .dg-crud-filter) .t-button:not(.t-size-s, .t-size-l, .t-button--shape-circle) {
+.dg-list-page :is(.dg-crud-body, .dg-crud-filter) .t-button:not(.t-size-s, .t-size-l, .t-button--shape-circle, :where(.t-input-number *)) {
   height: 32px;
   border-radius: 6px;
 }
@@ -1078,43 +1078,15 @@ body .t-drawer__body {
   padding: 20px 24px;
 }
 
-/* InputNumber */
-body .t-input-number {
+/* Keep sizing local; TDesign owns the stepper layout and interaction states. */
+body .t-input-number:not(.dg-sort-input) {
   width: 100%;
-  border-radius: var(--td-radius-default);
-  background-color: var(--td-bg-color-component);
 }
 
-body .t-input-number .t-input-number__decrease,
-body .t-input-number .t-input-number__increase {
-  background-color: transparent;
-  border-color: transparent;
-  border-radius: var(--td-radius-default);
-  color: var(--td-text-color-secondary);
-}
-
-body .t-input-number .t-input-number__decrease:hover:not(.t-is-disabled),
-body .t-input-number .t-input-number__increase:hover:not(.t-is-disabled) {
-  background-color: var(--td-bg-color-component-hover);
-  color: var(--td-text-color-primary);
-}
-
-/* Inline sort values use one field with native stacked steppers. */
 body .t-table .dg-sort-input.t-input-number {
   width: 72px;
   max-width: 100%;
-  background: transparent;
   vertical-align: middle;
-}
-body .t-input-number.t-input-number--column :is(.t-input-number__increase, .t-input-number__decrease) {
-  width: 20px;
-  height: calc(50% - 1px);
-  min-height: 0;
-  padding: 0;
-}
-.t-input-number--column:focus-within :is(.t-input-number__increase, .t-input-number__decrease) {
-  opacity: 1;
-  visibility: visible;
 }
 
 /* Radio & Checkbox */

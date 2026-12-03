@@ -41,7 +41,7 @@ func Install(ctx context.Context, b Bundle) error {
 		if err != nil {
 			return err
 		}
-		write, err := tx.GetValue("INSERT INTO system_menu(parent_id,level,name,code,type,status,is_hidden) VALUES(?,?,?,?,'B',1,1) RETURNING id", menu.Int64(), fmt.Sprintf(",0,1000,%d,", menu.Int64()), "鍐欏叆 / Write", code+":write")
+		write, err := tx.GetValue("INSERT INTO system_menu(parent_id,level,name,code,type,status,is_hidden) VALUES(?,?,?,?,'B',1,1) RETURNING id", menu.Int64(), fmt.Sprintf(",0,1000,%d,", menu.Int64()), "写入 / Write", code+":write")
 		if err != nil {
 			return err
 		}
