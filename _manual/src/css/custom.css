@@ -28,3 +28,54 @@
 @media(min-width:997px) {.theme-doc-markdown {padding-block-start:1.4rem}.theme-doc-sidebar-container {background:var(--ifm-background-surface-color)}}
 /* 对话示例按阅读宽度换行，命令和代码保留原有排版。 */
 .theme-code-block.language-text pre code {white-space:pre-wrap;overflow-wrap:anywhere;}
+
+/* 章节目录采用一列主题、一列任务说明。窄屏自然堆叠。 */
+.handbook-topics ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--ifm-toc-border-color);
+}
+.handbook-topics li {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 1rem;
+  align-items: baseline;
+  margin: 0;
+  padding: .7rem .15rem;
+  border-block-end: 1px solid var(--ifm-toc-border-color);
+}
+.handbook-topics a { font-weight: 650; }
+@media (max-width: 480px) {
+  .handbook-topics li { grid-template-columns: 1fr; gap: .12rem; }
+}
+
+/* 使用正文排版展示可复制的对话，给复制按钮预留独立空间。 */
+.theme-code-block.language-text {
+  --prompt-surface: #f0f6ff;
+  --prompt-border: #c8dbf1;
+  background: var(--prompt-surface);
+  border: 1px solid var(--prompt-border);
+  box-shadow: none;
+}
+[data-theme='dark'] .theme-code-block.language-text {
+  --prompt-surface: #202c3c;
+  --prompt-border: #40536d;
+}
+.theme-code-block.language-text pre {
+  color: var(--ifm-font-color-base);
+  background: var(--prompt-surface);
+}
+.theme-code-block.language-text pre code {
+  font: 1rem/1.8 var(--ifm-font-family-base);
+  padding-inline-end: 3.5rem;
+}
+.theme-code-block.language-text button.clean-btn {
+  opacity: 1;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  color: var(--ifm-color-primary);
+  background: var(--prompt-surface);
+  border-color: var(--prompt-border);
+}
+.theme-code-block.language-text:hover button.clean-btn { opacity: 1; }
