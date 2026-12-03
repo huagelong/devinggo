@@ -8,6 +8,9 @@ package system
 
 import (
 	"context"
+	"github.com/gogf/gf/v2/errors/gcode"
+	"github.com/gogf/gf/v2/errors/gerror"
+	"time"
 
 	"devinggo/internal/dao"
 	"devinggo/internal/model/do"
@@ -45,6 +48,17 @@ func (s *sSettingCrontabLog) Model(ctx context.Context) *gdb.Model {
 
 func (s *sSettingCrontabLog) GetPageList(ctx context.Context, req *model.PageListReq, in *req.SettingCrontabLogSearch) (rs []*res.SettingCrontabLog, total int, err error) {
 	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	if len(in.CreatedAt) > 0 {
+		if len(in.CreatedAt) != 2 {
+			return nil, 0, gerror.NewCode(gcode.CodeInvalidParameter, "expected two dates")
+		}
+		start, startErr := time.Parse(time.DateOnly, in.CreatedAt[0])
+		end, endErr := time.Parse(time.DateOnly, in.CreatedAt[1])
+		if startErr != nil || endErr != nil || start.After(end) {
+			return nil, 0, gerror.NewCode(gcode.CodeInvalidParameter, "invalid date range")
+		}
+		m = m.WhereGTE("created_at", start.Format(time.DateOnly)).WhereLT("created_at", end.AddDate(0, 0, 1).Format(time.DateOnly))
+	}
 	var entity []*entity.SettingCrontabLog
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {

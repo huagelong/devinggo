@@ -2,7 +2,7 @@
 
 ## 1. 背景
 
-当前项目已经有 `缓存监控`、`在线用户`、`服务器监控` 页面，前端接入方式集中在 `admin-ui/apps/backend/src/views/system/monitor/*`，接口集中在 `admin-ui/apps/backend/src/api/system/monitor.ts`。现阶段需要补一个“数据库监控”页面，保持和现有监控体系一致，但范围只覆盖第一版可落地能力。
+当前项目已经有 `缓存监控`、`在线用户`、`服务器监控` 页面，前端接入方式集中在 `ui/apps/backend/src/views/system/monitor/*`，接口集中在 `ui/apps/backend/src/api/system/monitor.ts`。现阶段需要补一个“数据库监控”页面，保持和现有监控体系一致，但范围只覆盖第一版可落地能力。
 
 本设计以 PostgreSQL 为唯一目标数据库类型，面向后台管理员，用于查看数据库分组的连接状态、事务概况和实时趋势，不扩展为数据库运维中心。
 
@@ -221,8 +221,8 @@
 
 按现有监控模块结构接入，新增文件如下：
 
-1. `admin-ui/apps/backend/src/views/system/monitor/db/index.vue`
-2. `admin-ui/apps/backend/src/api/system/monitor.ts` 中的数据库监控类型与接口
+1. `ui/apps/backend/src/views/system/monitor/db/index.vue`
+2. `ui/apps/backend/src/api/system/monitor.ts` 中的数据库监控类型与接口
 
 前端第一版默认采用单页面文件实现，不新增通用监控框架层；只有在图表配置重复明显时，才允许新增一个页面内聚的本地辅助文件。
 

@@ -184,7 +184,7 @@ modules/{module}/
 
 #### 前端文件（使用 --frontend 时生成）
 ```
-admin-ui/apps/backend/src/
+ui/apps/backend/src/
 ├── api/{module}/{resource}.ts                           # 前端API
 ├── views/{module}/{resource}/
 │   ├── index.vue                                        # 页面组件

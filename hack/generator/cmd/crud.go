@@ -71,7 +71,7 @@ var (
 			{
 				Name:   "frontend",
 				Short:  "F",
-				Brief:  "同时生成前端代码（admin-ui）",
+				Brief:  "同时生成前端代码（ui）",
 				IsArg:  false,
 				Orphan: true,
 			},

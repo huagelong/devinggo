@@ -68,11 +68,11 @@ func buildPluginPage(ctx context.Context, dir, tmp string) ([]byte, error) {
 		return nil, err
 	}
 	out := filepath.Join(tmp, "index.html")
-	cmd := exec.CommandContext(ctx, "node", filepath.Join("admin-ui", "scripts", "build-plugin.mjs"), entry, out)
+	cmd := exec.CommandContext(ctx, "node", filepath.Join("ui", "scripts", "build-plugin.mjs"), entry, out)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("build Vue plugin page (run from project root after pnpm --dir admin-ui install): %w", err)
+		return nil, fmt.Errorf("build Vue plugin page (run from project root after pnpm --dir ui install): %w", err)
 	}
 	return os.ReadFile(out)
 }

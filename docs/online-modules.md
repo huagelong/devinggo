@@ -7,7 +7,7 @@
 在项目根目录安装依赖并创建插件。
 
 ```powershell
-pnpm --dir admin-ui install --frozen-lockfile
+pnpm --dir ui install --frozen-lockfile
 go run ./hack/generator plugin:create -name my-notes
 ```
 

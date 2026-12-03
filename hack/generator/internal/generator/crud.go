@@ -129,7 +129,7 @@ func (g *CRUDGenerator) getFrontendDir() string {
 	if g.FrontendDir != "" {
 		return g.FrontendDir
 	}
-	return filepath.Join(g.WorkDir, "admin-ui", "apps", "backend", "src")
+	return filepath.Join(g.WorkDir, "ui", "apps", "backend", "src")
 }
 
 // mapGoTypeToTSType 将Go类型映射为TypeScript类型
@@ -861,7 +861,7 @@ func splitCamelCase(s string) []string {
 }
 
 func (g *CRUDGenerator) updateI18nFile(locale string) error {
-	i18nPath := filepath.Join(g.WorkDir, "admin-ui", "apps", "backend", "src", "locales", "langs", locale, "system.json")
+	i18nPath := filepath.Join(g.WorkDir, "ui", "apps", "backend", "src", "locales", "langs", locale, "system.json")
 	if !utils.PathExists(i18nPath) {
 		return fmt.Errorf("i18n 文件不存在: %s", i18nPath)
 	}

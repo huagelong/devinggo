@@ -13,8 +13,8 @@ WORKDIR /app
 COPY . ./
 RUN mv ./manifest/config/config.docker.yaml ./manifest/config/config.yaml
 RUN mv ./hack/config.docker.yaml ./hack/config.yaml
-RUN rm -rf ./admin-ui/.env.production
-RUN mv ./admin-ui/.env.docker ./admin-ui/.env.production
+RUN rm -rf ./ui/.env.production
+RUN mv ./ui/.env.docker ./ui/.env.production
 # make build 会自动安装 gf CLI 并构建前端+后端（GOPROXY 已设国内代理）
 RUN make build
 RUN chmod +x ./bin/v2.0.0/linux_amd64/devinggo
