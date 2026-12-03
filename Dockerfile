@@ -45,4 +45,5 @@ EXPOSE 8070
 #                                   START
 ###############################################################################
 
-CMD ["/app/devinggo", "--gf.gmod=develop"]
+COPY docs/docker/start.sh /usr/local/bin/devinggo-start
+CMD ["/bin/sh", "/usr/local/bin/devinggo-start"]
