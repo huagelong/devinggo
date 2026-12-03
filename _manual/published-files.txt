@@ -27,8 +27,8 @@ assets/js/a94703ab.5a863518.js
 assets/js/aba21aa0.601db9ca.js
 assets/js/b2b494f3.2e81a5c7.js
 assets/js/ce85f662.98d18dff.js
-assets/js/main.a496feb0.js
-assets/js/main.a496feb0.js.LICENSE.txt
+assets/js/main.032c3f2d.js
+assets/js/main.032c3f2d.js.LICENSE.txt
 assets/js/runtime~main.a455722a.js
 cache/index.html
 cron/index.html
