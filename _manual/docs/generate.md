@@ -62,3 +62,15 @@ go test ./modules/blog/...
 ```
 
 重启本地 HTTP 服务，在 Swagger 中查找文章列表和新增接口。编译通过而接口缺失时，依次检查 `modules/bootstrap/modules` 的模块导入、模块路由对控制器的绑定和路由分组。调用接口时若提示 service 未注册，检查 `modules/bootstrap/logic` 的导入、实现的 `init` 和注册函数名称。
+
+## 检查生成器能否再次运行
+
+生成后第一次能编译，还需要看看下次增加字段会碰到哪些手写代码。先在开发分支执行 `git status --short`，记下已生成的文件和自己修改过的页面。按上面的命令再次只读预览，逐项比较计划输出和跳过列表。
+
+模块 Service 模板保留了 `codegen:interfaces`、`codegen:variables` 和 `codegen:functions` 三处插入标记。路由生成会查找模块里的 `TestController` 锚点。若生成输出出现注册警告，先对照 `hack/generator/templates/module/service_system.go.tpl` 和模块路由，确认是否在手工整理代码时移除了锚点。
+
+```bash
+go test ./hack/generator/internal/generator -run '^TestCRUDPreviewLeavesWorkspaceUnchanged$' -count=1
+```
+
+这个回归用例在临时目录里准备 Entity、路由、Service 和两份翻译文件，组合使用前端生成、覆盖和预览选项，比较运行前后的文件内容及目录。自己模块的编译结果仍按上一节单独检查。

@@ -1,10 +1,11 @@
 module.exports = {
   handbook: [
     'intro', 'setup',
-    {type: 'category', label: '代码生成', link: {type:'doc', id:'generate'}, items: ['schema', 'architecture', 'notice', 'plugins']},
+    {type: 'category', label: '代码生成', link: {type:'doc', id:'generate'}, items: ['schema', 'architecture', 'notice']},
     'permissions', 'frontend',
-    {type: 'category', label: '消息队列', link: {type:'doc', id:'worker'}, items: ['cron', 'realtime']},
+    'worker',
     'deployment',
+    {type: 'category', label: '特色功能', collapsed: false, items: ['cron', 'cache', 'realtime', 'plugins']},
     {type: 'category', label: '命令参考', items: ['make', 'reference']},
   ],
 };

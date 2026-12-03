@@ -74,3 +74,15 @@ make run
 保持 `make run` 所在的终端运行，HTTP 和 Worker 会一同启动。在第二个终端执行 `pnpm --dir ui dev:backend`。默认配置下，打开 `http://localhost:8070/swagger` 查看 API 定义，打开 `http://localhost:5999` 进入后台。若端口不同，以本机启动日志为准。登录后从菜单打开公告列表，在浏览器网络面板确认列表请求成功。
 
 需要分别调试两个进程时，使用 `go run main.go http` 和 `go run main.go worker` 单独启动对应服务。
+
+## 检查迁移到底连到了哪个库
+
+如果迁移命令已经结束，生成 DAO 却看不到新表，先用开发库账号在 PostgreSQL 客户端运行下面的只读查询。把库名和 schema 与生成器配置进行比较，报告中省略连接串和密码。
+
+```sql
+SELECT current_database() AS database_name, current_schema() AS schema_name;
+SELECT to_regclass('system_migrations') AS migration_table,
+       to_regclass('blog_post') AS article_table;
+```
+
+`modules/system/cmd/migrate.go` 从 `resource/migrations` 读取迁移，使用 `system_migrations` 记录版本。首次初始化项目之后，第一列应该能找到迁移表。`blog_post` 属于手册中的文章练习，完成对应迁移后才会出现。若库名正确而表名返回空，检查当前 schema，再看迁移命令的错误输出。[创建业务表](./schema.md)

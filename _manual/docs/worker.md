@@ -33,3 +33,15 @@ make gen-worker module=blog worker=PublishPost type=task
 - **暂停与恢复。** 暂停测试 Worker 后再入队，恢复后检查它是否继续消费。
 - **重复提交。** 用同一文章 ID 触发两次，核对文章状态只发生一次预期变化。按任务选项设置重试次数、唯一性期限和结果保留期，再分别测试失败重试和重复入队。
 - **定时调度。** 找到调度注册记录后，再查消费日志和业务记录，确认任务实际执行。
+
+## 用仓库测试区分入队和消费
+
+`modules/system/worker/task/test_task/test_task_test.go` 提供了立即发送和延时五秒发送两个用例。它们需要开发 Redis，默认会跳过。确认连接只指向练习环境，然后在一个新的 PowerShell 窗口运行：
+
+```powershell
+$env:DEVINGGO_RUN_REDIS_TESTS = '1'
+go test ./modules/system/worker/task/test_task -run '^TestTaskQueue(WithDelay)?$' -v -count=1
+Remove-Item Env:DEVINGGO_RUN_REDIS_TESTS
+```
+
+查看每个用例的 `PASS` 或 `SKIP`。这两个用例检查 `Send` 返回的入队结果。要观察消费，在 Worker 日志里按任务类型查找 `helloworld` 和 `delayed task`。`NewTaskBuilder` 默认选择 `default` 队列，`WithDelay` 更改可执行时间，`WithQueue` 更改目标队列。延时任务超过五秒仍没有消费时，核对 Worker 监听队列与 Redis 连接。

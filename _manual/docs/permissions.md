@@ -29,3 +29,16 @@ title: 权限控制
 请助手把结果按登录角色、操作、服务端结果和记录前后值列出来。
 
 若列表能打开、弹窗却加载失败，把失败请求的方法和路径交给 AI，让它检查详情读取的权限码及其菜单关联。
+
+## 同一角色能打开列表，为什么不能编辑
+
+用该角色重新登录，在网络面板分别记下打开弹窗和保存时的请求。详情请求失败，检查读取权限；详情成功而保存失败，再检查更新权限。打开 `modules/system/logic/system/system_menu.go` 的 `GetMenuByPermission`，它在可用菜单中按权限码查询，并用当前角色关联的菜单 ID 缩小范围。
+
+可以在练习库中先检查这两个权限码对应的菜单记录，两条记录即使都存在，还要在角色管理里核对它们是否分给了正在测试的普通账号。
+
+```sql
+SELECT id, parent_id, code, status
+FROM system_menu
+WHERE code IN ('system:notice:read', 'system:notice:update')
+ORDER BY code, id;
+```
