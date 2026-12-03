@@ -47,9 +47,9 @@ if (!(Test-Path hack/config.yaml)) {
 
 ```bash
 go run main.go migrate:up
-go run main.go http
+make run
 ```
 
-保持 HTTP 终端运行。在第二个终端执行 `pnpm --dir ui dev:backend`。默认配置下，打开 `http://localhost:8070/swagger` 查看 API 定义，打开 `http://localhost:5999` 进入后台。若端口不同，以本机启动日志为准。登录后从菜单打开公告列表，在浏览器网络面板确认列表请求成功。
+保持 `make run` 所在的终端运行，HTTP 和 Worker 会一同启动。在第二个终端执行 `pnpm --dir ui dev:backend`。默认配置下，打开 `http://localhost:8070/swagger` 查看 API 定义，打开 `http://localhost:5999` 进入后台。若端口不同，以本机启动日志为准。登录后从菜单打开公告列表，在浏览器网络面板确认列表请求成功。
 
-需要队列时在第三个终端执行 `go run main.go worker`。也可以用 `go run main.go all` 一次启动 HTTP 和 Worker。端口被占用时先检查是否已有 `all` 或 `http` 实例。
+需要分别调试两个进程时，使用 `go run main.go http` 和 `go run main.go worker` 单独启动对应服务。

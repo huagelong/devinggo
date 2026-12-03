@@ -31,8 +31,8 @@ title: Make 命令指南
 | 命令 | 实际行为 |
 | --- | --- |
 | `make cli`、`make cli.install` | 安装 GoFrame CLI。两者最终都执行 `go install ...@latest`，涉及网络和本机工具版本 |
-| `make install` | 调用应用的 `go run main.go install` 初始化命令 |
-| `make run` | 先执行 `dao` 和 `service`，再 `go mod tidy` 和 `go run main.go`。需要可访问的开发数据库，并可能改动生成代码和依赖文件 |
+| `make install` | 执行应用初始化 |
+| `make run` | 先执行 `dao` 和 `service`，再执行 `go mod tidy` 并启动 HTTP 和 Worker。需要可访问的开发数据库，并可能改动生成代码和依赖文件 |
 | `make ui.install` | 依赖 `cli.install`，在 `ui` 目录执行 `corepack enable` 和 `pnpm install --frozen-lockfile` |
 | `make ui.build` | 先执行 `ui.install`，再构建后台并以 `ui/apps/backend/dist` 产物替换 `resource/public/admin` 的内容 |
 | `make skills`、`make skills.check` | 把 `.agents/skills` 同步到 `.claude/skills`，再用目录差异检查两份内容是否一致 |

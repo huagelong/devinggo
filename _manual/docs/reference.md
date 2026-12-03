@@ -22,6 +22,7 @@ title: 命令与常见问题
 | 创建迁移 | `go run main.go migrate:create -name add_post_status` | 生成一对 up/down 文件 |
 | 应用迁移 | `go run main.go migrate:up` | 数据库版本前进到待应用的最后一版 |
 | 在练习库撤销最后一版 | `go run main.go migrate:down -n 1` | 执行最近一版的 down SQL |
+| 本地启动 HTTP 和 Worker | `make run` | 生成 DAO 与 Service 后启动两个服务 |
 | 单独启动 HTTP / Worker | `go run main.go http` / `go run main.go worker` | 分别可观察到请求或任务处理日志 |
 | 启动后台开发服务器 | `pnpm --dir ui dev:backend` | 打印本地访问地址 |
 
