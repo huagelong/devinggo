@@ -170,6 +170,8 @@ go run ./hack/generator/main.go crud:generate -c=generator.yaml
 go run ./hack/generator/main.go crud:generate -m=system -t=system_user -n=用户 -o=json
 ```
 
+`crud:generate --dry-run` 读取已有 Entity 并预览生成范围。启用 `--frontend` 时，翻译、Service 和路由文件也保持原样。正式生成后检查注册结果并编译模块。
+
 ### 生成文件说明
 
 #### 后端文件

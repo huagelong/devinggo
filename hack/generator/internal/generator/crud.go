@@ -914,6 +914,10 @@ func (g *CRUDGenerator) updateI18nFile(locale string) error {
 		translations["confirmPermanentDelete"] = "Are you sure to permanently delete?"
 	}
 
+	if g.DryRun {
+		fmt.Printf("  [dry-run] 将更新翻译: %s\n", i18nPath)
+		return nil
+	}
 	data[g.VarName] = translations
 
 	// 写回文件
@@ -1152,6 +1156,10 @@ func (g *CRUDGenerator) renderAndSaveTemplate(templatePath string, outputPath st
 // RegisterServiceInterface 自动在 service/system.go 中注册接口
 func (g *CRUDGenerator) RegisterServiceInterface() error {
 	serviceFile := filepath.Join(g.WorkDir, "modules", g.ModuleName, "service", "system.go")
+	if g.DryRun {
+		fmt.Printf("  [dry-run] 将检查注册文件: %s\n", serviceFile)
+		return nil
+	}
 	if err := g.ensureServiceInterfaceFile(serviceFile); err != nil {
 		return err
 	}
@@ -1227,6 +1235,10 @@ func Register%s(i I%s) {
 // RegisterRouter 自动在 router/system/router.go 中注册路由
 func (g *CRUDGenerator) RegisterRouter() error {
 	routerFile := filepath.Join(g.WorkDir, "modules", g.ModuleName, "router", g.ModuleName, "router.go")
+	if g.DryRun {
+		fmt.Printf("  [dry-run] 将检查注册文件: %s\n", routerFile)
+		return nil
+	}
 	if !utils.PathExists(routerFile) {
 		return fmt.Errorf("router 文件不存在: %s", routerFile)
 	}
