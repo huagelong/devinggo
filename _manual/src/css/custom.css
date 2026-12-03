@@ -1,0 +1,28 @@
+:root {
+  --ifm-color-primary: #0062d3;
+  --ifm-color-primary-dark: #0058be;
+  --ifm-color-primary-darker: #0053b3;
+  --ifm-color-primary-darkest: #004594;
+  --ifm-color-primary-light: #006be6;
+  --ifm-color-primary-lighter: #1478eb;
+  --ifm-color-primary-lightest: #4080ff;
+  --ifm-heading-color: #1c1e23;
+  --ifm-font-color-base: #333b48;
+  --ifm-font-family-base: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --ifm-line-height-base: 1.8;
+  --ifm-navbar-shadow: none;
+  --doc-sidebar-width: 265px;
+}
+[data-theme='dark'] { --ifm-color-primary: #86baff; --ifm-heading-color: #eef3fa; --ifm-font-color-base: #d6deea; --ifm-background-color: #17191d; }
+.navbar {border-bottom: 1px solid var(--ifm-toc-border-color)}
+.navbar__title {font-size:1.18rem;letter-spacing:-.03em}
+.menu {font-size:.91rem}
+.menu__link--active {font-weight:650}
+.markdown {max-width:74ch;margin-inline:auto}
+.markdown h1 {font-size:clamp(2rem,4vw,3.15rem);letter-spacing:-.035em;line-height:1.18;text-wrap:balance}
+.markdown h2 {font-size:1.55rem;letter-spacing:-.02em;margin-top:2.4rem}
+.markdown a {text-underline-offset:.2em}
+.markdown table {font-size:.91rem}
+:focus-visible {outline:3px solid var(--ifm-color-primary);outline-offset:3px}
+::selection {background:#c8e0ff;color:#122740}
+@media(min-width:997px) {.theme-doc-markdown {padding-block-start:1.4rem}.theme-doc-sidebar-container {background:var(--ifm-background-surface-color)}}

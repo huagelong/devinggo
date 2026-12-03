@@ -1,0 +1,1 @@
+module.exports = { handbook: ['intro', {type:'category',label:'开发第一个模块',collapsed:false,items:['setup','schema','generate','frontend']}, {type:'category',label:'读懂项目',collapsed:false,items:['notice','worker','plugins']}, 'reference'] };
