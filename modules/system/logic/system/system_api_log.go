@@ -46,9 +46,9 @@ func (s *sSystemApiLog) Model(ctx context.Context) *gdb.Model {
 	return dao.SystemApiLog.Ctx(ctx).OnConflict("id")
 }
 
-func (s *sSystemApiLog) handleSearch(ctx context.Context, in *req.SystemApiLogSearch) (m *gdb.Model) {
+func (s *sSystemApiLog) handleSearch(ctx context.Context, in *req.SystemApiLogSearch) (*gdb.Model, error) {
 
-	m = s.Model(ctx)
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.ApiName) {
 		m = m.Where("api_name like ? ", "%"+in.ApiName+"%")
@@ -61,19 +61,14 @@ func (s *sSystemApiLog) handleSearch(ctx context.Context, in *req.SystemApiLogSe
 	if !g.IsEmpty(in.AccessName) {
 		m = m.Where("access_name like ? ", "%"+in.AccessName+"%")
 	}
-	if !g.IsEmpty(in.AccessTime) {
-		if len(in.AccessTime) > 0 {
-			m = m.WhereGTE("access_time", in.AccessTime[0]+" 00:00:00")
-		}
-		if len(in.AccessTime) > 1 {
-			m = m.WhereLTE("access_time", in.AccessTime[1]+"23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "access_time", in.AccessTime)
 }
 
 func (s *sSystemApiLog) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemApiLogSearch) (rs []*res.SystemApiLog, total int, err error) {
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	var entity []*entity.SystemApiLog
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {

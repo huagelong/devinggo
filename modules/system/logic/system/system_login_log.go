@@ -101,9 +101,9 @@ func (s *sSystemLoginLog) Push(ctx context.Context, username string, err error) 
 	_, _ = s.Model(ctx).Data(systemLoginLog).Insert()
 }
 
-func (s *sSystemLoginLog) handleSearch(ctx context.Context, in *req.SystemLoginLogSearch) (m *gdb.Model) {
+func (s *sSystemLoginLog) handleSearch(ctx context.Context, in *req.SystemLoginLogSearch) (*gdb.Model, error) {
 
-	m = s.Model(ctx)
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Ip) {
 		m = m.Where("ip", in.Ip)
@@ -116,19 +116,14 @@ func (s *sSystemLoginLog) handleSearch(ctx context.Context, in *req.SystemLoginL
 	if !g.IsEmpty(in.Username) {
 		m = m.Where("username like ? ", "%"+in.Username+"%")
 	}
-	if !g.IsEmpty(in.LoginTime) {
-		if len(in.LoginTime) > 0 {
-			m = m.WhereGTE("login_time", in.LoginTime[0]+" 00:00:00")
-		}
-		if len(in.LoginTime) > 1 {
-			m = m.WhereLTE("login_time", in.LoginTime[1]+"23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "login_time", in.LoginTime)
 }
 
 func (s *sSystemLoginLog) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemLoginLogSearch) (rs []*res.SystemLoginLog, total int, err error) {
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	var entity []*entity.SystemLoginLog
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {

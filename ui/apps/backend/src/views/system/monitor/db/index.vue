@@ -404,7 +404,6 @@ async function fetchTableInfo(options?: { reset?: boolean }) {
     if (options?.reset) {
       tableInfoList.value = [];
     }
-    message.error($t('common.listLoadFailed'));
   } finally {
     tableInfoLoading.value = false;
   }

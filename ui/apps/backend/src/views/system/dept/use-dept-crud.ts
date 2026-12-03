@@ -2,9 +2,6 @@ import type { DeptApi } from '#/api/system/dept';
 
 import { reactive, ref } from 'vue';
 
-import { $t } from '@vben/locales';
-
-import { message } from '#/adapter/tdesign';
 import { getDeptPageList, getRecycleDeptList } from '#/api/system/dept';
 import { logger } from '#/utils/logger';
 
@@ -78,7 +75,7 @@ export function useDeptCrud() {
     } catch (error) {
       if (requestId !== fetchRequestId) return;
       logger.error(error);
-      message.error($t('common.listLoadFailed'));
+
     } finally {
       if (requestId === fetchRequestId) {
         loading.value = false;

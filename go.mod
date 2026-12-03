@@ -17,6 +17,7 @@ require (
 	github.com/redis/go-redis/v9 v9.12.1
 	github.com/satori/go.uuid v1.2.0
 	github.com/stretchr/testify v1.12.1
+	github.com/tetratelabs/wazero v1.11.0
 	github.com/xiaoqidun/qqwry v0.0.0-20240620014500-698a12cf0369
 	github.com/xuri/excelize/v2 v2.11.1
 	github.com/yitter/idgenerator-go v1.3.3

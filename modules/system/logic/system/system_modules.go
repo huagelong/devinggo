@@ -43,8 +43,8 @@ func (s *sSystemModules) Model(ctx context.Context) *gdb.Model {
 	return dao.SystemModules.Ctx(ctx).Hook(hook.Default()).Cache(orm.SetCacheOption(ctx)).OnConflict("id")
 }
 
-func (s *sSystemModules) handleSearch(ctx context.Context, in *req.SystemModulesSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemModules) handleSearch(ctx context.Context, in *req.SystemModulesSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Id) {
 		m = m.Where("id", in.Id)
@@ -66,20 +66,15 @@ func (s *sSystemModules) handleSearch(ctx context.Context, in *req.SystemModules
 		m = m.Where("status", in.Status)
 	}
 
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemModules) GetList(ctx context.Context, inReq *model.ListReq, in *req.SystemModulesSearch) (out []*res.SystemModules, err error) {
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	err = m.Scan(&out)
 	if utils.IsError(err) {
@@ -89,7 +84,11 @@ func (s *sSystemModules) GetList(ctx context.Context, inReq *model.ListReq, in *
 }
 
 func (s *sSystemModules) GetPageList(ctx context.Context, req *model.PageListReq, in *req.SystemModulesSearch) (rs []*res.SystemModules, total int, err error) {
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	var entity []*entity.SystemModules
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {

@@ -7,10 +7,11 @@
 package req
 
 type SystemApiSearch struct {
-	GroupId    int64  `json:"group_id"`
-	Name       string `json:"name"`
-	AccessName string `json:"access_name"`
-	Status     int    `json:"status"`
+	CreatedAt  []string `json:"created_at" dc:"创建日期范围，含首尾两天"`
+	GroupId    int64    `json:"group_id"`
+	Name       string   `json:"name"`
+	AccessName string   `json:"access_name"`
+	Status     int      `json:"status"`
 }
 
 type SystemApiSave struct {

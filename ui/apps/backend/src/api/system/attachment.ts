@@ -20,7 +20,8 @@ export namespace AttachmentApi {
     mime_type?: string;
     origin_name?: string;
     storage_mode?: number;
-    created_at?: string[];
+    minDate?: string;
+    maxDate?: string;
   }
 
   export type BatchPayload = BatchIdsPayload<number>;

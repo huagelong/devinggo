@@ -102,7 +102,6 @@ async function fetchTableData() {
     pagination.total = Number(response?.pageInfo?.total || response?.total || 0);
   } catch (error) {
     logger.error(error);
-    MessagePlugin.error($t('common.dictDataLoadFailed'));
   } finally {
     loading.value = false;
   }

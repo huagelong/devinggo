@@ -100,12 +100,10 @@ func ResponseHandler(r *ghttp.Request) (res interface{}, bizCode gcode.Code) {
 	)
 	res = r.GetHandlerResponse()
 	if err != nil {
-		defaultErr := err.Error()
-		//g.Log().Debug(ctx, "responseHandler err:", defaultErr)
-		bizCode = gerror.Code(err)
 		res = g.Map{}
-		if !g.IsEmpty(defaultErr) {
-			bizCode = gcode.New(bizCode.Code(), defaultErr, nil)
+		bizCode = publicErrorCode(err)
+		if bizCode == gcode.CodeDbOperationError {
+			g.Log().Error(r.Context(), err)
 		}
 	} else {
 		if r.Response.Status == http.StatusOK { //200
@@ -123,6 +121,17 @@ func ResponseHandler(r *ghttp.Request) (res interface{}, bizCode gcode.Code) {
 		}
 	}
 	return
+}
+
+func publicErrorCode(err error) gcode.Code {
+	if gerror.HasCode(err, gcode.CodeDbOperationError) {
+		return gcode.CodeDbOperationError
+	}
+	code := gerror.Code(err)
+	if msg := err.Error(); msg != "" {
+		return gcode.New(code.Code(), msg, nil)
+	}
+	return code
 }
 
 // ============================== 便捷方法 ==============================

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import CrudModal from '#/components/crud/crud-modal.vue';
 import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
 
 import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
@@ -12,14 +13,12 @@ import { onMounted, ref } from 'vue';
 import { $t } from '@vben/locales';
 import { Page } from '@vben/common-ui';
 
-import { message } from '#/adapter/tdesign';
 import { getOperLogPageList } from '#/api/system/log';
 import { logger } from '#/utils/logger';
 
 import {
   Button,
   DateRangePicker,
-  Dialog,
   Form,
   FormItem,
   Input,
@@ -95,7 +94,7 @@ async function fetchTableData() {
     pagination.value.total = Number(response.pageInfo?.total || response.total || 0);
   } catch (error) {
     logger.error(error);
-    message.error($t('common.logFetchFailed'));
+
   } finally {
     loading.value = false;
   }
@@ -214,11 +213,11 @@ onMounted(() => {
       </div>
     </div>
 
-    <Dialog
+    <CrudModal
       v-model:visible="detailVisible"
-      :header="$t('system.logs.operLogDetail')"
-      width="700px"
-      :footer="false"
+      :show-confirm-button="false"
+      :title="$t('system.logs.operLogDetail')"
+      class="w-[700px]"
     >
       <div v-if="detailRow" class="space-y-4">
         <div class="grid grid-cols-2 gap-4">
@@ -266,6 +265,6 @@ onMounted(() => {
           <pre class="max-h-40 overflow-auto rounded-sm border border-border bg-muted/50 p-3 font-mono text-[13px]">{{ detailRow.response_data || '-' }}</pre>
         </div>
       </div>
-    </Dialog>
+    </CrudModal>
   </Page>
 </template>

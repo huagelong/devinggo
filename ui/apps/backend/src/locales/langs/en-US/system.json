@@ -1,4 +1,5 @@
 {
+  "livePlugin": {"chooseZip": "Choose ZIP package", "noFile": "No file selected", "confirmDeleteRow": "Delete this record?", "name": "Plugin name", "identifier": "ID", "version": "Version", "description": "Description", "state": "Status", "actions": "Actions", "search": "Name or ID", "modules": "Modules", "addModule": "Add module", "installPackage": "Install plugin package", "noDescription": "No description", "confirmDelete": "Delete “{title}”? This permanently removes the plugin, its data for all users, and its role grants.", "upgradeRequired": "Page upgrade required", "title": "Plugins", "package": "Select signed package", "install": "Install or upgrade", "empty": "No plugins installed"},
   "user": {
     "title": "User Management",
     "lastLogin": "Last Login",

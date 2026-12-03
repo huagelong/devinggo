@@ -7,9 +7,10 @@
 package req
 
 type SystemApiGroupSearch struct {
-	Name       string `json:"name"`
-	Status     int    `json:"status"`
-	GetApiList bool   `json:"getApiList"`
+	CreatedAt  []string `json:"created_at" dc:"创建日期范围，含首尾两天"`
+	Name       string   `json:"name"`
+	Status     int      `json:"status"`
+	GetApiList bool     `json:"getApiList"`
 }
 
 type SystemApiGroupSave struct {

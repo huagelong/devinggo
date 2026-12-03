@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { rowSelectionColumn } from '#/components/crud/row-selection';
 import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
 
 import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
@@ -36,6 +37,10 @@ defineOptions({ name: 'SystemOnlineUser' });
 const loading = ref(false);
 const kickingKey = ref<string | null>(null);
 const tableData = ref<MonitorApi.OnlineUserItem[]>([]);
+const sessionRows = computed(() => tableData.value.map(row => ({
+  ...row,
+  sessionKey: `${row.id}-${row.app_id ?? ''}`,
+})));
 const searchForm = ref({
   username: '',
   app_id: undefined as number | undefined,
@@ -199,11 +204,11 @@ onMounted(() => {
         <div class="min-h-0 flex-1 overflow-auto">
           <CrudTableFrame :columns="columns" @refresh="fetchOnlineUsers" v-slot="{ columns: visibleTableColumns }">
             <Table
-              :columns="visibleTableColumns"
-              :data="tableData"
+              :columns="[rowSelectionColumn, ...visibleTableColumns]"
+              :data="sessionRows"
               :loading="loading"
               :pagination="pagination"
-              row-key="id"
+              row-key="sessionKey"
               hover
               stripe
               @page-change="handlePageChange"

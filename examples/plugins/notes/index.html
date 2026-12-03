@@ -1,0 +1,59 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>个人笔记</title>
+<style>body{font:16px system-ui;color:#222;background:white;margin:24px;max-width:48rem}.editor,li{display:flex;gap:.6rem;margin:.8rem 0}input,li span{flex:1;min-width:0}button,input{font:inherit;padding:.4rem}li span{overflow-wrap:anywhere}ul{padding:0}</style>
+<h1>个人笔记</h1><div class="editor" role="group" aria-label="编辑笔记"><input aria-label="笔记内容" maxlength="1024" required><button type="button">保存</button></div>
+<p role="status"></p><ul></ul><script>
+const form = document.querySelector('.editor');
+const input = form.querySelector('input');
+const status = document.querySelector('[role=status]');
+const list = document.querySelector('ul');
+let editing = 0;
+let sequence = 0;
+let pending = 0;
+
+function setBusy(busy) {
+  for (const control of document.querySelectorAll('input, button')) control.disabled = busy;
+  form.setAttribute('aria-busy', String(busy));
+}
+function call(action, input) {
+  if (pending) return;
+  pending = ++sequence;
+  setBusy(true);
+  window.devinggo.postMessage({ type: 'devinggo.call', request: pending, action, input });
+}
+function save() {
+  if (!input.reportValidity()) return;
+  call('write', { op: editing ? 'update' : 'create', id: editing, text: input.value });
+}
+form.querySelector('button').onclick = save;
+input.onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); save(); }
+};
+window.devinggo.onmessage = event => {
+  const reply = event.data;
+  if (reply?.type !== 'devinggo.result' || !pending || reply.request !== pending) return;
+  pending = 0;
+  setBusy(false);
+  if (reply.error) {
+    status.textContent = reply.error;
+    return;
+  }
+  input.value = '';
+  editing = 0;
+  list.replaceChildren();
+  status.textContent = reply.result.length ? '' : '暂无笔记';
+  for (const row of reply.result) {
+    const li = document.createElement('li');
+    const text = document.createElement('span');
+    const edit = document.createElement('button');
+    const del = document.createElement('button');
+    text.textContent = row.text;
+    edit.textContent = '编辑';
+    edit.onclick = () => { editing = row.id; input.value = row.text; input.focus(); };
+    del.textContent = '删除';
+    del.onclick = () => call('write', { op: 'delete', id: row.id });
+    li.append(text, edit, del);
+    list.append(li);
+  }
+};
+call('read', null);
+</script></html>

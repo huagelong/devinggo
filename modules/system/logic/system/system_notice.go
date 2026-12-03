@@ -60,7 +60,10 @@ func (s *sSystemNotice) GetPageList(ctx context.Context, req *model.PageListReq)
 }
 
 func (s *sSystemNotice) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemNoticeSearch) (rs []*res.SystemNotice, total int, err error) {
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	var entity []*entity.SystemNotice
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {
@@ -85,8 +88,8 @@ func (s *sSystemNotice) GetPageListForSearch(ctx context.Context, req *model.Pag
 	return
 }
 
-func (s *sSystemNotice) handleSearch(ctx context.Context, in *req.SystemNoticeSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemNotice) handleSearch(ctx context.Context, in *req.SystemNoticeSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 	if !g.IsEmpty(in.Title) {
 		m = m.Where("title like ?", "%"+in.Title+"%")
 	}
@@ -94,15 +97,7 @@ func (s *sSystemNotice) handleSearch(ctx context.Context, in *req.SystemNoticeSe
 	if !g.IsEmpty(in.Type) {
 		m = m.Where("type", in.Type)
 	}
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemNotice) Save(ctx context.Context, in *req.SystemNoticeSave, userId int64) (id int64, err error) {

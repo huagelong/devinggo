@@ -112,9 +112,9 @@ func (s *sSystemRole) Verify(r *ghttp.Request) bool {
 	return false
 }
 
-func (s *sSystemRole) handleRoleSearch(ctx context.Context, in *req.SystemRoleSearch, filterAdminRole bool) (m *gdb.Model) {
+func (s *sSystemRole) handleRoleSearch(ctx context.Context, in *req.SystemRoleSearch, filterAdminRole bool) (*gdb.Model, error) {
 
-	m = s.Model(ctx)
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Code) {
 		m = m.Where("code", in.Code)
@@ -130,15 +130,7 @@ func (s *sSystemRole) handleRoleSearch(ctx context.Context, in *req.SystemRoleSe
 	if filterAdminRole {
 		m = m.WhereNot("code", consts.SuperRoleKey)
 	}
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+" 23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 // GetList retrieves a list of system roles with optional filtering.
@@ -147,7 +139,10 @@ func (s *sSystemRole) GetList(ctx context.Context, in *req.SystemRoleSearch, fil
 		OrderBy:   "sort",
 		OrderType: "desc",
 	}
-	m := s.handleRoleSearch(ctx, in, filterAdminRole)
+	m, err := s.handleRoleSearch(ctx, in, filterAdminRole)
+	if err != nil {
+		return
+	}
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	err = m.Scan(&out)
 	if utils.IsError(err) {
@@ -158,7 +153,11 @@ func (s *sSystemRole) GetList(ctx context.Context, in *req.SystemRoleSearch, fil
 
 // GetPageList retrieves a paginated list of system roles with search criteria.
 func (s *sSystemRole) GetPageList(ctx context.Context, req *model.PageListReq, in *req.SystemRoleSearch, filterAdminRole bool) (rs []*res.SystemRole, total int, err error) {
-	m := s.handleRoleSearch(ctx, in, filterAdminRole).Handler(handler.FilterAuth)
+	m, err := s.handleRoleSearch(ctx, in, filterAdminRole)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	var postEntity []*entity.SystemRole
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&postEntity, &total)
 	if utils.IsError(err) {

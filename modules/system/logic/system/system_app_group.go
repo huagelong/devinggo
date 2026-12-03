@@ -44,7 +44,10 @@ func (s *sSystemAppGroup) Model(ctx context.Context) *gdb.Model {
 }
 
 func (s *sSystemAppGroup) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemAppGroupSearch) (rs []*res.SystemAppGroup, total int, err error) {
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	var entity []*entity.SystemAppGroup
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {
@@ -64,7 +67,11 @@ func (s *sSystemAppGroup) GetList(ctx context.Context, in *req.SystemAppGroupSea
 		OrderBy:   "created_at",
 		OrderType: "desc",
 	}
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	err = m.Scan(&out)
 	if utils.IsError(err) {
@@ -73,8 +80,8 @@ func (s *sSystemAppGroup) GetList(ctx context.Context, in *req.SystemAppGroupSea
 	return
 }
 
-func (s *sSystemAppGroup) handleSearch(ctx context.Context, in *req.SystemAppGroupSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemAppGroup) handleSearch(ctx context.Context, in *req.SystemAppGroupSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 	if !g.IsEmpty(in.Name) {
 		m = m.Where("name", in.Name)
 	}
@@ -82,15 +89,7 @@ func (s *sSystemAppGroup) handleSearch(ctx context.Context, in *req.SystemAppGro
 	if !g.IsEmpty(in.Status) {
 		m = m.Where("status", in.Status)
 	}
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemAppGroup) Save(ctx context.Context, in *req.SystemAppGroupSave) (id int64, err error) {

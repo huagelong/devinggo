@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { dialog as confirmationDialog } from '#/adapter/confirm-dialog';
 import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
 
 import type { MonitorApi } from '#/api/system/monitor';
@@ -29,7 +30,6 @@ import {
 } from '#/components/icons';
 import {
   Button,
-  DialogPlugin,
   Input,
   Popconfirm,
   Space,
@@ -190,7 +190,7 @@ async function handleDeleteKey(key: string) {
 }
 
 function handleClearAll() {
-  const dialog = DialogPlugin.confirm({
+  const dialog = confirmationDialog.confirm({
     header: $t('common.clearAllCache'),
     body: $t('system.monitor.cache.clearAllDangerBody', [
       cacheKeys.value.length,

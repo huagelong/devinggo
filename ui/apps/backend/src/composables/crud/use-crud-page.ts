@@ -3,9 +3,6 @@ import type { PageQuery, PageResponse } from '#/types/paging';
 
 import { reactive, ref } from 'vue';
 
-import { $t } from '@vben/locales';
-
-import { message } from '#/adapter/tdesign';
 import { logger } from '#/utils/logger';
 
 type RowKey = IdType;
@@ -30,7 +27,6 @@ interface UseCrudPageOptions<
     context: CrudPageContext,
   ) => Record<string, unknown>;
   defaultSearchForm: () => TSearchForm;
-  errorMessage?: string;
   fetchList: (
     params: CrudRequestParams,
     context: CrudPageContext,
@@ -112,7 +108,6 @@ export function useCrudPage<
     } catch (error) {
       if (requestId !== fetchRequestId) return;
       logger.error(error);
-      message.error(options.errorMessage ?? $t('common.listLoadFailed'));
       options.onFetchError?.(error);
     } finally {
       if (requestId === fetchRequestId) {

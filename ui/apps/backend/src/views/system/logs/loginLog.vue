@@ -12,7 +12,6 @@ import { onMounted, ref } from 'vue';
 import { $t } from '@vben/locales';
 import { Page } from '@vben/common-ui';
 
-import { message } from '#/adapter/tdesign';
 import { getLoginLogPageList } from '#/api/system/log';
 import { logger } from '#/utils/logger';
 
@@ -83,7 +82,7 @@ async function fetchTableData() {
     pagination.value.total = Number(response.pageInfo?.total || response.total || 0);
   } catch (error) {
     logger.error(error);
-    message.error($t('common.logFetchFailed'));
+
   } finally {
     loading.value = false;
   }

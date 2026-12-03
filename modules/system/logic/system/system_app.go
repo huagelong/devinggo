@@ -109,7 +109,10 @@ func (s *sSystemApp) BindApp(ctx context.Context, Id int64, ApiIds []int64) (err
 }
 
 func (s *sSystemApp) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemAppSearch) (rs []*res.SystemApp, total int, err error) {
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	var appList []*entity.SystemApp
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&appList, &total)
 	if utils.IsError(err) {
@@ -157,8 +160,8 @@ func (s *sSystemApp) GetApiList(ctx context.Context, id int64) (out []int64, err
 	return
 }
 
-func (s *sSystemApp) handleSearch(ctx context.Context, in *req.SystemAppSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemApp) handleSearch(ctx context.Context, in *req.SystemAppSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 	if !g.IsEmpty(in.AppName) {
 		m = m.Where("app_name", in.AppName)
 	}
@@ -174,7 +177,7 @@ func (s *sSystemApp) handleSearch(ctx context.Context, in *req.SystemAppSearch) 
 	if !g.IsEmpty(in.Status) {
 		m = m.Where("status", in.Status)
 	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemApp) Save(ctx context.Context, in *req.SystemAppSave, userId int64) (id int64, err error) {

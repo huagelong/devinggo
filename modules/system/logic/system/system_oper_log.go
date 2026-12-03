@@ -125,9 +125,9 @@ func (s *sSystemOperLog) Push(ctx context.Context) {
 	_, _ = s.Model(ctx).Data(systemOperLog).Insert()
 }
 
-func (s *sSystemOperLog) handleSearch(ctx context.Context, in *req.SystemOperLogSearch) (m *gdb.Model) {
+func (s *sSystemOperLog) handleSearch(ctx context.Context, in *req.SystemOperLogSearch) (*gdb.Model, error) {
 
-	m = s.Model(ctx)
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Ip) {
 		m = m.Where("ip", in.Ip)
@@ -144,19 +144,14 @@ func (s *sSystemOperLog) handleSearch(ctx context.Context, in *req.SystemOperLog
 	if !g.IsEmpty(in.ServiceName) {
 		m = m.Where("service_name like ? ", "%"+in.ServiceName+"%")
 	}
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemOperLog) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemOperLogSearch) (rs []*res.SystemOperLog, total int, err error) {
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	var entity []*entity.SystemOperLog
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {
