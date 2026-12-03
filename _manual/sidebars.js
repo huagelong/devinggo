@@ -1,1 +1,7 @@
-module.exports = { handbook: ['intro', {type:'category',label:'开发第一个模块',collapsed:false,items:['setup','schema','generate','frontend']}, {type:'category',label:'读懂项目',collapsed:false,items:['notice','worker','plugins']}, 'reference'] };
+module.exports = {
+  handbook: [
+    'intro', 'setup', 'generate', 'permissions', 'frontend', 'worker', 'deployment',
+    {type: 'category', label: '后端与扩展开发', items: ['architecture', 'schema', 'notice', 'cron', 'realtime', 'plugins']},
+    'reference',
+  ],
+};

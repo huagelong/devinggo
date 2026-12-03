@@ -26,3 +26,5 @@
 :focus-visible {outline:3px solid var(--ifm-color-primary);outline-offset:3px}
 ::selection {background:#c8e0ff;color:#122740}
 @media(min-width:997px) {.theme-doc-markdown {padding-block-start:1.4rem}.theme-doc-sidebar-container {background:var(--ifm-background-surface-color)}}
+/* 对话示例按阅读宽度换行，命令和代码保留原有排版。 */
+.theme-code-block.language-text pre code {white-space:pre-wrap;overflow-wrap:anywhere;}
