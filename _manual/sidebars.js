@@ -1,6 +1,6 @@
 module.exports = {
   handbook: [
-    'intro', 'setup',
+    'intro', 'lifecycle', 'setup',
     {type: 'category', label: '代码生成', link: {type:'doc', id:'generate'}, items: ['schema', 'architecture', 'notice']},
     'permissions', 'frontend',
     'worker',

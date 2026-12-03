@@ -79,3 +79,56 @@
   border-color: var(--prompt-border);
 }
 .theme-code-block.language-text:hover button.clean-btn { opacity: 1; }
+
+/* 有序步骤随阅读区宽度切换方向，箭头沿同一条阅读路径排列。 */
+.markdown .lifecycle-flow {
+  --flow-line: #53779f;
+  --flow-fill: #eef5fd;
+  list-style: none;
+  display: flex;
+  gap: 1.3rem;
+  padding: 0;
+  margin: 1rem 0;
+}
+[data-theme='dark'] .lifecycle-flow {
+  --flow-line: #96b8e2;
+  --flow-fill: #202e41;
+}
+.markdown .lifecycle-flow > li {
+  flex: 1 1 0;
+  position: relative;
+  margin: 0;
+  padding: .6rem .4rem;
+  border: 1px solid var(--flow-line);
+  border-radius: .35rem;
+  background: var(--flow-fill);
+  text-align: center;
+  align-content: center;
+  line-height: 1.45;
+}
+.lifecycle-flow > li + li::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 1.3rem;
+  height: 1px;
+  background: var(--flow-line);
+}
+.lifecycle-flow > li + li::after {
+  content: '';
+  position: absolute;
+  right: calc(100% + 2px);
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border: solid var(--flow-line);
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+@media (max-width: 720px) {
+  .markdown .lifecycle-flow { flex-direction: column; gap: .9rem; }
+  .markdown .lifecycle-flow > li { text-align: start; padding-inline: .85rem; }
+  .lifecycle-flow > li + li::before { top: auto; bottom: 100%; right: 50%; width: 1px; height: .9rem; }
+  .lifecycle-flow > li + li::after { top: auto; bottom: calc(100% + 2px); right: calc(50% - 2.5px); transform: rotate(135deg); }
+}
