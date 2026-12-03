@@ -2,6 +2,8 @@
 title: 命令与常见问题
 ---
 
+日常开发的 Make 目标、参数和依赖可在[Make 命令指南](./make.md)查询。
+
 ## 发给 AI
 
 ```text
@@ -16,7 +18,7 @@ title: 命令与常见问题
 | 任务 | 命令 | 预期结果 |
 | --- | --- | --- |
 | 查看应用入口 | `go run main.go help` | 列出服务和迁移命令 |
-| 枚举原生模块 | `go run ./hack/generator module:list` | 显示扫描到的模块 |
+| 枚举原生模块 | `make list-modules` | 显示扫描到的模块 |
 | 创建迁移 | `go run main.go migrate:create -name add_post_status` | 生成一对 up/down 文件 |
 | 应用迁移 | `go run main.go migrate:up` | 数据库版本前进到待应用的最后一版 |
 | 在练习库撤销最后一版 | `go run main.go migrate:down -n 1` | 执行最近一版的 down SQL |

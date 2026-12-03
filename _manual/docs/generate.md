@@ -13,9 +13,11 @@ title: 代码生成
 
 ## 预览生成范围
 
+请 AI 先通过 `make gen-help` 查生成器入口，再用下方 CLI 的 `--dry-run` 预览范围。确认后用 Make 生成。只生成后端时省略 `frontend`。[Make 参数速查](./make.md)
+
 ```bash
 go run ./hack/generator crud:generate -m=blog -t=blog_post -n=文章 --frontend --dry-run
-go run ./hack/generator crud:generate -m=blog -t=blog_post -n=文章 --frontend
+make gen-crud module=blog table=blog_post name=文章 frontend=1
 git status --short
 ```
 

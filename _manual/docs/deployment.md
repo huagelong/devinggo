@@ -10,6 +10,10 @@ title: 生产部署
 基于当前提交的 Dockerfile、docs/docker/start.sh、docs/devinggo.service 和 README，为我的 Linux 主机准备发布单。目标架构【填写】，部署方式【Docker 或二进制】，配置来自【挂载目录或密钥服务】。请输出构建命令、产物位置、迁移执行者、首次启动与升级的差异、日志检查及回滚步骤。先在预发布环境演练，逐项报告实际结果。
 ```
 
+## 让 AI 展开发布命令
+
+让 AI 先运行 `make -n build` 或 `make -n image TAG=release-test`，根据实际目标选择二进制或镜像构建。推送镜像对应 `make image.push`，集群发布对应 `make deploy`。发布前核对渲染的镜像、命名空间和 kubectl 上下文。[发布目标及参数](./make.md)
+
 ## Docker 的迁移发生在哪里
 
 在项目根目录可用 `docker build -t devinggo:候选版本 .` 构建镜像，将示例标签换成实际提交号。Dockerfile 的构建阶段使用容器用配置、执行 `make build` 并释放资源。当前 Dockerfile 复制的是 `linux_amd64` 产物，其他架构要先核对并适配构建目标。最终工作目录是 `/app`，应用端口是 `8070`。

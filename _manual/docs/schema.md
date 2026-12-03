@@ -16,8 +16,8 @@ title: 业务模块与数据库迁移
 在应用仓库根目录使用独立的 `blog` 模块和 `blog_post` 表。示例命令会写入当前工作树，在自己的开发分支执行。
 
 ```bash
-go run ./hack/generator module:create -name blog
-go run ./hack/generator module:validate -name blog
+make gen-module name=blog
+make validate-module name=blog
 go run main.go migrate:create -name create_blog_post
 ```
 
@@ -44,7 +44,7 @@ COMMENT ON COLUMN blog_post.status IS '文章状态';
 
 ```bash
 go run main.go migrate:up
-gf gen dao
+make dao
 ```
 
 检查 `internal/model/entity/blog_post.go`、`internal/model/do/blog_post.go` 和 `internal/dao/blog_post.go`。Entity 描述数据库行，DO 用于构造查询和写入，DAO 提供表及列的访问入口。业务校验放到请求模型和 Logic，以免重新生成时覆盖。

@@ -19,6 +19,8 @@ title: 前端开发
 
 ## 维护列表和表单
 
+让 AI 在改动后执行后台类型检查。需要验收嵌入服务的静态页面时，执行 `make ui.build` 并核对 `resource/public/admin` 的新产物。本地交互调试使用 `pnpm --dir ui dev:backend`。
+
 | 改动 | 入口 | 检查方法 |
 | --- | --- | --- |
 | 调整列、默认筛选值 | `schemas.ts`、`model.ts` | 修改列设置后，多选框仍存在 |

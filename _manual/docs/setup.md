@@ -21,8 +21,12 @@ gf -v
 node -v
 pnpm -v
 go mod download
-pnpm --dir ui install --frozen-lockfile
+make --version
+make gen-help
+make ui.install
 ```
+
+`make ui.install` 会安装 GoFrame CLI 并按锁文件安装前端依赖。运行开发服务时，`make run` 还会先生成 DAO 和 Service。首次搭建请先配好数据库并完成下文的迁移。[Make 目标与依赖](./make.md)
 
 ## 区分两份配置
 

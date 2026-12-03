@@ -14,7 +14,7 @@ title: 消息队列
 ## 生成任务处理器
 
 ```bash
-go run ./hack/generator worker:create -module blog -name PublishPost -type task
+make gen-worker module=blog worker=PublishPost type=task
 ```
 
 `task` 用于按需入队，`cron` 用于周期调度，`both` 生成两类相关文件。模块下 `worker/consts` 的类型标识连接生产端和消费端。对照 `modules/system/worker/server/test_worker.go`，处理器在 `init` 中通过 `worker.RegisterWorkerFunc` 注册。确认模块 Worker 经 `modules/bootstrap/worker` 导入，否则运行时找不到处理器。
