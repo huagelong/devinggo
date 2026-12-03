@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import ConfirmDialogHost from '#/components/crud/confirm-dialog-host.vue';
 import type { GlobalConfigProvider } from 'tdesign-vue-next';
 
 import { computed, onErrorCaptured, ref, watch } from 'vue';
@@ -91,5 +92,6 @@ const globalConfig = computed(() => {
       </div>
     </div>
     <RouterView />
+    <ConfirmDialogHost />
   </ConfigProvider>
 </template>

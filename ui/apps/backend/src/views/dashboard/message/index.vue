@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dialog as confirmationDialog } from '#/adapter/confirm-dialog';
 import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
 
 import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
@@ -14,7 +15,6 @@ import { $t } from '#/locales';
 import {
   Button,
   DateRangePicker,
-  DialogPlugin,
   Drawer,
   Input,
   MessagePlugin,
@@ -159,7 +159,7 @@ const handleBatchDelete = () => {
     MessagePlugin.warning($t('common.selectDataToDeleteFirst'));
     return;
   }
-  const dialog = DialogPlugin.confirm({
+  const dialog = confirmationDialog.confirm({
     header: $t('dashboard.message.confirmDeleteSelected'),
     body: $t('common.batchDeleteCountConfirm', [selectedRowKeys.value.length]),
     theme: 'danger',
@@ -174,7 +174,7 @@ const handleBatchDelete = () => {
 };
 
 const handleDelete = (row: MessageApi.QueueMessageItem) => {
-  const dialog = DialogPlugin.confirm({
+  const dialog = confirmationDialog.confirm({
     header: $t('dashboard.message.confirmDeleteSelected'),
     body: $t('common.deleteItemConfirm', [row.title]),
     theme: 'danger',

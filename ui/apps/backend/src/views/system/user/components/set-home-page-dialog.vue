@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import CrudModal from '#/components/crud/crud-modal.vue';
 import { $t } from '@vben/locales';
 
-import { Button, Dialog, Form, FormItem, Select } from 'tdesign-vue-next';
+import { Button, Form, FormItem, Select } from 'tdesign-vue-next';
 
 import type { DictOption } from '#/composables/crud/use-dict-options';
 
@@ -40,11 +41,10 @@ function handleCancel() {
 </script>
 
 <template>
-  <Dialog
+  <CrudModal
     :visible="visible"
-    width="520px"
-    :header="$t('system.user.setHomePage')"
-    destroy-on-close
+    class="w-[520px]"
+    :title="$t('system.user.setHomePage')"
     @update:visible="handleUpdateVisible"
   >
     <Form label-width="130px" layout="inline">
@@ -67,5 +67,5 @@ function handleCancel() {
         </Button>
       </div>
     </template>
-  </Dialog>
+  </CrudModal>
 </template>

@@ -1,0 +1,3 @@
+@import 'tdesign-vue-next/dist/tdesign.min.css';
+@import '../../apps/backend/src/styles/tdesign-overrides.css';
+* {box-sizing:border-box} body {margin:0;background:hsl(var(--background-deep));color:hsl(var(--foreground));font:14px/1.5 Inter,system-ui,sans-serif} main {min-height:100vh;padding:12px} h2 {margin:0} .flex {display:flex}.grid{display:grid}.items-center{align-items:center}.justify-center{justify-content:center}.gap-1{gap:4px}.gap-2{gap:8px}.h-px{height:1px}.h-full{height:100%}.w-full{width:100%}.p-3{padding:12px}

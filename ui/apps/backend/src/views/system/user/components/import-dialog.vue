@@ -1,8 +1,9 @@
 <script lang="ts" setup>
+import CrudModal from '#/components/crud/crud-modal.vue';
 import { $t } from '@vben/locales';
 
 import { DownloadIcon, UploadIcon } from '#/components/icons';
-import { Button, Dialog } from 'tdesign-vue-next';
+import { Button } from 'tdesign-vue-next';
 
 interface Props {
   visible: boolean;
@@ -38,12 +39,10 @@ function handleCancel() {
 </script>
 
 <template>
-  <Dialog
+  <CrudModal
     :visible="visible"
-    width="420px"
-    :header="$t('common.import')"
-    destroy-on-close
-    :close-on-overlay-click="true"
+    class="w-[420px]"
+    :title="$t('common.import')"
     @update:visible="handleUpdateVisible"
   >
     <div class="flex flex-col gap-4">
@@ -59,22 +58,16 @@ function handleCancel() {
           <template #icon><DownloadIcon /></template>
           {{ $t('common.importTemplate') }}
         </Button>
-        <Button
-          theme="primary"
-          :loading="importLoading"
-          @click="handleImport"
-        >
-          <template #icon><UploadIcon /></template>
-          {{ $t('common.import') }}
-        </Button>
+
       </div>
     </div>
     <template #footer>
-      <div class="flex justify-end">
+      <div class="flex justify-end gap-2">
         <Button theme="default" @click="handleCancel">
           {{ $t('common.cancel') }}
         </Button>
+        <Button theme="primary" :loading="importLoading" @click="handleImport"><template #icon><UploadIcon /></template>{{ $t('common.import') }}</Button>
       </div>
     </template>
-  </Dialog>
+  </CrudModal>
 </template>

@@ -1,0 +1,8 @@
+{
+  "abi": 1,
+  "pageAbi": 2,
+  "id": "test-checklist",
+  "title": "测试清单",
+  "version": 3,
+  "description": "新增、搜索、编辑和删除自己的测试项。"
+}

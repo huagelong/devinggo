@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import CrudModal from '#/components/crud/crud-modal.vue';
 import CrudTableFrame from '#/components/crud/crud-table-frame.vue';
 
 import { logger } from '#/utils/logger';
@@ -10,7 +11,6 @@ import { $t } from '@vben/locales';
 
 import {
   Button,
-  Dialog,
   Form,
   FormItem,
   Input,
@@ -182,12 +182,11 @@ watch(
 </script>
 
 <template>
-  <Dialog
+  <CrudModal
     v-model:visible="dialogVisible"
-    :header="$t('system.notice.selectUser')"
-    width="1200px"
-    :close-on-overlay-click="false"
-    :footer="false"
+    @confirm="handleConfirm"
+    :title="$t('system.notice.selectUser')"
+    class="w-[1200px]"
   >
     <div class="space-y-4">
       <div class="rounded-md bg-card p-4">
@@ -286,14 +285,7 @@ watch(
         />
       </CrudTableFrame>
 
-      <div class="flex justify-end gap-2">
-        <Button theme="default" variant="outline" @click="dialogVisible = false">
-          {{ $t('common.cancel') }}
-        </Button>
-        <Button theme="primary" @click="handleConfirm">
-          {{ $t('common.confirm') }}
-        </Button>
-      </div>
+
     </div>
-  </Dialog>
+  </CrudModal>
 </template>

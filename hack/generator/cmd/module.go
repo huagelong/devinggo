@@ -55,6 +55,9 @@ var (
 				return nil
 			}
 
+			if parser.GetOpt("runtime") != nil {
+				return fmt.Errorf("module:create does not accept -runtime; use plugin:create for plugins")
+			}
 			g.Log().Infof(ctx, "开始创建模块: %s", moduleName)
 
 			// 创建模块创建器
