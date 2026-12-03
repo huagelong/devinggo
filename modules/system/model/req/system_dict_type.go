@@ -7,9 +7,10 @@
 package req
 
 type SystemDictTypeSearch struct {
-	Code   string `json:"code"`
-	Name   string `json:"name"`
-	Status int    `json:"status"`
+	CreatedAt []string `json:"created_at" dc:"创建日期范围，含首尾两天"`
+	Code      string   `json:"code"`
+	Name      string   `json:"name"`
+	Status    int      `json:"status"`
 }
 
 type SystemDictTypeSave struct {

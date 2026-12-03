@@ -52,7 +52,10 @@ func (s *sSystemDictData) GetList(ctx context.Context, listReq *model.ListReq, i
 
 	_ = mergo.Merge(&listReq, inReq)
 	listReq.Select = "id, label as title, value as key, code"
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	err = orm.NewQuery(m).WithListReq(listReq).ScanAll(&out)
 	if utils.IsError(err) {
 		return nil, err
@@ -61,7 +64,11 @@ func (s *sSystemDictData) GetList(ctx context.Context, listReq *model.ListReq, i
 }
 
 func (s *sSystemDictData) GetPageList(ctx context.Context, req *model.PageListReq, in *req.SystemDictDataSearch) (rs []*res.SystemDictDataFull, total int, err error) {
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	var entity []*entity.SystemDictData
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {
@@ -162,9 +169,9 @@ func (s *sSystemDictData) NumberOperation(ctx context.Context, id int64, numberN
 	return
 }
 
-func (s *sSystemDictData) handleSearch(ctx context.Context, in *req.SystemDictDataSearch) (m *gdb.Model) {
+func (s *sSystemDictData) handleSearch(ctx context.Context, in *req.SystemDictDataSearch) (*gdb.Model, error) {
 
-	m = s.Model(ctx)
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Code) {
 		m = m.Where("code", in.Code)
@@ -186,14 +193,5 @@ func (s *sSystemDictData) handleSearch(ctx context.Context, in *req.SystemDictDa
 		m = m.Where("label like ? ", "%"+in.Label+"%")
 	}
 
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }

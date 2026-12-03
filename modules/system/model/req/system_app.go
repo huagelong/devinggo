@@ -7,10 +7,11 @@
 package req
 
 type SystemAppSearch struct {
-	AppName string `json:"app_name"`
-	AppId   string `json:"app_id"`
-	GroupId int64  `json:"group_id"`
-	Status  int    `json:"status"`
+	CreatedAt []string `json:"created_at" dc:"创建日期范围，含首尾两天"`
+	AppName   string   `json:"app_name"`
+	AppId     string   `json:"app_id"`
+	GroupId   int64    `json:"group_id"`
+	Status    int      `json:"status"`
 }
 
 type SystemAppSave struct {

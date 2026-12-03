@@ -122,10 +122,10 @@ func (s *sDashboard) GetLoginChart(ctx context.Context, days int) (chartData map
 	// 查询每天的登录次数
 	for _, dateStr := range xAxis {
 		dayStart := gtime.NewFromStr(dateStr + " 00:00:00")
-		dayEnd := gtime.NewFromStr(dateStr + " 23:59:59")
+		nextDay := dayStart.AddDate(0, 0, 1)
 
 		count, err := dao.SystemLoginLog.Ctx(ctx).
-			Where("login_time >= ? AND login_time <= ?", dayStart, dayEnd).
+			Where("login_time >= ? AND login_time < ?", dayStart, nextDay).
 			Count()
 		if utils.IsError(err) {
 			g.Log().Error(ctx, "查询登录日志失败:", err)

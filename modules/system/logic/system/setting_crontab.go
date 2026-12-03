@@ -56,7 +56,11 @@ func (s *sSettingCrontab) GetValidateCron(ctx context.Context) (rs []*res.Settin
 }
 
 func (s *sSettingCrontab) GetPageList(ctx context.Context, req *model.PageListReq, in *req.SettingCrontabSearch) (rs []*res.SettingCrontab, total int, err error) {
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	var entity []*entity.SettingCrontab
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {
@@ -71,9 +75,9 @@ func (s *sSettingCrontab) GetPageList(ctx context.Context, req *model.PageListRe
 	return
 }
 
-func (s *sSettingCrontab) handleSearch(ctx context.Context, in *req.SettingCrontabSearch) (m *gdb.Model) {
+func (s *sSettingCrontab) handleSearch(ctx context.Context, in *req.SettingCrontabSearch) (*gdb.Model, error) {
 
-	m = s.Model(ctx)
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Type) {
 		m = m.Where("type", in.Type)
@@ -86,15 +90,7 @@ func (s *sSettingCrontab) handleSearch(ctx context.Context, in *req.SettingCront
 	if !g.IsEmpty(in.Name) {
 		m = m.Where("name like ? ", "%"+in.Name+"%")
 	}
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSettingCrontab) Save(ctx context.Context, in *req.SettingCrontabSave) (id int64, err error) {
@@ -196,7 +192,11 @@ func (s *sSettingCrontab) Recovery(ctx context.Context, ids []int64) (err error)
 }
 
 func (s *sSettingCrontab) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SettingCrontabSearch) (rs []*res.SettingCrontab, total int, err error) {
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	var entity []*entity.SettingCrontab
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {

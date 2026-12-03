@@ -72,7 +72,8 @@ export namespace UploadApi {
   }
 
   export interface ListQuery extends Partial<PageQuery> {
-    created_at?: string[];
+    minDate?: string;
+    maxDate?: string;
     mime_type?: string;
     origin_name?: string;
     storage_mode?: number;

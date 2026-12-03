@@ -45,7 +45,10 @@ func (s *sSystemApiGroup) Model(ctx context.Context) *gdb.Model {
 }
 
 func (s *sSystemApiGroup) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemApiGroupSearch) (rs []*res.SystemApiGroup, total int, err error) {
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	var entity []*entity.SystemApiGroup
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {
@@ -82,7 +85,11 @@ func (s *sSystemApiGroup) GetList(ctx context.Context, in *req.SystemApiGroupSea
 		OrderBy:   fmt.Sprintf(`"%s"."%s"`, dao.SystemApiGroup.Table(), dao.SystemApiGroup.Columns().CreatedBy),
 		OrderType: "desc",
 	}
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	err = m.Scan(&out)
 	if utils.IsError(err) {
@@ -106,8 +113,8 @@ func (s *sSystemApiGroup) GetList(ctx context.Context, in *req.SystemApiGroupSea
 	return
 }
 
-func (s *sSystemApiGroup) handleSearch(ctx context.Context, in *req.SystemApiGroupSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemApiGroup) handleSearch(ctx context.Context, in *req.SystemApiGroupSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 	if !g.IsEmpty(in.Name) {
 		m = m.Where("name", in.Name)
 	}
@@ -115,7 +122,7 @@ func (s *sSystemApiGroup) handleSearch(ctx context.Context, in *req.SystemApiGro
 	if !g.IsEmpty(in.Status) {
 		m = m.Where("status", in.Status)
 	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemApiGroup) Save(ctx context.Context, in *req.SystemApiGroupSave) (id int64, err error) {

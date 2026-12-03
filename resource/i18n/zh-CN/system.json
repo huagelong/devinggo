@@ -3,6 +3,7 @@
   "Internal Error": "内部错误",
   "Validation Failed": "验证失败",
   "Database Operation Error": "数据库操作错误",
+  "Invalid date range": "日期范围无效",
   "Invalid Parameter": "无效参数",
   "Missing Parameter": "缺少参数",
   "Invalid Operation": "无效操作",

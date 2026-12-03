@@ -111,7 +111,6 @@ async function fetchLogList() {
   } catch (error) {
     if (version !== queryVersion) return;
     logger.error(error);
-    message.error($t('common.logFetchFailed'));
   } finally {
     if (version === queryVersion) loading.value = false;
   }

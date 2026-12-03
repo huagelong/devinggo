@@ -118,8 +118,8 @@ func (s *sSystemDept) treeList(nodes []entity.SystemDept) (tree []*res.SystemDep
 	return
 }
 
-func (s *sSystemDept) handleSearch(ctx context.Context, in *req.SystemDeptSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemDept) handleSearch(ctx context.Context, in *req.SystemDeptSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Status) {
 		m = m.Where("status", in.Status)
@@ -141,16 +141,7 @@ func (s *sSystemDept) handleSearch(ctx context.Context, in *req.SystemDeptSearch
 		m = m.Where("level like ? ", "%,"+in.Level+",%")
 	}
 
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemDept) GetList(ctx context.Context, in *req.SystemDeptSearch) (out []*res.SystemDept, err error) {
@@ -158,7 +149,10 @@ func (s *sSystemDept) GetList(ctx context.Context, in *req.SystemDeptSearch) (ou
 		OrderBy:   "sort",
 		OrderType: "desc",
 	}
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	err = m.Scan(&out)
 	if utils.IsError(err) {
@@ -171,7 +165,10 @@ func (s *sSystemDept) GetListTreeList(ctx context.Context, in *req.SystemDeptSea
 	inReq := &model.ListReq{
 		Recycle: in.Recycle,
 	}
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	systemDeptEntity := []entity.SystemDept{}
 	err = m.Order("parent_id, sort desc").Scan(&systemDeptEntity)
@@ -189,7 +186,10 @@ func (s *sSystemDept) GetRecycleTreeList(ctx context.Context, in *req.SystemDept
 	inReq := &model.ListReq{
 		Recycle: in.Recycle,
 	}
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	systemDeptEntity := []entity.SystemDept{}
 	err = m.Order("parent_id, sort desc").Scan(&systemDeptEntity)
@@ -231,7 +231,10 @@ func (s *sSystemDept) GetTreeList(ctx context.Context, in *req.SystemDeptSearch)
 	inReq := &model.ListReq{
 		Recycle: in.Recycle,
 	}
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	systemDeptEntity := []entity.SystemDept{}
 	err = m.Order("parent_id, sort desc").Scan(&systemDeptEntity)

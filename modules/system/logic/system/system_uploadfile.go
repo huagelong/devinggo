@@ -62,7 +62,10 @@ func (s *sSystemUploadfile) GetPageList(ctx context.Context, in *model.PageListR
 	}
 
 	if !g.IsEmpty(params.MinDate) && !g.IsEmpty(params.MaxDate) {
-		m = m.WhereBetween("created_at", params.MinDate+" 00:00:00", params.MaxDate+" 23:59:59")
+		m, err = whereDateRange(m, "created_at", []string{params.MinDate, params.MaxDate})
+		if err != nil {
+			return
+		}
 	}
 
 	err = orm.NewQuery(m).WithPageListReq(in).ScanAndCount(&out, &total)

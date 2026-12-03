@@ -63,7 +63,10 @@ func (s *sSystemUser) GetPageList(ctx context.Context, req *model.PageListReq) (
 
 // GetPageListForSearch retrieves a paginated list of system users with search criteria.
 func (s *sSystemUser) GetPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemUserSearch) (res []*res.SystemUser, total int, err error) {
-	m := s.handleUserSearch(ctx, in)
+	m, err := s.handleUserSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	req.OrderBy = dao.SystemUser.Columns().Id
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&res, &total)
 	if utils.IsError(err) {
@@ -74,7 +77,10 @@ func (s *sSystemUser) GetPageListForSearch(ctx context.Context, req *model.PageL
 
 // GetOnlineUserPageListForSearch retrieves a paginated list of currently online users with search criteria.
 func (s *sSystemUser) GetOnlineUserPageListForSearch(ctx context.Context, req *model.PageListReq, in *req.SystemUserSearch) (res []*res.SystemUser, total int, err error) {
-	m := s.handleUserSearch(ctx, in)
+	m, err := s.handleUserSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	r := request.GetHttpRequest(ctx)
 	userApps, err := service.Token().GetAllUserIds(r)
 	if utils.IsError(err) {
@@ -105,7 +111,10 @@ func (s *sSystemUser) GetOnlineUserPageListForSearch(ctx context.Context, req *m
 
 // GetExportList retrieves a list of system users for export purposes.
 func (s *sSystemUser) GetExportList(ctx context.Context, req *model.ListReq, in *req.SystemUserSearch) (res []*res.SystemUserExport, err error) {
-	m := s.handleUserSearch(ctx, in)
+	m, err := s.handleUserSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	err = orm.NewQuery(m).WithListReq(req).ScanAll(&res)
 	if utils.IsError(err) {
 		return
@@ -127,8 +136,8 @@ func (s *sSystemUser) ExistsByUsername(ctx context.Context, username string) (rs
 	return count > 0, err
 }
 
-func (s *sSystemUser) handleUserSearch(ctx context.Context, in *req.SystemUserSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemUser) handleUserSearch(ctx context.Context, in *req.SystemUserSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 	if !g.IsEmpty(in.Status) {
 		m = m.WherePrefix(dao.SystemUser.Table(), dao.SystemUser.Columns().Status, in.Status)
 	}
@@ -148,14 +157,6 @@ func (s *sSystemUser) handleUserSearch(ctx context.Context, in *req.SystemUserSe
 	if !g.IsEmpty(in.Username) && in.FilterSuperAdmin {
 		supserAdminId := s.GetSupserAdminId(ctx)
 		m = m.WherePrefixNot(dao.SystemUser.Table(), dao.SystemUser.Columns().Id, supserAdminId)
-	}
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WherePrefixGTE(dao.SystemUser.Table(), dao.SystemUser.Columns().CreatedAt, in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WherePrefixLTE(dao.SystemUser.Table(), dao.SystemUser.Columns().CreatedAt, in.CreatedAt[1]+" 23:59:59")
-		}
 	}
 
 	if !g.IsEmpty(in.UserIds) {
@@ -203,7 +204,7 @@ func (s *sSystemUser) handleUserSearch(ctx context.Context, in *req.SystemUserSe
 		}
 	}
 
-	return
+	return whereDateRange(m, dao.SystemUser.Table()+"."+dao.SystemUser.Columns().CreatedAt, in.CreatedAt)
 }
 
 // GetInfoById retrieves basic user information by user ID.

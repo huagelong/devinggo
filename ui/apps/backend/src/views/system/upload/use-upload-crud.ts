@@ -37,10 +37,13 @@ export function useUploadCrud() {
     const requestId = ++fetchRequestId;
     loading.value = true;
     try {
+      const { created_at, ...filters } = searchForm;
       const response = await getUploadPageList({
         page: pagination.current,
         pageSize: pagination.pageSize,
-        ...searchForm,
+        ...filters,
+        minDate: created_at?.[0],
+        maxDate: created_at?.[1],
       });
       if (requestId !== fetchRequestId) return;
       tableData.value = response.items ?? [];
@@ -50,7 +53,6 @@ export function useUploadCrud() {
       if (import.meta.env.DEV) {
         logger.error(error);
       }
-      message.error($t('common.listLoadFailed'));
     } finally {
       if (requestId === fetchRequestId) {
         loading.value = false;
@@ -106,7 +108,6 @@ export function useUploadCrud() {
       await getFileInfoApi({ id: row.id });
     } catch (error) {
       logger.error(error);
-      message.error($t('common.listLoadFailed'));
     }
   };
 

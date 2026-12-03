@@ -50,8 +50,8 @@ func (s *sSystemPost) Model(ctx context.Context) *gdb.Model {
 	return s.GenericService.Model(ctx)
 }
 
-func (s *sSystemPost) handlePostSearch(ctx context.Context, in *req.SystemPostSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemPost) handlePostSearch(ctx context.Context, in *req.SystemPostSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 	if !g.IsEmpty(in.Code) {
 		m = m.Where("code", in.Code)
 	}
@@ -62,15 +62,7 @@ func (s *sSystemPost) handlePostSearch(ctx context.Context, in *req.SystemPostSe
 	if !g.IsEmpty(in.Name) {
 		m = m.Where("name like ? ", "%"+in.Name+"%")
 	}
-	if !g.IsEmpty(in.CreatedAt) {
-		if len(in.CreatedAt) > 0 {
-			m = m.WhereGTE("created_at", in.CreatedAt[0]+" 00:00:00")
-		}
-		if len(in.CreatedAt) > 1 {
-			m = m.WhereLTE("created_at", in.CreatedAt[1]+"23:59:59")
-		}
-	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 func (s *sSystemPost) GetList(ctx context.Context, in *req.SystemPostSearch) (out []*res.SystemPost, err error) {
@@ -78,7 +70,11 @@ func (s *sSystemPost) GetList(ctx context.Context, in *req.SystemPostSearch) (ou
 		OrderBy:   "sort",
 		OrderType: "desc",
 	}
-	m := s.handlePostSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handlePostSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	m = orm.NewQuery(m).WithListReq(inReq).Build()
 	err = m.Scan(&out)
 	if utils.IsError(err) {
@@ -88,7 +84,11 @@ func (s *sSystemPost) GetList(ctx context.Context, in *req.SystemPostSearch) (ou
 }
 
 func (s *sSystemPost) GetPageList(ctx context.Context, req *model.PageListReq, in *req.SystemPostSearch) (rs []*res.SystemPost, total int, err error) {
-	m := s.handlePostSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handlePostSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	var postEntity []*entity.SystemPost
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&postEntity, &total)
 	if utils.IsError(err) {

@@ -78,14 +78,9 @@ func (s *sSystemQueueMessage) GetPageList(ctx context.Context, req *model.PageLi
 		m = m.WherePrefixLike(dao.SystemQueueMessage.Table(), dao.SystemQueueMessage.Columns().Title, "%"+title+"%")
 	}
 
-	if !g.IsEmpty(createdAtArr) {
-		if len(createdAtArr) > 0 {
-			m = m.WherePrefixGTE(dao.SystemQueueMessage.Table(), dao.SystemQueueMessage.Columns().CreatedAt, createdAtArr[0]+" 00:00:00")
-		}
-
-		if len(createdAtArr) > 1 {
-			m = m.WherePrefixLTE(dao.SystemQueueMessage.Table(), dao.SystemQueueMessage.Columns().CreatedAt, createdAtArr[1]+"23:59:59")
-		}
+	m, err = whereDateRange(m, dao.SystemQueueMessage.Table()+"."+dao.SystemQueueMessage.Columns().CreatedAt, createdAtArr)
+	if err != nil {
+		return
 	}
 
 	m = m.WherePrefix(dao.SystemQueueMessageReceive.Table(), dao.SystemQueueMessageReceive.Columns().UserId, userId)

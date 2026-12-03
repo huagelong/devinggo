@@ -25,7 +25,7 @@ export function useAttachmentCrud() {
       if (form.mime_type) params.mime_type = form.mime_type;
       if (form.storage_mode !== undefined) params.storage_mode = form.storage_mode;
       if (form.created_at?.length === 2 && form.created_at[0]) {
-        params.created_at = form.created_at;
+        [params.minDate, params.maxDate] = form.created_at;
       }
       return params as Record<string, unknown>;
     },

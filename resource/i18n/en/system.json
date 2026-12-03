@@ -3,6 +3,7 @@
   "Internal Error": "internal error",
   "Validation Failed": "validation failed",
   "Database Operation Error": "database operation error",
+  "Invalid date range": "Invalid date range",
   "Invalid Parameter": "invalid parameter",
   "Missing Parameter": "missing parameter",
   "Invalid Operation": "invalid operation",

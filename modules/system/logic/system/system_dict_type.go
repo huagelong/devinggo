@@ -52,7 +52,11 @@ func (s *sSystemDictType) Model(ctx context.Context) *gdb.Model {
 }
 
 func (s *sSystemDictType) GetPageList(ctx context.Context, req *model.PageListReq, in *req.SystemDictTypeSearch) (rs []*res.SystemDictType, total int, err error) {
-	m := s.handleSearch(ctx, in).Handler(handler.FilterAuth)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
+	m = m.Handler(handler.FilterAuth)
 	var entity []*entity.SystemDictType
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&entity, &total)
 	if utils.IsError(err) {
@@ -73,7 +77,10 @@ func (s *sSystemDictType) GetList(ctx context.Context, listReq *model.ListReq, i
 		OrderType: "desc",
 	}
 	_ = mergo.Merge(&listReq, inReq)
-	m := s.handleSearch(ctx, in)
+	m, err := s.handleSearch(ctx, in)
+	if err != nil {
+		return
+	}
 	err = orm.NewQuery(m).WithListReq(listReq).ScanAll(&out)
 	if utils.IsError(err) {
 		return nil, err
@@ -143,8 +150,8 @@ func (s *sSystemDictType) RealDelete(ctx context.Context, ids []int64) (err erro
 	return
 }
 
-func (s *sSystemDictType) handleSearch(ctx context.Context, in *req.SystemDictTypeSearch) (m *gdb.Model) {
-	m = s.Model(ctx)
+func (s *sSystemDictType) handleSearch(ctx context.Context, in *req.SystemDictTypeSearch) (*gdb.Model, error) {
+	m := s.Model(ctx)
 
 	if !g.IsEmpty(in.Status) {
 		m = m.Where("status", in.Status)
@@ -155,7 +162,7 @@ func (s *sSystemDictType) handleSearch(ctx context.Context, in *req.SystemDictTy
 	if !g.IsEmpty(in.Name) {
 		m = m.Where("name like ? ", "%"+in.Name+"%")
 	}
-	return
+	return whereDateRange(m, "created_at", in.CreatedAt)
 }
 
 // GetById 由 GenericService 提供，此处声明用于接口生成
