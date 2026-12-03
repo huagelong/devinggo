@@ -8,6 +8,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,31 +33,22 @@ var (
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
 			CmdInit(ctx, parser)
 
-			if err != nil {
-				g.Log().Panic(ctx, err)
-			}
-			opts := gcmd.GetOpt("n")
 			m := migrateDB(ctx)
-			if opts == nil {
-				if err := m.Up(); err != nil {
-					defer m.Close()
-					return err
-				} else {
-					g.Log().Debug(ctx, "migrations database up success")
-				}
-			} else {
-				limit := opts.Int()
-				if limit >= 0 {
-					if err := m.Steps(limit); err != nil {
-						defer m.Close()
-						return err
-					} else {
-						g.Log().Debug(ctx, "migrations database up success")
-					}
-				}
-			}
 			defer m.Close()
-			return
+			if opts := gcmd.GetOpt("n"); opts != nil {
+				if limit := opts.Int(); limit >= 0 {
+					return m.Steps(limit)
+				}
+				return nil
+			}
+			if err := m.Up(); errors.Is(err, migrate.ErrNoChange) {
+				g.Log().Info(ctx, "database migrations already up to date")
+				return nil
+			} else if err != nil {
+				return err
+			}
+			g.Log().Info(ctx, "database migrations applied")
+			return nil
 		},
 	}
 

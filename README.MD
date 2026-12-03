@@ -152,6 +152,8 @@ go run main.go                                                          # 启动
 
 ### Docker
 
+使用镜像默认启动命令时，容器每次启动先执行 `./devinggo migrate:up`。迁移成功或数据库已是当前版本后才启动 HTTP 和 Worker。迁移失败时容器退出，原因见容器日志。使用 Docker Compose 时保留镜像默认命令即可。
+
 ```text
 # 使用codex
 
