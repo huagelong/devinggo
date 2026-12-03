@@ -4,8 +4,8 @@
 <p align="center">
  <img src="https://svg.hamm.cn/badge.svg?key=License&value=Apache-2.0%20%2F%20MIT" />
   <img src="https://svg.hamm.cn/badge.svg?key=Version&value=2.0.0%20LTS" />
-	<img src="https://img.shields.io/badge/goframe-2.9-green" alt="goframe">
-	<img src="https://img.shields.io/badge/golang-1.23.4-blue" alt="golang">
+	<img src="https://img.shields.io/badge/goframe-2.10-green" alt="goframe">
+	<img src="https://img.shields.io/badge/golang-1.25.0-blue" alt="golang">
 	<img src="https://img.shields.io/badge/postgresql-13%2B-blue" alt="postgresql">
 </p>
 <p  align="center">
@@ -16,7 +16,7 @@
 
 ## 简介
 
-`DevingGo` 是基于 **GoFrame v2.9** 的企业级前后端一体化开发框架，采用模块化架构，内置权限管理、代码生成、任务调度等功能，支持 **Vibe Coding**（AI 辅助编程）一键生成前后端代码。
+`DevingGo` 是基于 **GoFrame v2.10** 的企业级前后端一体化开发框架，采用模块化架构，内置权限管理、代码生成、任务调度等功能，支持 **Vibe Coding**（AI 辅助编程）一键生成前后端代码。
 
 **核心特性：**
 
@@ -42,9 +42,9 @@
 
 ## 技术栈
 
-| 类别 | 后端 | 前端 (admin-ui) |
+| 类别 | 后端 | 前端 (ui) |
 |------|------|------|
-| 核心 | GoFrame v2.9 / Go 1.23.4 | Vue 3 + TypeScript |
+| 核心 | GoFrame v2.10 / Go 1.25.0 | Vue 3 + TypeScript |
 | 数据库 | PostgreSQL >= 13 | — |
 | 缓存/队列 | Redis >= 5 / Asynq v0.24.1 | — |
 | 构建 | — | Vite |
@@ -58,9 +58,10 @@ devinggo/
 ├── api/                    # 全局 API 定义
 ├── internal/               # 内部核心（cmd/controller/logic/service/dao/model/router）
 ├── modules/                # 业务模块（插件化，含 system 核心模块）
-├── admin-ui/               # 前端管理界面（Vue3 + Vite）
+├── ui/               # 前端管理界面（Vue3 + Vite）
 ├── hack/generator/         # 代码生成器
-├── .codex/skills/          # Codex Skill 配置（AI 代码生成）
+├── .agents/skills/          # AI Skill 真源（Agent Skills 开放标准，Codex / opencode 等直接可用）
+├── .claude/skills/          # Claude Code Skill 副本（make skills 生成）
 ├── manifest/config/        # 配置文件
 ├── resource/               # 静态资源（i18n / migrations / public）
 └── main.go                 # 程序入口
@@ -70,13 +71,26 @@ devinggo/
 
 ## AI 大模型一键初始化
 
-> **推荐使用 Codex。** 本项目内置两个 Skill：`devinggo-project-init`（环境检查与项目初始化）和 `devinggo-generator`（代码生成）。
-> 在 Codex 中直接使用下列提示词即可；使用其他 AI 工具时，请将 `.codex/skills/` 下的 Skill 文件配置到对应工具，并保留 Skill 名称。
+> **推荐使用 Codex 或 Claude Code。** 本项目内置两个 Skill：`devinggo-project-init`（环境检查与项目初始化）和 `devinggo-generator`（代码生成）。
+> Skill 真源位于 `.agents/skills/`（[Agent Skills 开放标准](https://agentskills.io)），Codex、opencode 等支持该标准的工具开箱可用；Claude Code 使用仓库内已生成的 `.claude/skills/` 副本。
+> 修改 Skill 后请运行 `make skills` 同步副本，`make skills.check` 可校验两侧一致（可接入 CI）。
+
+| 工具 | 调用方式 |
+|------|----------|
+| Codex | `$devinggo-project-init` / `$devinggo-generator` |
+| Claude Code | `/devinggo-project-init` / `/devinggo-generator`（或自然语言自动触发） |
+| opencode 等其他支持 Agent Skills 的工具 | 按描述自动触发，或手动引用 `SKILL.md` |
 
 **使用codex初始化环境与服务：**
 
 ```text
 使用 $devinggo-project-init 帮我检查本机环境，配置 DevingGo，初始化数据库，并启动后端、Worker 和前端服务。
+```
+
+**使用 Claude Code 初始化环境与服务：**
+
+```text
+/devinggo-project-init 帮我检查本机环境，配置 DevingGo，初始化数据库，并启动后端、Worker 和前端服务。
 ```
 
 该 Skill 会检查 Go、GoFrame CLI、Node、pnpm、PostgreSQL、Redis、Make 等依赖，缺失时提示安装，并在迁移、安装依赖、启动服务前说明影响范围。
@@ -85,7 +99,7 @@ devinggo/
 
 ### 环境要求
 
-Go >= 1.23.4、PostgreSQL >= 13、Redis >= 5、Make（推荐）
+Go >= 1.25.0、PostgreSQL >= 13、Redis >= 5、Make（推荐）
 
 > Windows 需安装 make，可通过 [Chocolatey](https://chocolatey.org/)、[Scoop](https://scoop.sh/) 或下载 [MinGW](https://www.mingw-w64.org/) make 并加入 PATH。
 
@@ -176,19 +190,19 @@ make build              # 产物输出到 bin/<version>/<os>_<arch>/
 - **响应**：`{ code, message, data, timestamp }`
 - **分页**：`page`（页码）、`pageSize`（每页数量）
 
-### 代码生成（Codex Skill）
+### 代码生成（AI Skill）
 
-创建模块、生成 CRUD、创建 Worker 任务均可通过 Skill 完成：
+创建模块、生成 CRUD、创建 Worker 任务均可通过 Skill 完成（Codex 用 `$devinggo-generator`，Claude Code 用 `/devinggo-generator`）：
 
 ```text
-使用 $devinggo-generator 创建名为 blog 的新模块。
-使用 $devinggo-generator 为 system 模块的 system_user 表生成用户 CRUD 代码。
-使用 $devinggo-generator 在 system 模块创建名为 SendEmail 的异步任务。
-使用 $devinggo-generator 导出 / 导入模块。
-使用 $devinggo-generator 查看支持的代码生成能力。
+使用 devinggo-generator 创建名为 blog 的新模块。
+使用 devinggo-generator 为 system 模块的 system_user 表生成用户 CRUD 代码。
+使用 devinggo-generator 在 system 模块创建名为 SendEmail 的异步任务。
+使用 devinggo-generator 导出 / 导入模块。
+使用 devinggo-generator 查看支持的代码生成能力。
 ```
 
-> 也可使用 `$devinggo-project-init` 执行数据库迁移、查看迁移状态、启动服务、更新 DAO/Service 接口等操作。详见 [代码生成工具](hack/generator/README.md) 和 [Skill 配置](.codex/skills/devinggo-generator/SKILL.md)。
+> 也可使用 `devinggo-project-init` 执行数据库迁移、查看迁移状态、启动服务、更新 DAO/Service 接口等操作。详见 [代码生成工具](hack/generator/README.md) 和 [Skill 配置](.agents/skills/devinggo-generator/SKILL.md)。
 
 ## 配置说明
 
@@ -222,14 +236,14 @@ asynq:
 | 启用调试 | `database.default.debug: true` |
 | 迁移失败 | 检查 PostgreSQL 配置，查看 `logs/` 日志 |
 | JWT 过期时间 | 修改 `jwt.expire`（秒） |
-| Worker 不执行 | 用 `$devinggo-project-init` 检查 Worker 与 Redis 连接 |
+| Worker 不执行 | 用 `devinggo-project-init` Skill 检查 Worker 与 Redis 连接 |
 | API 返回 401 | Token 过期，重新登录 |
 
 ## 交流与协议
 
 - **QQ群**：483122520 ｜ 感谢 [GoFrame](https://github.com/gogf/gf)、[Asynq](https://github.com/hibiken/asynq)、[PostgreSQL](https://www.postgresql.org/)、[Redis](https://redis.io/)、[OpenTelemetry](https://opentelemetry.io/) 等开源项目
 - **后端协议**：[Apache License 2.0](LICENSE)
-- **前端协议**：[MIT License](admin-ui/LICENSE)（基于 Vue Vben Admin）
+- **前端协议**：[MIT License](ui/LICENSE)（基于 Vue Vben Admin）
 
 如果项目对您有帮助，欢迎点右上角 Star 收藏支持！
 

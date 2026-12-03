@@ -7,5 +7,6 @@
 package req
 
 type SettingCrontabLogSearch struct {
-	CrontabId int64 `json:"crontab_id"`
+	CreatedAt []string `json:"created_at" dc:"创建日期范围，含首尾两天"`
+	CrontabId int64    `json:"crontab_id"`
 }

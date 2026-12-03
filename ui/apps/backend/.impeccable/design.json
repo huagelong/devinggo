@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T07:32:00+08:00",
+  "title": "Design System: DevingGo Admin Console",
+  "extensions": {
+    "colorMeta": {
+      "arco-blue": {
+        "role": "primary",
+        "displayName": "极客蓝 Arco Blue",
+        "canonical": "#165dff",
+        "tonalRamp": ["#031a79", "#072ca6", "#0e42d2", "#165dff", "#4080ff", "#6aa1ff", "#94bfff", "#e8f3ff"]
+      },
+      "arco-blue-dark": {
+        "role": "primary",
+        "displayName": "深色极客蓝 Arco Blue Dark",
+        "canonical": "#3c7eff",
+        "tonalRamp": ["#0a2366", "#163b99", "#2455cc", "#3c7eff", "#689fff", "#94beff", "#c2dbff", "#ebf3ff"]
+      },
+      "success-green": {
+        "role": "secondary",
+        "displayName": "状态绿 Success Green",
+        "canonical": "#00b42a",
+        "tonalRamp": ["#004d12", "#006e1b", "#009123", "#00b42a", "#23c343", "#4cd263", "#7be188", "#e8ffea"]
+      },
+      "warning-amber": {
+        "role": "secondary",
+        "displayName": "警示橙 Warning Amber",
+        "canonical": "#ff7d00",
+        "tonalRamp": ["#663100", "#994a00", "#cc6400", "#ff7d00", "#ff9a2e", "#ffb65d", "#ffd08c", "#fff7e8"]
+      },
+      "danger-red": {
+        "role": "secondary",
+        "displayName": "危险红 Danger Red",
+        "canonical": "#f53f3f",
+        "tonalRamp": ["#660c14", "#991620", "#cb2634", "#f53f3f", "#f76560", "#f98981", "#fbaca3", "#ffece8"]
+      },
+      "sidebar-obsidian": {
+        "role": "neutral",
+        "displayName": "暗岩侧栏 Sidebar Obsidian",
+        "canonical": "#1d2129",
+        "tonalRamp": ["#111318", "#1d2129", "#2b2f3a", "#3d4452", "#555e6e", "#768091", "#a3acb9", "#dce0e6"]
+      },
+      "canvas-mist": {
+        "role": "neutral",
+        "displayName": "冷雾画布 Canvas Mist",
+        "canonical": "#f5f6f8",
+        "tonalRamp": ["#272b33", "#434954", "#666e7a", "#8d96a3", "#b8bfc9", "#dce0e6", "#ebedf0", "#f5f6f8"]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "纯白工作纸 Surface White",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#1d2129", "#4e5969", "#86909c", "#c9cdd4", "#e5e7eb", "#f2f3f5", "#f7f8fa", "#ffffff"]
+      },
+      "control-fill": {
+        "role": "neutral",
+        "displayName": "柔灰控件底 Control Fill",
+        "canonical": "#f2f3f5",
+        "tonalRamp": ["#262930", "#424752", "#676e7a", "#8e96a3", "#b6bdc7", "#d9dde3", "#e5e6eb", "#f2f3f5"]
+      },
+      "border-hairline": {
+        "role": "neutral",
+        "displayName": "极细边框 Border Hairline",
+        "canonical": "#e5e7eb",
+        "tonalRamp": ["#1f242d", "#3c434f", "#5e6775", "#868f9c", "#b0b7c2", "#cfd4dc", "#e5e7eb", "#f3f4f6"]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "主墨色 Ink Primary",
+        "canonical": "#1d2129",
+        "tonalRamp": ["#0f1217", "#1d2129", "#343b47", "#4e5969", "#6b7785", "#949eaa", "#c4cbd4", "#edf0f3"]
+      },
+      "ink-placeholder": {
+        "role": "neutral",
+        "displayName": "占位灰 Ink Placeholder",
+        "canonical": "#5c6878",
+        "tonalRamp": ["#1d2229", "#323a45", "#475160", "#5c6878", "#788494", "#98a3b2", "#bcc5d1", "#e5e9ef"]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "页面主标题与核心 KPI 数值（配合 tabular-nums）。"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "弹窗、抽屉与页面区块卡片标题。"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "全局正文、表格单元格、表单输入、标准按钮与侧栏导航菜单。"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "表头文字、表单字段标签、辅助说明与元数据。"
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "12px 最小功能文字底线：时间戳、辅助提示与轻量徽章。"
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Cron 表达式、API 路由、日志 JSON、IP 与数据库表名。"
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-popup",
+        "value": "0 4px 10px rgba(0, 0, 0, 0.1)",
+        "purpose": "下拉选择框、气泡确认框与浮层菜单。"
+      },
+      {
+        "name": "overlay-dialog",
+        "value": "0 4px 16px rgba(0, 0, 0, 0.12)",
+        "purpose": "浅色模式居中模态弹窗（深色模式为 0 8px 28px rgba(0, 0, 0, 0.45)）。"
+      },
+      {
+        "name": "overlay-drawer",
+        "value": "-4px 0 16px rgba(0, 0, 0, 0.08)",
+        "purpose": "右侧滑出抽屉。"
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 2px rgba(22, 93, 255, 0.16)",
+        "purpose": "输入控件与按钮的键盘/点击聚焦环。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "按钮、输入框、表格行悬停与聚焦反馈。"
+      },
+      {
+        "name": "duration-standard",
+        "value": "200ms",
+        "purpose": "抽屉、弹窗、侧栏折叠与标签切换过渡。"
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "全站默认状态过渡缓动曲线。"
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" },
+      { "name": "2xl", "value": "1536px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "页面主操作按钮（新增、查询、保存），采用极客蓝实心填充与 4px 圆角。",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg><span>新增任务</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 16px; border: 1px solid var(--td-brand-color, #165dff); border-radius: 4px; background: var(--td-brand-color, #165dff); color: #ffffff; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 14px; font-weight: 400; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms ease; } .ds-btn-primary:hover { background: #4080ff; border-color: #4080ff; } .ds-btn-primary:active { background: #0e42d2; border-color: #0e42d2; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.24); }"
+    },
+    {
+      "name": "Secondary Outline Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "次级操作按钮（重置、取消、导出），白底细描边，彻底区别于柔灰填充输入框。",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">重置</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 16px; border: 1px solid #c9cdd4; border-radius: 4px; background: #ffffff; color: #4e5969; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 14px; font-weight: 400; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease; } .ds-btn-secondary:hover { background: #f7f8fa; border-color: #165dff; color: #165dff; } .ds-btn-secondary:active { background: #e8f3ff; border-color: #0e42d2; color: #0e42d2; } .ds-btn-secondary:focus-visible { outline: none; border-color: #165dff; box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.16); }"
+    },
+    {
+      "name": "Filled Input Field",
+      "kind": "input",
+      "refersTo": "input-filled",
+      "description": "Arco 标志性柔灰填充输入框，聚焦转为纯白底、极客蓝边框与 2px 聚焦环，占位符达标 WCAG AA。",
+      "html": "<input class=\"ds-input-filled\" type=\"text\" placeholder=\"请输入任务名称或目标标识\" />",
+      "css": ".ds-input-filled { width: 260px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 4px; background: #f2f3f5; color: #1d2129; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 14px; transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; } .ds-input-filled::placeholder { color: #5c6878; opacity: 1; } .ds-input-filled:hover { background: #e5e6eb; } .ds-input-filled:focus, .ds-input-filled:focus-visible { outline: none; background: #ffffff; border-color: #165dff; box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.16); }"
+    },
+    {
+      "name": "Soft Status Tag",
+      "kind": "chip",
+      "refersTo": "tag-light-primary",
+      "description": "表格与详情页统一采用的浅底色标签（2px 圆角），避免与主 CTA 按钮抢权重。",
+      "html": "<div class=\"ds-tag-row\"><span class=\"ds-tag ds-tag-primary\">URL 任务</span><span class=\"ds-tag ds-tag-success\">运行中</span><span class=\"ds-tag ds-tag-warning\">待确认</span><span class=\"ds-tag ds-tag-danger\">已失败</span></div>",
+      "css": ".ds-tag-row { display: inline-flex; gap: 8px; align-items: center; } .ds-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 2px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 12px; font-weight: 400; line-height: 1.5; } .ds-tag-primary { background: #e8f3ff; color: #165dff; } .ds-tag-success { background: #e8ffea; color: #00b42a; } .ds-tag-warning { background: #fff7e8; color: #ff7d00; } .ds-tag-danger { background: #ffece8; color: #f53f3f; }"
+    },
+    {
+      "name": "Dark Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar-item-active",
+      "description": "暗岩深灰侧边栏（#1D2129）与高对比度极客蓝（#165DFF）激活菜单胶囊。",
+      "html": "<nav class=\"ds-sidebar-nav\"><a class=\"ds-nav-item\" href=\"#\">用户管理</a><a class=\"ds-nav-item is-active\" href=\"#\">定时任务</a><a class=\"ds-nav-item\" href=\"#\">操作日志</a></nav>",
+      "css": ".ds-sidebar-nav { width: 204px; padding: 8px; border-radius: 6px; background: #1d2129; display: flex; flex-direction: column; gap: 4px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; } .ds-nav-item { display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 4px; color: rgba(255, 255, 255, 0.78); font-size: 14px; text-decoration: none; transition: background-color 150ms ease, color 150ms ease; } .ds-nav-item:hover { background: #2b2f3a; color: #ffffff; } .ds-nav-item.is-active { background: #165dff; color: #ffffff; font-weight: 500; } .ds-nav-item:focus-visible { outline: 2px solid #4080ff; outline-offset: -2px; }"
+    },
+    {
+      "name": "Flat Surface Card",
+      "kind": "card",
+      "refersTo": "card-sheet",
+      "description": "冷雾画布上的零阴影纯白工作卡片，通过 1px #E5E7EB 极细边框确立边界。",
+      "html": "<div class=\"ds-canvas-wrap\"><section class=\"ds-card\"><header class=\"ds-card-head\">今日登录次数</header><div class=\"ds-card-value\">1,284</div><footer class=\"ds-card-meta\">较昨日 +12.4%</footer></section></div>",
+      "css": ".ds-canvas-wrap { padding: 16px; border-radius: 6px; background: #f5f6f8; } .ds-card { width: 240px; padding: 16px 20px; border: 1px solid #e5e7eb; border-radius: 6px; background: #ffffff; box-shadow: none; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; } .ds-card-head { font-size: 13px; font-weight: 500; color: #4e5969; margin-bottom: 8px; } .ds-card-value { font-size: 20px; font-weight: 600; color: #1d2129; font-variant-numeric: tabular-nums; margin-bottom: 6px; } .ds-card-meta { font-size: 12px; color: #5c6878; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Unified CRUD Sheet",
+      "kind": "custom",
+      "refersTo": "card-sheet",
+      "description": "标志性单工作纸结构：筛选栏、工具栏与无斑马纹数据表整合在同一张 6px 纯白纸面内。",
+      "html": "<div class=\"ds-sheet\"><div class=\"ds-sheet-filter\"><input class=\"ds-sheet-input\" placeholder=\"任务名称\" /><div class=\"ds-sheet-actions\"><button class=\"ds-sheet-reset\" type=\"button\">重置</button><button class=\"ds-sheet-query\" type=\"button\">查询</button></div></div><div class=\"ds-sheet-body\"><table class=\"ds-sheet-table\"><thead><tr><th>任务名称</th><th>Cron 规则</th><th>状态</th></tr></thead><tbody><tr><td>日志归档</td><td class=\"ds-mono\">0 2 * * *</td><td><span class=\"ds-sheet-badge\">正常</span></td></tr></tbody></table></div></div>",
+      "css": ".ds-sheet { width: 460px; border: 1px solid #e5e7eb; border-radius: 6px; background: #ffffff; overflow: hidden; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; } .ds-sheet-filter { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e5e7eb; } .ds-sheet-input { flex: 1; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 4px; background: #f2f3f5; color: #1d2129; font-size: 13px; } .ds-sheet-input::placeholder { color: #5c6878; } .ds-sheet-input:focus { outline: none; background: #ffffff; border-color: #165dff; box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.16); } .ds-sheet-actions { display: flex; gap: 8px; } .ds-sheet-reset { height: 32px; padding: 0 12px; border: 1px solid #c9cdd4; border-radius: 4px; background: #ffffff; color: #4e5969; font-size: 13px; cursor: pointer; } .ds-sheet-reset:hover { border-color: #165dff; color: #165dff; } .ds-sheet-query { height: 32px; padding: 0 12px; border: 1px solid #165dff; border-radius: 4px; background: #165dff; color: #ffffff; font-size: 13px; cursor: pointer; } .ds-sheet-query:hover { background: #4080ff; border-color: #4080ff; } .ds-sheet-body { padding: 14px 18px; } .ds-sheet-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } .ds-sheet-table th { text-align: left; padding: 9px 10px; background: #f2f3f5; color: #1d2129; font-weight: 500; border-bottom: 1px solid #e5e7eb; } .ds-sheet-table td { padding: 10px; color: #1d2129; border-bottom: 1px solid #e5e7eb; } .ds-sheet-table tbody tr:hover td { background: #f7f8fa; } .ds-mono { font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace; color: #4e5969; } .ds-sheet-badge { display: inline-block; padding: 2px 8px; border-radius: 2px; background: #e8ffea; color: #00b42a; font-size: 12px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "经典 Arco 填色工作台（Classic Arco Workbench）",
+    "overview": "DevingGo 管理控制台服务于长期高频操作权限、定时任务、配置、日志与监控的开发者和运维团队。视觉体系回归经典 Arco Design Pro 的冷静克制：左侧以暗岩深灰侧栏稳住导航重心，右侧以冷雾浅灰画布承托零阴影纯白工作纸，通过清晰的 1px 细边框与色阶分层建立秩序，而非依赖重阴影或装饰性渐变。\n\n在核心交互上，系统保留 Arco 标志性的柔灰填充输入控件（聚焦时转为纯白底、极客蓝边框与柔和聚焦环），同时将次级操作按钮（如“重置”“取消”）明确收敛为白底细描边形态，从根本上消除“输入框与按钮撞脸”的歧义。每一页 CRUD、监控、配置与仪表盘均遵循同一套标尺（1rem = 16px、4px / 6px 几何圆角、单一图标库），确保内置系统页与 devinggo-generator 生成页视觉完全一致。",
+    "keyCharacteristics": [
+      "暗岩侧栏 #1D2129 搭配极客蓝 #165DFF 高亮当前菜单，右侧工作区清爽明亮、零干扰。",
+      "浅色三层表面严格分层：冷雾画布 #F5F6F8、极细边框 #E5E7EB、纯白卡片 #FFFFFF，绝不发生画布与边框撞色。",
+      "柔灰填充输入框（#F2F3F5）与白底细描边次级按钮（#FFFFFF + 1px 边）形态清晰分离。",
+      "扁平零阴影卡片（box-shadow: none），投影严格仅用于弹窗、抽屉与浮层菜单。",
+      "全站统一 1rem = 16px 与西文优先/等宽字体栈，杜绝小于 12px 的缩水文字与半像素字号。"
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "实心极客蓝（#165dff）严格仅用于主 CTA 按钮、暗色侧栏当前选中项与开关开启态；表格分类标签、统计 KPI 与装饰元素一律禁止使用实心品牌色或彩虹多色。",
+        "section": "colors"
+      },
+      {
+        "name": "The Three-Step Light Surface Rule",
+        "body": "浅色模式必须维持“画布 #f5f6f8 ≠ 边框 #e5e7eb ≠ 工作纸 #ffffff”三层色差，任何页面不得将画布色设成与边框同值。",
+        "section": "colors"
+      },
+      {
+        "name": "The 16px Root Rule",
+        "body": "根元素 html 基准字号固定为 16px（theme.fontSize: 16），确保 Tailwind rem 与 TDesign px 共用同一整数标尺；全站禁止出现低于 12px 的功能文字，禁止使用 13.5px 等半像素字号。",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular & Mono Data Rule",
+        "body": "所有表格、KPI 卡片、监控指标与时间戳必须启用 font-variant-numeric: tabular-nums；所有机器可读字符串（Cron、路由、JSON、表名、版本号）必须使用等宽字体。",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "所有静态页面卡片（仪表盘、工作台、个人中心、系统配置、监控面板、CRUD 工作纸）必须保持 box-shadow: none，禁止添加悬停浮起阴影或装饰性渐变条。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do 始终保持 html 根字号 16px 与 radius: '0.375'（6px），让 Tailwind 与 TDesign 共用整数标尺。",
+      "Do 保持浅色三层色差（画布 #f5f6f8、边框 #e5e7eb、卡片 #ffffff）与暗色侧栏 #165dff 蓝底白字激活态。",
+      "Do 让柔灰填充输入框（#f2f3f5）与白底细描边次级按钮（#ffffff + 1px solid #c9cdd4）成对出现，并保留 2px 输入聚焦环。",
+      "Do 对全站所有 CRUD 筛选区采用统一的响应式 4 列网格、右对齐操作按钮、回车搜索与字段级占位符。",
+      "Do 对表格数字、监控指标与日志/Cron/API 路由启用 tabular-nums 与等宽字体。"
+    ],
+    "donts": [
+      "Don't 将中文字体排在西文字体前面，或引入小于 12px / 13.5px 半像素的碎裂字号。",
+      "Don't 在同一页面混用不同卡片圆角、叠加卡片阴影/渐变条，或在监控页使用 6 色彩虹 KPI 与多层 <Card> 嵌套。",
+      "Don't 在表格内使用实心 #165dff 标签与主按钮抢权重，或让输入框与“重置/取消”按钮共享完全相同的灰底无边框样式。",
+      "Don't 在页头、标签栏、表格工具栏同时放置多个重复刷新图标，也不要移除 Tabbar 或擅自删减默认数据列。",
+      "Don't 依赖海量 !important 覆盖层修补冲突，或在浅色模式下把代码编辑器硬编码成暗黑黑框。"
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 **/node_modules
-admin-ui/dist
+ui/apps/backend/dist
 resource/public/uploads
 bin
 logs

@@ -7,7 +7,7 @@ import (
 	pathpkg "path"
 	"strings"
 
-	backendassets "devinggo/admin-ui/apps/backend"
+	backendassets "devinggo/ui/apps/backend"
 
 	"github.com/gogf/gf/v2/net/ghttp"
 )

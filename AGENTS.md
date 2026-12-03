@@ -40,16 +40,19 @@
 
 ## 通用功能开发
 
-- 开始开发前，先检查 `.codex/skills/` 是否有覆盖当前任务的 Skill。创建模块、CRUD 或 Worker 时优先使用 `devinggo-generator`；搭建环境、执行迁移或启动服务时优先使用 `devinggo-project-init`。
+- 开始开发前，先检查 `.agents/skills/`（Claude Code 读取 `make skills` 生成的 `.claude/skills/` 同步副本）是否有覆盖当前任务的 Skill。创建模块、CRUD 或 Worker 时优先使用 `devinggo-generator`；搭建环境、执行迁移或启动服务时优先使用 `devinggo-project-init`。
+- Go 开发、测试和排障按 `golang-how-to` 选择专项 Skill。例如测试用 `golang-testing`，Worker 并发与取消用 `golang-concurrency` 和 `golang-context`。生成 CRUD 时先沿用 `devinggo-generator` 和项目分层。
+- 审查工作区、提交或分支时，默认用 `open-code-review-delegate` 复用当前助手的模型。用户指定 OCR 原生流程或独立模型时用 `open-code-review`。说明审查范围，例如“用 delegate 审查暂存区”。安装步骤见 `devinggo-project-init`。
 - 新功能沿用项目现有模块和 API、Controller、Logic、Service、DAO 分层。业务代码放在所属模块；只有通用能力才放入 `system`，不为单一功能增加新的框架层。
 - 新接口同时落实请求校验、服务端权限和所需的菜单权限，不能只依赖前端控制入口。
 - 数据表或权限数据变更使用成对的 `up/down` 迁移，并检查对现有数据的影响。
 - Worker 任务沿用现有注册、入队和调度机制；涉及去重、重试或保留时间时，明确运行行为并验证关键场景。
-- 后台页面沿用 `admin-ui/apps/backend` 的组件、API 和中英文文案组织方式，保持与现有页面一致。
+- 后台页面沿用 `ui/apps/backend` 的组件、API 和中英文文案组织方式，保持与现有页面一致。
 - 使用 Skill 或生成器产生代码后，检查生成结果、路由、权限、迁移和翻译，并运行与改动范围对应的编译、类型检查或测试。
 
 ## 前端/ui
 
+- 设计、评审或打磨后台界面时使用 `impeccable`，结合 `ui/apps/backend/DESIGN.md` 和已有组件。例如“用 impeccable 检查仪表盘在窄屏下的布局和可访问性”。
 - 各组件前端展示要有一致性
 - 布局风格保持一致性
 - 涉及 UI 时，在分析或方案说明中用简单示意图画出界面布局和主要交互，让方案更直观。

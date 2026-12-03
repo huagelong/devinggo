@@ -1,0 +1,71 @@
+{
+  "auth": {
+    "login": "登录",
+    "loginTitle": "登录 DevingGo 控制台",
+    "loginSubtitle": "请输入您的账号与密码以进入管理后台",
+    "brandTitle": "DevingGo 后台管理系统",
+    "brandDesc": "统一权限治理、业务配置与实时运维监控平台",
+    "profile": "个人中心"
+  },
+  "dashboard": {
+    "title": "工作台",
+    "analytics": "数据概览",
+    "workspace": "快捷入口",
+    "profile": "个人信息",
+    "message": "消息中心"
+  },
+  "profile": {
+    "accountActivity": "账号活动",
+    "latestTen": "最近 10 条",
+    "unsaved": "更改尚未保存",
+    "discard": "撤销更改",
+    "saveChanges": "保存更改",
+    "failureReason": "查看失败原因",
+    "baseSetting": "基本设置",
+    "securitySetting": "安全设置",
+    "changePassword": "修改密码",
+    "personalInfo": "个人资料",
+    "loginLog": "登录日志",
+    "operLog": "操作日志",
+    "loginSuccess": "登录成功",
+    "loginFailed": "登录失败",
+    "unknown": "未知",
+    "noLogs": "暂无日志",
+    "ipLocation": "地理位置",
+    "os": "操作系统",
+    "localUpload": "上传头像",
+    "oldPassword": "旧密码",
+    "newPassword": "新密码",
+    "confirmPassword": "确认密码",
+    "username": "用户名",
+    "nickname": "昵称",
+    "phone": "手机",
+    "email": "邮箱",
+    "personalSign": "个人签名",
+    "personalCenter": "个人中心",
+    "executed": "执行了",
+    "operated": "操作",
+    "method": "方式",
+    "path": "路径",
+    "save": "保存",
+    "superAdmin": "超级管理员",
+    "loginLogTemplate": "您于 {0} 登录系统，{1}",
+    "operLogTemplate": "您于 {0} 执行了 {1}",
+    "placeholder": {
+      "nickname": "请输入昵称",
+      "phone": "请输入手机号",
+      "email": "请输入邮箱",
+      "personalSign": "请输入个人签名",
+      "oldPassword": "请输入旧密码",
+      "newPassword": "请输入新密码",
+      "confirmPassword": "请再次输入新密码",
+      "messageTitle": "请输入消息标题"
+    }
+  },
+  "common": {
+    "execute": "执行",
+    "executeSuccess": "执行成功",
+    "executeFailed": "执行失败",
+    "updateTime": "更新时间"
+  }
+}

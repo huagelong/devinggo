@@ -1,5 +1,9 @@
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import CrudFilterActions from '#/components/crud/crud-filter-actions.vue';
+
+import CrudTopScrollbar from '#/components/crud/crud-top-scrollbar.vue';
+
+import { computed, onMounted, ref } from 'vue';
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
@@ -10,9 +14,6 @@ import {
   AddIcon,
   DeleteIcon,
   EditIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
-  SearchIcon,
 } from 'tdesign-icons-vue-next';
 import {
   Button,
@@ -27,9 +28,9 @@ import {
   Switch,
   Table,
   Textarea,
-  Tooltip,
 } from 'tdesign-vue-next';
 
+import CrudListTitle from '#/components/crud/crud-list-title.vue';
 import CrudToolbar from '#/components/crud/crud-toolbar.vue';
 import {
   change<%.EntityName%>Status,
@@ -53,8 +54,6 @@ type <%.EntityName%>ModalInstance = {
 };
 
 const <%.VarName%>ModalRef = ref<<%.EntityName%>ModalInstance>();
-const tableContainerRef = ref<HTMLElement>();
-const isFullscreen = ref(false);
 const statusOptions = ref<DictOption[]>([]);
 
 const columns: <%.EntityName%>TableColumn[] = create<%.EntityName%>TableColumns();
@@ -210,35 +209,22 @@ async function handleSortChange(value: number | string, row: <%.EntityName%>List
   }
 }
 
-function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
-}
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen();
-    return;
-  }
-  tableContainerRef.value?.requestFullscreen();
-}
 
 onMounted(() => {
   void fetchStatusOptions();
   void fetchTableData();
-  document.addEventListener('fullscreenchange', handleFullscreenChange);
 });
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', handleFullscreenChange);
-});
+
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="flex h-full flex-col gap-3">
-      <div class="rounded-md bg-card p-4">
-        <Form :data="searchForm" label-width="80px" layout="inline" colon>
-          <div class="grid grid-cols-4 gap-x-4 gap-y-3">
+    <div class="dg-crud-sheet dg-list-page h-full">
+      <div class="dg-crud-filter">
+        <Form :data="searchForm" label-width="80px" layout="inline" :colon="false">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-4 gap-y-3">
 <%range .SearchFormItems%>            <FormItem :label="$t('<%.LabelKey%>')" name="<%.Name%>">
               <<%.SearchComponent%>
                 v-model="searchForm.<%.Name%>"
@@ -248,18 +234,18 @@ onUnmounted(() => {
               />
             </FormItem>
 <%end%>          </div>
-          <div class="flex justify-end gap-2 pt-2">
+          <CrudFilterActions>
             <Button theme="default" @click="handleReset">{{ $t('common.reset') }}</Button>
             <Button theme="primary" @click="handleSearch">
-              <template #icon><SearchIcon /></template>
-              {{ $t('common.query') }}
+              {{ $t('common.search') }}
             </Button>
-          </div>
+          </CrudFilterActions>
         </Form>
       </div>
 
-      <div ref="tableContainerRef" class="flex min-h-0 flex-1 flex-col rounded-md bg-card p-4">
-        <div class="mb-3 flex items-center justify-between">
+      <div class="dg-crud-body">
+        <div class="dg-grid-toolbar">
+          <CrudListTitle />
           <Space>
             <template v-if="!isRecycleBin">
               <Button theme="primary" @click="handleAdd">
@@ -293,14 +279,6 @@ onUnmounted(() => {
           </Space>
 
           <div class="flex items-center gap-2">
-            <Tooltip :content="isFullscreen ? $t('common.exitFullscreen') : $t('common.fullscreen')">
-              <Button shape="square" variant="outline" @click="toggleFullscreen">
-                <template #icon>
-                  <FullscreenExitIcon v-if="isFullscreen" />
-                  <FullscreenIcon v-else />
-                </template>
-              </Button>
-            </Tooltip>
 
             <CrudToolbar
               v-model="visibleColumns"
@@ -334,7 +312,7 @@ onUnmounted(() => {
           </template>
 
           <template #sort="{ row }">
-            <InputNumber
+            <InputNumber class="dg-sort-input" theme="column"
               :value="row?.sort"
               :min="0"
               :max="9999"
@@ -387,6 +365,7 @@ onUnmounted(() => {
               </template>
             </div>
           </template>
+          <template #topContent><CrudTopScrollbar /></template>
         </Table>
       </div>
     </div>
