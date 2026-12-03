@@ -7,7 +7,8 @@ title: Make 命令指南
 ## 让 AI 选择命令
 
 ```text
-我需要在 blog 模块给 blog_post 表生成文章管理页。请先读取当前 Makefile 和 hack/*.mk，检查模块、表、Entity 是否存在。用 make -n 展开你选择的目标，解释参数、依赖和会写入的文件。用生成器的 --dry-run 核对生成范围。实施后列出实际变更、菜单权限和验证结果。
+我要给 blog 模块里的 blog_post 表生成文章管理页。请读当前 Makefile 和 hack/*.mk，检查模块、表和 Entity 是否存在。
+用 make -n 展开合适的目标，说明参数、依赖和涉及的文件，再用生成器的 --dry-run 核对范围。实施后给我看实际改动、菜单权限和验证结果。
 ```
 
 `make -n` 可查看展开后的命令。生成器自己的 `--dry-run` 在下一层运行，用来预览 CRUD 输出。两步分别回答“Make 会调用什么”和“生成器准备生成什么”。
@@ -41,7 +42,7 @@ title: Make 命令指南
 
 ## 发布产物
 
-`make build` 会先构建后台，更新 `hack/config.yaml` 的版本字段，清理旧的 `internal/packed/packed.go`，再运行 `go mod tidy` 和 `gf build -ew`。让 AI 报告产物路径、目标架构和工作区差异。
+`make build` 会先构建后台，更新 `hack/config.yaml` 的版本字段，清理旧的 `internal/packed/packed.go`，再运行 `go mod tidy` 和 `gf build -ew`。构建完成后，核对产物路径、目标架构和工作区差异。
 
 `make image TAG=release-test` 通过 `gf docker` 构建指定标签的镜像。`make image.push TAG=release-test` 会构建并推送。使用前核对仓库名 `DOCKER_NAME`、标签和目标镜像仓库。
 

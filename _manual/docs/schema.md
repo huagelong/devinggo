@@ -5,7 +5,7 @@ title: 业务模块与数据库迁移
 ## 发给 AI
 
 ```text
-请根据【字段和约束】创建原生模块和 PostgreSQL 迁移，分别解释 up/down 对现有行的影响。核对 gf 的连接，生成 DAO，并给我表结构、Entity 和生成差异。
+按【字段和约束】创建原生模块和 PostgreSQL 迁移。up 和 down 各会怎样影响已有数据？核对 gf 的数据库连接后生成 DAO，把表结构、Entity 和生成前后的差异给我。
 ```
 
 下面用 blog_post 作为可替换的练习数据。
