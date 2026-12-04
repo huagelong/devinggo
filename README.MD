@@ -29,7 +29,7 @@
 - ⚡ **异步任务队列** — 基于 Asynq，支持任务重试和监控
 - 🔍 **链路追踪** — 集成 OpenTelemetry + Jaeger
 
-**演示地址：** http://122.152.211.127:8070 （账号 `superAdmin` / `admin123`） ｜ **文档：** [zread.ai/huagelong/devinggo](https://zread.ai/huagelong/devinggo)
+**演示地址：** http://122.152.211.127:8070 （账号 `superAdmin` / `admin123`） ｜ **文档：** [devinggo.devinghub.com](https://devinggo.devinghub.com)
 
 ## 功能特性
 
