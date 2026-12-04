@@ -391,7 +391,7 @@ func TestFilterAuth(t *testing.T) {
 
 ## 许可证
 
-遵循项目主许可证：[LICENSE](https://github.com/huagelong/devinggo/blob/master/LICENSE)
+遵循项目主许可证：[LICENSE](https://github.com/huagelong/devinggo/blob/main/LICENSE)
 
 ---
 
