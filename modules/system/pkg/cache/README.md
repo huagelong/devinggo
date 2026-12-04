@@ -419,7 +419,7 @@ func main() {
 
 ## 许可证
 
-本模块遵循 [LICENSE](https://github.com/huagelong/devinggo/blob/master/LICENSE) 开源协议。
+本模块遵循 [LICENSE](https://github.com/huagelong/devinggo/blob/main/LICENSE) 开源协议。
 
 
 ### 2. 获取缓存
@@ -754,4 +754,4 @@ import (
 
 ## 许可证
 
-本模块遵循 [LICENSE](https://github.com/huagelong/devinggo/blob/master/LICENSE) 开源协议。
+本模块遵循 [LICENSE](https://github.com/huagelong/devinggo/blob/main/LICENSE) 开源协议。
