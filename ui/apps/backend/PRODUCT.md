@@ -25,7 +25,7 @@ Unlike generic frontend-only admin templates or backend-only Go boilerplates, De
   - System administration: users, departments, posts, roles, menus, dictionaries, system config groups, apps, and APIs (RBAC + data scope).
   - Operations & observability: Cron scheduled tasks (`crontab`), Asynq queue monitor, database/cache/server/online-user/Pusher monitoring, and operation/login/API logs.
   - Developer tooling: code generator (`system/code`), data maintenance (`system/dataMaintain`), and AI Skill-driven CRUD/module/worker generation.
-- **Repository architecture:** Backend and frontend share one repository (`modules/` in Go, `ui/apps/backend/` in Vue 3 + TypeScript). Development happens on the `dev` branch; `master` holds verified releases.
+- **Repository architecture:** Backend and frontend share one repository (`modules/` in Go, `ui/apps/backend/` in Vue 3 + TypeScript). Development happens on the `dev` branch; `main` holds verified releases.
 
 ## Capabilities and Constraints
 
