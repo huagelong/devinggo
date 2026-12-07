@@ -39,7 +39,9 @@ func (m *systemModule) Start(ctx context.Context, s *ghttp.Server) error {
 	m.Server = s
 	serverName := getServerName(ctx)
 	g.Log().Debug(ctx, "serverName:", serverName)
-	swebsocket.StartWebSocket(ctx, serverName)
+	if err := swebsocket.StartWebSocket(ctx, serverName); err != nil {
+		return err
+	}
 	s.BindHookHandler("/system/*", ghttp.HookBeforeServe, service.Hook().BeforeServe)
 	s.BindHookHandler("/system/*", ghttp.HookAfterOutput, service.Hook().AfterOutput)
 	s.Group("/", func(group *ghttp.RouterGroup) {

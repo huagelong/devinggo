@@ -8,7 +8,9 @@ package cache
 
 import (
 	"bufio"
+
 	"context"
+	"devinggo/modules/system/pkg/redis"
 	"strings"
 	"time"
 
@@ -61,6 +63,9 @@ func SetAdapter(ctx context.Context) error {
 	g.DB().GetCache().SetAdapter(adapter)
 	_cache = gcache.New()
 	_cache.SetAdapter(adapter)
+	if !redis.Enabled(ctx) {
+		return nil
+	}
 	tc, err := newTagCache(ctx, g.Redis(groupKey))
 	if err != nil {
 		return gerror.Wrap(err, "failed to initialize tag cache")
@@ -82,6 +87,14 @@ func GetCache() (*gcache.Cache, error) {
 // ──────────────────────────────────────────────
 
 func set(ctx context.Context, key interface{}, value interface{}, duration time.Duration, tag ...interface{}) error {
+	if !redis.Enabled(ctx) {
+		if value == nil || duration < 0 {
+			_, err := Remove(ctx, key)
+			return err
+		}
+		_, err := writeDatabaseCache(ctx, gconv.String(key), value, duration, tag, false)
+		return err
+	}
 	if value == nil || duration < 0 {
 		_, err := Remove(ctx, key)
 		return err
@@ -108,6 +121,13 @@ func setIfNotExist(ctx context.Context, key interface{}, value interface{}, dura
 		if value, err = f(ctx); err != nil {
 			return false, err
 		}
+	}
+	if !redis.Enabled(ctx) {
+		if value == nil || duration < 0 {
+			_, err := Remove(ctx, key)
+			return false, err
+		}
+		return writeDatabaseCache(ctx, gconv.String(key), value, duration, tag, true)
 	}
 	if duration < 0 || value == nil {
 		tci, tciErr := getTagCacheInstance()
@@ -177,6 +197,10 @@ func getOrSetFunc(ctx context.Context, key interface{}, f gcache.Func, duration 
 
 // contains 用 EXISTS 命令判断，避免将 redis.Nil 误当错误传播。
 func contains(ctx context.Context, key interface{}) (bool, error) {
+	if !redis.Enabled(ctx) {
+		value, err := Get(ctx, key)
+		return !value.IsNil(), err
+	}
 	n, err := GetRedisClient().Exists(ctx, gconv.String(key))
 	if err != nil {
 		return false, err
@@ -185,6 +209,17 @@ func contains(ctx context.Context, key interface{}) (bool, error) {
 }
 
 func update(ctx context.Context, key interface{}, value interface{}, tag ...interface{}) (oldValue *gvar.Var, exist bool, err error) {
+	if !redis.Enabled(ctx) {
+		old, err := Get(ctx, key)
+		if err != nil || old.IsNil() {
+			return old, false, err
+		}
+		duration, err := getExpire(ctx, key)
+		if err != nil {
+			return old, false, err
+		}
+		return old, true, set(ctx, key, value, duration, tag...)
+	}
 	defaultKey := gconv.String(key)
 	oldPTTL, err := GetRedisClient().PTTL(ctx, defaultKey)
 	if err != nil || oldPTTL == -2 || oldPTTL == 0 {
@@ -206,6 +241,19 @@ func update(ctx context.Context, key interface{}, value interface{}, tag ...inte
 }
 
 func updateExpire(ctx context.Context, key interface{}, duration time.Duration, tag ...interface{}) (oldDuration time.Duration, err error) {
+	if !redis.Enabled(ctx) {
+		old, err := getExpire(ctx, key)
+		if err != nil {
+			return old, err
+		}
+		if duration < 0 {
+			_, err = Remove(ctx, key)
+		} else {
+			_, err = liveDatabaseCache(ctx).Where("cache_key", databaseCacheKey(gconv.String(key))).
+				Update(g.Map{"expires_at": databaseCacheExpiry(duration)})
+		}
+		return old, err
+	}
 	oldPTTL, err := GetRedisClient().PTTL(ctx, gconv.String(key))
 	if err != nil || oldPTTL == -2 || oldPTTL == 0 {
 		return
@@ -239,6 +287,13 @@ func updateExpire(ctx context.Context, key interface{}, duration time.Duration, 
 }
 
 func getExpire(ctx context.Context, key interface{}) (time.Duration, error) {
+	if !redis.Enabled(ctx) {
+		ttl, err := liveDatabaseCache(ctx).Where("cache_key", databaseCacheKey(gconv.String(key))).Value("expires_at")
+		if err != nil || ttl.Int64() == 0 {
+			return 0, err
+		}
+		return time.Until(time.UnixMilli(ttl.Int64())), nil
+	}
 	return getAdapterRedis().GetExpire(ctx, key)
 }
 
@@ -248,6 +303,9 @@ func getExpire(ctx context.Context, key interface{}) (time.Duration, error) {
 
 // Get 获取缓存值。
 func Get(ctx context.Context, key interface{}) (*gvar.Var, error) {
+	if !redis.Enabled(ctx) {
+		return liveDatabaseCache(ctx).Where("cache_key", databaseCacheKey(gconv.String(key))).Value("cache_data")
+	}
 	tc, err := getTagCacheInstance()
 	if err != nil {
 		return nil, err
@@ -342,6 +400,21 @@ func Contains(ctx context.Context, key interface{}) (bool, error) {
 
 // Remove 删除一个或多个缓存 key，返回最后一个被删除 key 的旧值。
 func Remove(ctx context.Context, key interface{}) (lastValue *gvar.Var, err error) {
+	if !redis.Enabled(ctx) {
+		keys, batch := key.([]interface{})
+		if !batch {
+			keys = []interface{}{key}
+		}
+		for _, item := range keys {
+			if lastValue, err = Get(ctx, item); err != nil {
+				return lastValue, err
+			}
+			if _, err := g.DB().Model(databaseCacheTable).Ctx(ctx).Where("cache_key", databaseCacheKey(gconv.String(item))).Delete(); err != nil {
+				return lastValue, err
+			}
+		}
+		return lastValue, nil
+	}
 	tc, err := getTagCacheInstance()
 	if err != nil {
 		return nil, err
@@ -368,6 +441,14 @@ func Remove(ctx context.Context, key interface{}) (lastValue *gvar.Var, err erro
 
 // RemoveByTag 按 tag 批量清除缓存。
 func RemoveByTag(ctx context.Context, tags ...interface{}) (err error) {
+	if !redis.Enabled(ctx) {
+		if len(tags) == 0 {
+			return nil
+		}
+		affected := g.DB().Model(databaseTagTable).Fields("cache_key").WhereIn("tag_name", gconv.Strings(tags))
+		_, err := g.DB().Model(databaseCacheTable).Ctx(ctx).WhereIn("cache_key", affected).Delete()
+		return err
+	}
 	g.Log().Debug(ctx, "RemoveByTag:", tags)
 	if len(tags) > 0 {
 		tc, err := getTagCacheInstance()
@@ -388,11 +469,19 @@ func ClearByTable(ctx context.Context, table string) error {
 
 // ClearCacheAll 清空所有缓存。
 func ClearCacheAll(ctx context.Context) error {
+	if !redis.Enabled(ctx) {
+		_, err := g.DB().Model(databaseCacheTable).Ctx(ctx).Where("1=1").Delete()
+		return err
+	}
 	return getAdapterRedis().Clear(ctx)
 }
 
 // GetKeys 返回所有缓存 key 列表。
 func GetKeys(ctx context.Context) (keys []string, err error) {
+	if !redis.Enabled(ctx) {
+		values, err := liveDatabaseCache(ctx).Fields("key_name").Array()
+		return gconv.Strings(values), err
+	}
 	keys = make([]string, 0)
 	iterator := uint64(0)
 	for {
@@ -419,6 +508,9 @@ func GetKeys(ctx context.Context) (keys []string, err error) {
 
 // GetInfo 返回 Redis INFO 信息，按节分组。
 func GetInfo(ctx context.Context) (map[string]map[string]interface{}, error) {
+	if !redis.Enabled(ctx) {
+		return map[string]map[string]interface{}{"Server": {"redis_mode": "database"}}, nil
+	}
 	info, err := GetRedisClient().Do(ctx, "INFO")
 	if err != nil {
 		return nil, err

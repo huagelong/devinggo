@@ -20,29 +20,33 @@ import (
 )
 
 var (
-	ServerCloseSignal = make(chan struct{}, 1)
+	ServerCloseSignal = make(chan struct{})
 	ServerWg          = sync.WaitGroup{}
 	once              sync.Once
+	shutdownOnce      sync.Once
+	listenOnce        sync.Once
 )
 
 // signalHandlerForOverall 关闭信号处理
 func SignalHandlerForOverall(sig os.Signal) {
-	serverCloseEvent(gctx.GetInitCtx())
-	ServerCloseSignal <- struct{}{}
+	shutdownOnce.Do(func() {
+		serverCloseEvent(gctx.GetInitCtx())
+		close(ServerCloseSignal)
+	})
 }
 
 // signalListen 信号监听
 func SignalListen(ctx context.Context, handler ...gproc.SigHandler) {
-	utils.SafeGo(ctx, func(ctx context.Context) {
-		gproc.AddSigHandlerShutdown(handler...)
-		gproc.Listen()
+	listenOnce.Do(func() {
+		utils.SafeGo(ctx, func(ctx context.Context) {
+			gproc.AddSigHandlerShutdown(handler...)
+			gproc.Listen()
+		})
 	})
 }
 
 // serverCloseEvent 关闭事件
 // 区别于服务收到退出信号后的处理，只会执行一次
 func serverCloseEvent(ctx context.Context) {
-	once.Do(func() {
-		event.Event().Call(consts.EventServerClose, ctx)
-	})
+	event.Event().Call(consts.EventServerClose, ctx)
 }

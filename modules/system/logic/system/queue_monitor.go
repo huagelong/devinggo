@@ -9,6 +9,8 @@ import (
 	"devinggo/modules/system/model/page"
 	"devinggo/modules/system/model/res"
 	"devinggo/modules/system/myerror"
+	"devinggo/modules/system/pkg/redis"
+	"devinggo/modules/system/pkg/worker/cron"
 	glob2 "devinggo/modules/system/pkg/worker/glob"
 	"devinggo/modules/system/service"
 
@@ -39,6 +41,9 @@ func NewQueueMonitor() *sQueueMonitor {
 }
 
 func (s *sQueueMonitor) ListQueues(ctx context.Context) ([]res.QueueMonitorQueueItem, error) {
+	if !redis.Enabled(ctx) {
+		return databaseQueueSummaries(ctx, "")
+	}
 	inspector := asynq.NewInspector(glob2.GetConnConfig(ctx))
 	defer inspector.Close()
 
@@ -59,6 +64,20 @@ func (s *sQueueMonitor) ListQueues(ctx context.Context) ([]res.QueueMonitorQueue
 }
 
 func (s *sQueueMonitor) GetOverview(ctx context.Context, queue string) (*res.QueueMonitorOverview, error) {
+	if !redis.Enabled(ctx) {
+		items, err := databaseQueueSummaries(ctx, queue)
+		if err != nil {
+			return nil, err
+		}
+		if len(items) == 0 {
+			return nil, myerror.ValidationFailed(ctx, "队列不存在")
+		}
+		workers, err := databaseQueueWorkers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &res.QueueMonitorOverview{Queue: items[0], Workers: workers}, nil
+	}
 	inspector := asynq.NewInspector(glob2.GetConnConfig(ctx))
 	defer inspector.Close()
 
@@ -88,6 +107,9 @@ func (s *sQueueMonitor) ListTasks(ctx context.Context, queue string, state strin
 		return nil, 0, err
 	}
 
+	if !redis.Enabled(ctx) {
+		return databaseQueueTasks(ctx, queue, taskState, reqPage)
+	}
 	inspector := asynq.NewInspector(glob2.GetConnConfig(ctx))
 	defer inspector.Close()
 
@@ -120,6 +142,9 @@ func (s *sQueueMonitor) ListTasks(ctx context.Context, queue string, state strin
 }
 
 func (s *sQueueMonitor) ListSchedulerEntries(ctx context.Context) ([]res.QueueMonitorSchedulerEntry, error) {
+	if !redis.Enabled(ctx) {
+		return cron.DatabaseSchedulerEntries(ctx)
+	}
 	inspector := asynq.NewInspector(glob2.GetConnConfig(ctx))
 	defer inspector.Close()
 

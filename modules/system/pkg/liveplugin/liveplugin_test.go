@@ -5,8 +5,12 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
+	"fmt"
+	_ "github.com/gogf/gf/contrib/drivers/mysql/v2"
 	_ "github.com/gogf/gf/contrib/drivers/pgsql/v2"
+	_ "github.com/gogf/gf/contrib/drivers/sqlite/v2"
 	"github.com/gogf/gf/v2/database/gdb"
+	"github.com/gogf/gf/v2/frame/g"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,12 +69,12 @@ func TestNotesRuntime(t *testing.T) {
 }
 
 // Run against an empty, disposable database with the live-module migration installed.
-func TestPostgresLifecycle(t *testing.T) {
+func TestDatabaseLifecycle(t *testing.T) {
 	link := os.Getenv("DEVINGGO_PLUGIN_TEST_DSN")
 	if link == "" {
 		t.Skip("set disposable test DSN")
 	}
-	if err := gdb.SetConfigGroup("default", gdb.ConfigGroup{{Type: "pgsql", Link: link}}); err != nil {
+	if err := gdb.SetConfigGroup("default", gdb.ConfigGroup{{Link: link}}); err != nil {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
@@ -126,9 +130,53 @@ func TestPostgresLifecycle(t *testing.T) {
 		t.Fatal("disabled module ran")
 	}
 	must(SetEnabled(ctx, b.ID, true))
+	must(SetEnabled(ctx, b.ID, true))
 	if call(1, 2, "write", `{"op":"delete","id":1}`) != "[]" {
 		t.Fatal("failed to delete")
 	}
+	// All writers start with the same user and no existing state row.
+	const concurrentUser int64 = 937
+	const writes = 4
+	start := make(chan struct{})
+	results := make(chan error, writes)
+	for i := range writes {
+		go func() {
+			<-start
+			input, err := json.Marshal(map[string]any{"op": "create", "text": fmt.Sprintf("note-%d", i)})
+			if err == nil {
+				_, err = Call(ctx, b.ID, concurrentUser, b.Version, "write", input)
+			}
+			results <- err
+		}()
+	}
+	close(start)
+	for range writes {
+		if err := <-results; err != nil {
+			t.Errorf("concurrent write: %v", err)
+		}
+	}
+	var notes []struct {
+		ID   int
+		Text string
+	}
+	must(json.Unmarshal([]byte(call(concurrentUser, b.Version, "read", "null")), &notes))
+	ids := make(map[int]bool, writes)
+	texts := make(map[string]bool, writes)
+	for _, note := range notes {
+		ids[note.ID] = true
+		texts[note.Text] = true
+	}
+	if len(notes) != writes || len(ids) != writes {
+		t.Errorf("expected %d notes with unique IDs, got %+v", writes, notes)
+	}
+	for i := range writes {
+		if !texts[fmt.Sprintf("note-%d", i)] {
+			t.Errorf("missing note from writer %d", i)
+		}
+	}
+	installation, err := g.DB().GetValue(ctx, "SELECT menu_id FROM live_plugin WHERE id=?", b.ID)
+	must(err)
+	must(Delete(ctx, b.ID, installation.Int64(), b.Version))
 }
 func TestQueuedCallRespectsDeadlineBeforeDatabase(t *testing.T) {
 	for i := 0; i < cap(slots); i++ {
@@ -206,7 +254,7 @@ func TestPageProtocolRequired(t *testing.T) {
 // TestLegacyMenuVisibility exercises both migration directions and the normal upgrade path.
 func TestLegacyMenuVisibility(t *testing.T) {
 	link := os.Getenv("DEVINGGO_PLUGIN_TEST_DSN")
-	if link == "" {
+	if !strings.HasPrefix(link, "pgsql:") {
 		t.Skip("requires a disposable PostgreSQL database")
 	}
 	if err := gdb.SetConfigGroup("default", gdb.ConfigGroup{{Type: "pgsql", Link: link}}); err != nil {

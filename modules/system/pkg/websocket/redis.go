@@ -8,6 +8,9 @@ package websocket
 
 import (
 	"context"
+	"time"
+
+	"devinggo/modules/system/pkg/redis"
 
 	"devinggo/modules/system/pkg/websocket/glob"
 
@@ -36,6 +39,9 @@ func getRedisClient() *gredis.Redis {
 
 // 删除心跳数据
 func RemoveSocketIdHeartbeatTime4Redis(ctx context.Context, socketId string) (err error) {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "heartbeat_at", 0)
+	}
 	if g.IsEmpty(socketId) {
 		return
 	}
@@ -49,6 +55,9 @@ func RemoveSocketIdHeartbeatTime4Redis(ctx context.Context, socketId string) (er
 
 // 更新心跳数据
 func UpdateSocketIdHeartbeatTime4Redis(ctx context.Context, socketId string, currentTime int64) (err error) {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "heartbeat_at", currentTime)
+	}
 	if g.IsEmpty(socketId) {
 		return
 	}
@@ -61,6 +70,9 @@ func UpdateSocketIdHeartbeatTime4Redis(ctx context.Context, socketId string, cur
 }
 
 func GetSocketHeartbeatTime4Redis(ctx context.Context, socketId string) int64 {
+	if !redis.Enabled(ctx) {
+		return gconv.Int64(wsString(wsTable(ctx, wsSockets).Where("socket_id", socketId), "heartbeat_at"))
+	}
 	if g.IsEmpty(socketId) {
 		return 0
 	}
@@ -73,6 +85,17 @@ func GetSocketHeartbeatTime4Redis(ctx context.Context, socketId string) int64 {
 }
 
 func getSocketHeartbeatMap4Redis(ctx context.Context) map[string]interface{} {
+	if !redis.Enabled(ctx) {
+		rows, err := activeSockets(ctx).Fields("socket_id", "heartbeat_at").All()
+		if err != nil {
+			return nil
+		}
+		values := make(map[string]any, len(rows))
+		for _, row := range rows {
+			values[row["socket_id"].String()] = row["heartbeat_at"].Int64()
+		}
+		return values
+	}
 	value, err := getRedisClient().HGetAll(ctx, KeySocketIdHeartbeatTime)
 	if err != nil {
 		glob.WithWsLog().Warning(ctx, "SocketId2HeartbeatTime HGETALL error:", err)
@@ -83,6 +106,9 @@ func getSocketHeartbeatMap4Redis(ctx context.Context) map[string]interface{} {
 
 // 清理心跳过期数据,清除所有客户端数据
 func ClearExpire4Redis(ctx context.Context) (err error) {
+	if !redis.Enabled(ctx) {
+		return cleanDatabaseSockets(ctx)
+	}
 	rs, err := getRedisClient().SetNX(ctx, KeyClearExpireLock, 1)
 	if err != nil {
 		glob.WithWsLog().Warning(ctx, "ClearExpire4Redis SetNX error:", err)
@@ -112,6 +138,9 @@ func ClearExpire4Redis(ctx context.Context) (err error) {
 
 // 清除所有客户端数据，包含心跳数据，订阅数据，全局数据
 func ClearSocketId4Redis(ctx context.Context, socketId string) (err error) {
+	if !redis.Enabled(ctx) {
+		return deleteSocket(ctx, socketId)
+	}
 	_ = RemoveSocketIdHeartbeatTime4Redis(ctx, socketId)
 	for _, channel := range GetAllChannelBySocketId(ctx, socketId) {
 		LeaveChannel4Redis(ctx, channel, socketId)
@@ -123,6 +152,9 @@ func ClearSocketId4Redis(ctx context.Context, socketId string) (err error) {
 
 // 删除客户端订阅数据
 func DeleteServerNameBySocketId4Redis(ctx context.Context, socketId string) (err error) {
+	if !redis.Enabled(ctx) {
+		return deleteSocket(ctx, socketId)
+	}
 	key := KeySocketId2ServerName + socketId
 	_, err = getRedisClient().Del(ctx, key)
 	if err != nil {
@@ -133,6 +165,9 @@ func DeleteServerNameBySocketId4Redis(ctx context.Context, socketId string) (err
 
 // 获取客户端订阅数据
 func GetServerNameBySocketId4Redis(ctx context.Context, socketId string) string {
+	if !redis.Enabled(ctx) {
+		return socketValue(ctx, socketId, "node_id")
+	}
 	key := KeySocketId2ServerName + socketId
 	serverName, err := getRedisClient().Get(ctx, key)
 
@@ -145,6 +180,9 @@ func GetServerNameBySocketId4Redis(ctx context.Context, socketId string) string 
 
 // 添加客户端订阅数据,并确认在那个服务器上
 func AddServerNameSocketId4Redis(ctx context.Context, socketId string, serverName string) (err error) {
+	if !redis.Enabled(ctx) {
+		return insertSocket(ctx, socketId, serverName, "")
+	}
 	key := KeySocketId2ServerName + socketId
 	getRedisClient().Set(ctx, key, serverName)
 	_, err = getRedisClient().Do(ctx, "SADD", KeyServerNames, serverName)
@@ -155,6 +193,9 @@ func AddServerNameSocketId4Redis(ctx context.Context, socketId string, serverNam
 }
 
 func AddAppIDSocketId4Redis(ctx context.Context, socketId string, appID string) (err error) {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "app_id", appID)
+	}
 	if g.IsEmpty(socketId) || g.IsEmpty(appID) {
 		return nil
 	}
@@ -167,6 +208,9 @@ func AddAppIDSocketId4Redis(ctx context.Context, socketId string, appID string) 
 }
 
 func GetAppIDBySocketId4Redis(ctx context.Context, socketId string) string {
+	if !redis.Enabled(ctx) {
+		return socketValue(ctx, socketId, "app_id")
+	}
 	if g.IsEmpty(socketId) {
 		return ""
 	}
@@ -180,6 +224,9 @@ func GetAppIDBySocketId4Redis(ctx context.Context, socketId string) string {
 }
 
 func DeleteAppIDBySocketId4Redis(ctx context.Context, socketId string) (err error) {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "app_id", "")
+	}
 	if g.IsEmpty(socketId) {
 		return nil
 	}
@@ -193,6 +240,9 @@ func DeleteAppIDBySocketId4Redis(ctx context.Context, socketId string) (err erro
 
 // 获取所有服务器名称
 func GetAllServerNames(ctx context.Context) []string {
+	if !redis.Enabled(ctx) {
+		return wsStrings(activeNodes(ctx), "node_id")
+	}
 	ls, err := getRedisClient().Do(ctx, "SMEMBERS", KeyServerNames)
 	if err != nil {
 		glob.WithWsLog().Warning(ctx, "ServerNames error:", err)
@@ -203,6 +253,9 @@ func GetAllServerNames(ctx context.Context) []string {
 
 // 加入频道
 func JoinChannel4Redis(ctx context.Context, socketId string, channel string) (err error) {
+	if !redis.Enabled(ctx) {
+		return setDatabaseMember(ctx, socketId, channel, "", nil)
+	}
 	if g.IsEmpty(channel) {
 		return
 	}
@@ -247,6 +300,10 @@ func JoinChannel4Redis(ctx context.Context, socketId string, channel string) (er
 
 // 离开频道
 func LeaveChannel4Redis(ctx context.Context, channel string, socketId string) (err error) {
+	if !redis.Enabled(ctx) {
+		_, err := wsTable(ctx, wsMembers).Where("socket_id", socketId).Where("channel_name", channel).Delete()
+		return err
+	}
 	if g.IsEmpty(channel) {
 		return
 	}
@@ -293,6 +350,9 @@ func LeaveChannel4Redis(ctx context.Context, channel string, socketId string) (e
 
 // GetAllSocketIdByChannel4Redis 获取频道内所有socket_id
 func GetAllSocketIdByChannel4Redis(ctx context.Context, channel string) []string {
+	if !redis.Enabled(ctx) {
+		return wsStrings(activeMembers(ctx).Where("channel_name", channel), "socket_id")
+	}
 	if g.IsEmpty(channel) {
 		return nil
 	}
@@ -308,6 +368,9 @@ func GetAllSocketIdByChannel4Redis(ctx context.Context, channel string) []string
 
 // 获取频道的服务器名称
 func GetAllServerNameByChannel(ctx context.Context, channel string) []string {
+	if !redis.Enabled(ctx) {
+		return wsStrings(activeSockets(ctx).WhereIn("socket_id", activeMembers(ctx).Where("channel_name", channel).Fields("socket_id")), "node_id")
+	}
 	if g.IsEmpty(channel) {
 		return nil
 	}
@@ -323,6 +386,9 @@ func GetAllServerNameByChannel(ctx context.Context, channel string) []string {
 
 // 获取客户端订阅的所有频道
 func GetAllChannelBySocketId(ctx context.Context, socketId string) []string {
+	if !redis.Enabled(ctx) {
+		return wsStrings(activeMembers(ctx).Where("socket_id", socketId), "channel_name")
+	}
 	if g.IsEmpty(socketId) {
 		return nil
 	}
@@ -338,6 +404,9 @@ func GetAllChannelBySocketId(ctx context.Context, socketId string) []string {
 
 // 获取所有频道
 func GetAllChannels(ctx context.Context) []string {
+	if !redis.Enabled(ctx) {
+		return wsStrings(activeMembers(ctx), "channel_name")
+	}
 	ls, err := getRedisClient().Do(ctx, "SMEMBERS", KeyChannels)
 	if err != nil {
 		glob.WithWsLog().Warning(ctx, "Channels SMEMBERS error:", err)
@@ -348,6 +417,10 @@ func GetAllChannels(ctx context.Context) []string {
 
 // 判断频道是否存在
 func isChannelExist(ctx context.Context, channel string) bool {
+	if !redis.Enabled(ctx) {
+		found, err := activeMembers(ctx).Where("channel_name", channel).Exist()
+		return err == nil && found
+	}
 	if g.IsEmpty(channel) {
 		return false
 	}
@@ -372,6 +445,9 @@ const (
 // SaveUserIdSocketIdMapping 保存 user_id → socket_id 映射
 // 用于 Send to User API 通过 user_id 找到对应的 socket_id
 func SaveUserIdSocketIdMapping(ctx context.Context, userID string, socketId string) error {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "user_id", userID)
+	}
 	if g.IsEmpty(userID) || g.IsEmpty(socketId) {
 		return nil
 	}
@@ -409,6 +485,9 @@ func SaveUserIdSocketIdMapping(ctx context.Context, userID string, socketId stri
 // GetSocketIdByUserId 根据 user_id 获取 socket_id
 // 用于 Send to User API
 func GetSocketIdByUserId(ctx context.Context, userID string) string {
+	if !redis.Enabled(ctx) {
+		return wsString(activeSockets(ctx).Where("user_id", userID).OrderDesc("heartbeat_at"), "socket_id")
+	}
 	if g.IsEmpty(userID) {
 		return ""
 	}
@@ -425,6 +504,10 @@ func GetSocketIdByUserId(ctx context.Context, userID string) string {
 
 // DeleteUserIdSocketIdMapping 删除 user_id → socket_id 映射
 func DeleteUserIdSocketIdMapping(ctx context.Context, userID string) error {
+	if !redis.Enabled(ctx) {
+		_, err := wsTable(ctx, wsSockets).Where("user_id", userID).Update(g.Map{"user_id": ""})
+		return err
+	}
 	if g.IsEmpty(userID) {
 		return nil
 	}
@@ -442,6 +525,9 @@ func DeleteUserIdSocketIdMapping(ctx context.Context, userID string) error {
 // GetAllSocketIdsByUserId 获取用户的所有 socket_id（用于多设备支持）
 // 用于 terminate_connections API
 func GetAllSocketIdsByUserId(ctx context.Context, userID string) []string {
+	if !redis.Enabled(ctx) {
+		return wsStrings(activeSockets(ctx).Where("user_id", userID), "socket_id")
+	}
 	if g.IsEmpty(userID) {
 		return nil
 	}
@@ -460,6 +546,9 @@ func GetAllSocketIdsByUserId(ctx context.Context, userID string) []string {
 
 // RemoveUserIdSocketIdMapping 移除用户特定的 socket_id 映射
 func RemoveUserIdSocketIdMapping(ctx context.Context, userID string, socketId string) error {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "user_id", "")
+	}
 	if g.IsEmpty(userID) || g.IsEmpty(socketId) {
 		return nil
 	}
@@ -486,6 +575,9 @@ func RemoveUserIdSocketIdMapping(ctx context.Context, userID string, socketId st
 
 // GetUserIdBySocketId 根据 socket_id 获取 user_id（反向查询）
 func GetUserIdBySocketId(ctx context.Context, socketId string) string {
+	if !redis.Enabled(ctx) {
+		return socketValue(ctx, socketId, "user_id")
+	}
 	if g.IsEmpty(socketId) {
 		return ""
 	}
@@ -533,6 +625,9 @@ func AddPresenceMember4Redis(ctx context.Context, channel, userID string, userIn
 
 // RemovePresenceMember4Redis 移除Presence成员
 func RemovePresenceMember4Redis(ctx context.Context, channel, userID string) error {
+	if !redis.Enabled(ctx) {
+		return nil
+	}
 	if g.IsEmpty(channel) || g.IsEmpty(userID) {
 		return nil
 	}
@@ -551,6 +646,9 @@ func RemovePresenceMember4Redis(ctx context.Context, channel, userID string) err
 // GetPresenceMembers4Redis 获取Presence频道所有成员
 // 返回 map[userID]userInfo
 func GetPresenceMembers4Redis(ctx context.Context, channel string) (map[string]map[string]interface{}, error) {
+	if !redis.Enabled(ctx) {
+		return databasePresence(ctx, "", channel)
+	}
 	if g.IsEmpty(channel) {
 		return make(map[string]map[string]interface{}), nil
 	}
@@ -585,6 +683,13 @@ func GetPresenceMembers4Redis(ctx context.Context, channel string) (map[string]m
 
 // GetPresenceCount4Redis 获取Presence频道成员数量
 func GetPresenceCount4Redis(ctx context.Context, channel string) int {
+	if !redis.Enabled(ctx) {
+		members, err := databasePresence(ctx, "", channel)
+		if err != nil {
+			return 0
+		}
+		return len(members)
+	}
 	if g.IsEmpty(channel) {
 		return 0
 	}
@@ -601,6 +706,9 @@ func GetPresenceCount4Redis(ctx context.Context, channel string) int {
 
 // MarkPresenceDisconnect4Redis 标记Presence断线（Grace Period开始）
 func MarkPresenceDisconnect4Redis(ctx context.Context, socketId string) error {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "disconnect_until", time.Now().Add(time.Duration(PresenceGracePeriod)*time.Second).UnixMilli())
+	}
 	if g.IsEmpty(socketId) {
 		return nil
 	}
@@ -619,6 +727,9 @@ func MarkPresenceDisconnect4Redis(ctx context.Context, socketId string) error {
 
 // ClearPresenceDisconnect4Redis 清除Presence断线标记（重连时）
 func ClearPresenceDisconnect4Redis(ctx context.Context, socketId string) error {
+	if !redis.Enabled(ctx) {
+		return updateSocket(ctx, socketId, "disconnect_until", 0)
+	}
 	if g.IsEmpty(socketId) {
 		return nil
 	}
@@ -635,6 +746,9 @@ func ClearPresenceDisconnect4Redis(ctx context.Context, socketId string) error {
 
 // IsPresenceDisconnected4Redis 检查是否在Grace Period内断线
 func IsPresenceDisconnected4Redis(ctx context.Context, socketId string) bool {
+	if !redis.Enabled(ctx) {
+		return gconv.Int64(socketValue(ctx, socketId, "disconnect_until")) > time.Now().UnixMilli()
+	}
 	if g.IsEmpty(socketId) {
 		return false
 	}

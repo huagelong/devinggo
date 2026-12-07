@@ -9,6 +9,7 @@ package generator
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -199,53 +200,33 @@ func moduleTemplateFiles(moduleName string) []moduleTemplateFile {
 
 // createModuleMigrationFiles 创建模块的SQL迁移文件
 func (c *ModuleCreator) createModuleMigrationFiles(moduleName string, tplData g.Map) ([]string, error) {
-	sqlFiles := make([]string, 0)
-
-	// 生成迁移文件名称
-	timezone, err := time.LoadLocation("UTC")
-	if err != nil {
-		return sqlFiles, fmt.Errorf("加载时区失败: %w", err)
-	}
-	version := time.Now().In(timezone).Format("20060102150405")
+	version := time.Now().UTC().Format("20060102150405")
 	name := fmt.Sprintf("%s_module", gstr.LcFirst(moduleName))
-
-	// 确定迁移文件目录
-	directory := "resource/migrations"
-
-	// 创建迁移文件
-	g.Log().Infof(c.ctx, "开始创建模块 '%s' 的SQL迁移文件 (PostgreSQL)", moduleName)
-
-	// 使用g.View渲染SQL模板
 	view := g.View()
-	templatePath := filepath.Join("hack", "generator", "templates", "module")
-	view.SetPath(templatePath)
+	view.SetPath(filepath.Join("hack", "generator", "templates", "module"))
 
-	// 生成up.sql文件
-	upFilename := filepath.Join(directory, fmt.Sprintf("%s_%s.up.sql", version, name))
-	upContent, err := view.Parse(c.ctx, "module_up_postgres.sql.tpl", tplData)
-	if err != nil {
-		return sqlFiles, fmt.Errorf("渲染SQL模板失败: %w", err)
+	var sqlFiles []string
+	for _, target := range []struct{ dialect, directory string }{
+		{"postgres", "resource/migrations"},
+		{"mysql", "resource/migrations/mysql"},
+		{"sqlite", "resource/migrations/sqlite"},
+	} {
+		if err := os.MkdirAll(target.directory, 0755); err != nil {
+			return sqlFiles, err
+		}
+		for _, direction := range []string{"up", "down"} {
+			template := fmt.Sprintf("module_%s_%s.sql.tpl", direction, target.dialect)
+			content, err := view.Parse(c.ctx, template, tplData)
+			if err != nil {
+				return sqlFiles, fmt.Errorf("render %s: %w", template, err)
+			}
+			filename := filepath.Join(target.directory, fmt.Sprintf("%s_%s.%s.sql", version, name, direction))
+			if err := gfile.PutContents(filename, content); err != nil {
+				return sqlFiles, fmt.Errorf("write %s: %w", filename, err)
+			}
+			sqlFiles = append(sqlFiles, filename)
+		}
 	}
-
-	if putErr := gfile.PutContents(upFilename, upContent); putErr != nil {
-		return sqlFiles, fmt.Errorf("创建SQL迁移文件 '%s' 失败: %w", upFilename, putErr)
-	}
-	sqlFiles = append(sqlFiles, upFilename)
-	g.Log().Debugf(c.ctx, "创建SQL迁移文件: %s", upFilename)
-
-	// 生成down.sql文件
-	downFilename := filepath.Join(directory, fmt.Sprintf("%s_%s.down.sql", version, name))
-	downContent, err := view.Parse(c.ctx, "module_down_postgres.sql.tpl", tplData)
-	if err != nil {
-		return sqlFiles, fmt.Errorf("渲染SQL模板失败: %w", err)
-	}
-
-	if err := gfile.PutContents(downFilename, downContent); err != nil {
-		return sqlFiles, fmt.Errorf("创建SQL迁移文件 '%s' 失败: %w", downFilename, err)
-	}
-	sqlFiles = append(sqlFiles, downFilename)
-	g.Log().Debugf(c.ctx, "创建SQL迁移文件: %s", downFilename)
-
 	return sqlFiles, nil
 }
 

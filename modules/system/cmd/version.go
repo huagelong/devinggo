@@ -20,7 +20,7 @@ var (
 		Brief:       "print version info",
 		Description: ``,
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			initCommandConfig(ctx, parser)
 			utils.PrintVersionInfo()
 			return
 		},

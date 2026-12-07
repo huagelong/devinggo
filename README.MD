@@ -45,8 +45,8 @@
 | 类别 | 后端 | 前端 (ui) |
 |------|------|------|
 | 核心 | GoFrame v2.10 / Go 1.25.0 | Vue 3 + TypeScript |
-| 数据库 | PostgreSQL >= 13 | — |
-| 缓存/队列 | Redis >= 5 / Asynq v0.24.1 | — |
+| 数据库 | PostgreSQL >= 13、MySQL 8.4、SQLite | 通过 database.default 选择主库 |
+| 缓存/队列 | 主库队列，或 Redis >= 5 / Asynq v0.24.1 | — |
 | 构建 | — | Vite |
 | UI / 状态 | — | Vue Vben Admin / Tdesign Vue / Pinia |
 | 其他 | JWT、golang-migrate、excelize、OpenTelemetry、雪花算法 ID | Vue Router / Axios |
@@ -99,7 +99,7 @@ devinggo/
 
 ### 环境要求
 
-Go >= 1.25.0、PostgreSQL >= 13、Redis >= 5、Make（推荐）
+Go >= 1.25.0、PostgreSQL >= 13 / MySQL 8.4 / SQLite、Redis >= 5、Make（推荐）
 
 > Windows 需安装 make，可通过 [Chocolatey](https://chocolatey.org/)、[Scoop](https://scoop.sh/) 或下载 [MinGW](https://www.mingw-w64.org/) make 并加入 PATH。
 
@@ -218,7 +218,15 @@ server:
 database:
   default:
     link: "pgsql:host=127.0.0.1 port=5432 dbname=devinggo user=postgres password=123456 sslmode=disable"
+  # MySQL 8.4 示例（预先建库）
+  # default:
+  #   link: "mysql:devinggo:change-me@tcp(127.0.0.1:3306)/devinggo?parseTime=true"
+  # SQLite 单机示例（迁移时自动创建 data 目录）
+  # default:
+  #   link: "sqlite::@file(data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
+
 redis:
+  enabled: false
   default:
     address: "127.0.0.1:6379"
 jwt:
@@ -230,13 +238,28 @@ asynq:
   concurrency: 10
 ```
 
+每次部署通过 `database.default` 选择 PostgreSQL、MySQL 或 SQLite。`redis.enabled` 设为 `true` 时使用 Redis 和 Asynq，设为 `false` 或省略时，使用主库保存登录会话、缓存、定时与异步任务、WebSocket 节点和频道状态。变更配置后重启。已有 Redis 部署升级时，显式设置 `redis.enabled: true` 即可继续使用该服务。
+
+免 Redis 的多主机部署使用共享的 PostgreSQL 或 MySQL 主库。HTTP 和 Worker 实例使用同一份运行配置，保持节点时钟同步，负载均衡器开启 WebSocket 转发。WebSocket 连接留在各自接入的进程，数据库事件轮询负责跨节点投递。客户端断线后重连并重新订阅，已落库的系统通知仍可通过消息列表查询。SQLite 使用 GoFrame 纯 Go 驱动，支持 `CGO_ENABLED=0`，用于本地主机部署。首次执行 `migrate:up` 时会自动创建 SQLite 数据库文件的上级目录。Docker 部署时，将 SQLite 数据库目录挂载到可写的持久卷。
+
+免 Redis 模式下，Worker 按至少一次执行处理数据库任务。正常停机时，因 Worker 取消而中断的任务会在有效租约内释放，保留重试额度供其他 Worker 立即领取。节点异常退出时，未完成任务在租约到期后重新领取。带外部副作用的任务处理器需要幂等。切换 Redis 开关前，应先处理原队列中的待执行任务，切换后用户需要重新登录。数据库缓存用于跨节点权限失效与请求去重。
+
+免 Redis 的队列监控显示有效租约内的 Worker 和最近一次心跳报告的执行数。在线 Worker 监听的队列即使没有任务，也会出现在队列列表。队列按 UTC 日统计执行次数及失败次数，重试失败也计入。累计计数从应用监控迁移后开始，任务记录过期后仍保留累计计数。
+
+迁移命令读取默认主库类型。PostgreSQL 使用 resource/migrations，MySQL 和 SQLite 各使用同名子目录。首次安装执行 go run main.go migrate:up，Docker 入口会在启动服务前执行同一命令。新增系统结构或权限时，每种数据库都需要同版本的 up/down 文件。已有 PostgreSQL 库可沿原版本历史升级。
+
+代码生成器按数据源和表名识别导入记录。一次导出多个数据源的同名表时，ZIP 会通过 `source-<数据源>` 目录区分生成文件。同名表从多个数据源导入后，回滚到旧版约束会因表名重复而中止。
+
+MySQL 的连接、缓冲池和事务处理调用速率均为实例级指标，数据库大小来自所选库。查询耗时和慢查询图表当前来自 PostgreSQL 的 pg_stat_statements。SQLite 可通过数据维护查看表与列。
+
+
 ## 常见问题
 
 | 问题 | 解决方案 |
 |------|----------|
 | 修改端口 | `manifest/config/config.yaml` → `server.address` |
 | 启用调试 | `database.default.debug: true` |
-| 迁移失败 | 检查 PostgreSQL 配置，查看 `logs/` 日志 |
+| 迁移失败 | 检查主库配置，查看 `logs/` 日志 |
 | JWT 过期时间 | 修改 `jwt.expire`（秒） |
 | Worker 不执行 | 用 `devinggo-project-init` Skill 检查 Worker 与 Redis 连接 |
 | API 返回 401 | Token 过期，重新登录 |

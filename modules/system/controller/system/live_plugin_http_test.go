@@ -30,7 +30,7 @@ import (
 func TestOnlineModuleHTTPRoles(t *testing.T) {
 	link := os.Getenv("DEVINGGO_PLUGIN_HTTP_TEST_DSN")
 	if link == "" {
-		t.Skip("requires disposable DB populated by TestPostgresLifecycle")
+		t.Skip("requires a disposable PostgreSQL database with the notes plugin installed")
 	}
 	ctx := context.Background()
 	adapter, err := gcfg.NewAdapterContent(`{"settings":{"enableGlobalDbCache":true}}`)

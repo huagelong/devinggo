@@ -65,7 +65,7 @@ func (s *sSystemApi) GetPageListForSearch(ctx context.Context, req *model.PageLi
 
 func (s *sSystemApi) GetList(ctx context.Context, in *req.SystemApiSearch) (out []*res.SystemApi, err error) {
 	inReq := &model.ListReq{
-		OrderBy:   fmt.Sprintf(`"%s"."%s"`, dao.SystemApi.Table(), dao.SystemApi.Columns().CreatedBy),
+		OrderBy:   fmt.Sprintf("%s.%s", dao.SystemApi.Table(), dao.SystemApi.Columns().CreatedBy),
 		OrderType: "desc",
 	}
 	m, err := s.handleSearch(ctx, in)

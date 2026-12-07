@@ -11,7 +11,9 @@ import (
 	"sync"
 	"time"
 
+	"devinggo/modules/system/pkg/redis"
 	glob2 "devinggo/modules/system/pkg/worker/glob"
+	"devinggo/modules/system/pkg/worker/sqlqueue"
 
 	"dario.cat/mergo"
 	"github.com/gogf/gf/v2/encoding/gjson"
@@ -45,6 +47,11 @@ func GetClient(ctx context.Context) *asynq.Client {
 }
 
 func GetTask(taskItem TaskSimpleInterface) *asynq.Task {
+	task, _ := BuildTask(taskItem)
+	return task
+}
+
+func BuildTask(taskItem TaskSimpleInterface) (*asynq.Task, []asynq.Option) {
 	payload := taskItem.GetPayload()
 	var payloadDefault = &glob2.Payload{
 		QueueName: "default",
@@ -71,34 +78,22 @@ func GetTask(taskItem TaskSimpleInterface) *asynq.Task {
 		opts = append(opts, asynq.Retention(defaultRetention))
 	}
 	task = asynq.NewTask(taskItem.GetType(), bodyBytes, opts...)
-
-	return task
+	return task, opts
 }
 
 func NewTask(ctx context.Context, taskItem TaskInterface) error {
-	task := GetTask(taskItem)
-	client := GetClient(ctx)
-	var info *asynq.TaskInfo
-	var err error
-	info, err = client.Enqueue(task)
-	if err != nil {
-		glob2.WithWorkLog().Errorf(ctx, "[%s] task enqueue failed:%v", task.Type(), err)
-		return err
-	}
-	glob2.WithWorkLog().Debugf(ctx, "[%s] task enqueued with ID: %s", task.Type(), info.ID)
-	return nil
+	return NewSimpleTask(ctx, taskItem)
 }
 
 func NewSimpleTask(ctx context.Context, taskItem TaskSimpleInterface) error {
-	task := GetTask(taskItem)
-	client := GetClient(ctx)
-	var info *asynq.TaskInfo
-	var err error
-	info, err = client.Enqueue(task)
-	if err != nil {
-		glob2.WithWorkLog().Errorf(ctx, "[%s] task enqueue failed:%v", task.Type(), err)
-		return err
+	task, opts := BuildTask(taskItem)
+	return Enqueue(ctx, task, opts)
+}
+
+func Enqueue(ctx context.Context, task *asynq.Task, opts []asynq.Option) error {
+	if !redis.Enabled(ctx) {
+		return sqlqueue.Enqueue(ctx, task, opts)
 	}
-	glob2.WithWorkLog().Debugf(ctx, "[%s] task enqueued with ID: %s", task.Type(), info.ID)
-	return nil
+	_, err := GetClient(ctx).EnqueueContext(ctx, task)
+	return err
 }

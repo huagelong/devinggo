@@ -27,6 +27,7 @@ import (
 	"github.com/gogf/gf/v2/text/gstr"
 	"github.com/gogf/gf/v2/util/gconv"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/satori/go.uuid"
 )
 
 type sToken struct {
@@ -67,7 +68,7 @@ func (s *sToken) GetToken(ctx context.Context, scene string, claimsData map[stri
 	normalIdentity.ExpiresAt = now.Unix() + expiresConfig
 	claims := Claims{
 		normalIdentity,
-		jwt.RegisteredClaims{},
+		jwt.RegisteredClaims{ID: uuid.NewV4().String()},
 	}
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secretKey))
 	if utils.IsError(err) {
@@ -125,6 +126,16 @@ func (s *sToken) Refresh(r *ghttp.Request) (string, int64, error) {
 
 	data := claims.Data
 	scene := claims.Scene
+	if !redis.Enabled(ctx) {
+		var user model.Identity
+		if err := gconv.Scan(data, &user); err != nil {
+			return "", 0, err
+		}
+		if _, err := s.ParseLoginUser(r, user.AppId); err != nil {
+			return "", 0, err
+		}
+		return s.GenerateUserToken(ctx, scene, user.AppId, &user)
+	}
 	return s.GetToken(ctx, scene, data)
 }
 
@@ -149,6 +160,14 @@ func (s *sToken) GenerateUserToken(ctx context.Context, scene, appId string, use
 		ExpireAt:     exp,
 		RefreshAt:    now.Unix(),
 		RefreshCount: 0,
+	}
+
+	if !redis.Enabled(ctx) {
+		err := storeDatabaseToken(ctx, authKey, appId, user.Id, tokenStruct, config.GetConfigBool(ctx, "token.multiLogin", true))
+		if err != nil {
+			return "", 0, err
+		}
+		return token, exp, nil
 	}
 
 	// 存储 token 到 Redis
@@ -201,14 +220,18 @@ func (s *sToken) Logout(r *ghttp.Request) (err error) {
 		return err
 	}
 
-	var (
-		// 认证key
-		authKey = s.GetAuthKey(token)
-		// 登录token
-		tokenKey = s.GetTokenKey(contexts.GetModule(ctx), authKey)
-		// 身份绑定
-		bindKey = s.GetBindKey(contexts.GetModule(ctx), user.Id)
-	)
+	authKey := s.GetAuthKey(token)
+	appID := user.AppId
+	if appID == "" {
+		appID = contexts.GetAppId(ctx)
+	}
+	tokenKey := s.GetTokenKey(appID, authKey)
+	bindKey := s.GetBindKey(appID, user.Id)
+
+	if !redis.Enabled(ctx) {
+		_, err := databaseTokens(ctx).Where("token_key", authKey).Delete()
+		return err
+	}
 
 	// 删除token
 	if _, err = redis.GetRedis().Del(ctx, tokenKey); utils.IsError(err) {
@@ -231,6 +254,9 @@ func (s *sToken) Logout(r *ghttp.Request) (err error) {
 // 强退用户
 func (s *sToken) Kick(r *ghttp.Request, userId int64, appId string) (err error) {
 	ctx := r.Context()
+	if !redis.Enabled(ctx) {
+		return revokeDatabaseTokens(ctx, userId, appId)
+	}
 	bindKey := s.GetBindKey(appId, userId)
 
 	tokenKeys, err := redis.GetRedis().SMembers(ctx, bindKey)
@@ -255,6 +281,9 @@ func (s *sToken) Kick(r *ghttp.Request, userId int64, appId string) (err error) 
 // 强退所有app用户
 func (s *sToken) KickAll(r *ghttp.Request, userId int64) (err error) {
 	ctx := r.Context()
+	if !redis.Enabled(ctx) {
+		return revokeDatabaseTokens(ctx, userId, "")
+	}
 	match := fmt.Sprintf("%v:*", "token_bind")
 	iterator := uint64(0)
 	var keys []string
@@ -291,6 +320,11 @@ func (s *sToken) KickAll(r *ghttp.Request, userId int64) (err error) {
 
 func (s *sToken) GetAllUserIds(r *ghttp.Request) (userApps []res.SystemUserApp, err error) {
 	ctx := r.Context()
+	if !redis.Enabled(ctx) {
+		err := databaseTokens(ctx).Master().Fields("app_id", "user_id").Distinct().
+			WhereGT("expires_at", gtime.Now().Unix()).Scan(&userApps)
+		return userApps, err
+	}
 	match := fmt.Sprintf("%v:*", "token_bind")
 	iterator := uint64(0)
 	userApps = make([]res.SystemUserApp, 0)
@@ -361,6 +395,10 @@ func (s *sToken) ParseLoginUser(r *ghttp.Request, appId string) (*model.Identity
 		// 身份绑定
 		bindKey = s.GetBindKey(appId, user.Id)
 	)
+
+	if !redis.Enabled(ctx) {
+		return validateDatabaseToken(ctx, authKey, appId, user)
+	}
 
 	// 检查token是否存在
 	tk, err := redis.GetRedis().Get(ctx, tokenKey)

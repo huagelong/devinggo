@@ -8,6 +8,8 @@ package system
 
 import (
 	"context"
+
+	"devinggo/modules/system/pkg/redis"
 	"encoding/json"
 	"fmt"
 
@@ -46,12 +48,12 @@ func (s *sSystemQueueMessage) Model(ctx context.Context) *gdb.Model {
 
 func (s *sSystemQueueMessage) GetReceiveUserPageList(ctx context.Context, req *model.PageListReq, messageId int64) (rs []*res.MessageReceiveUser, total int, err error) {
 	m := service.SystemUser().Model(ctx).Fields(
-		fmt.Sprintf(`"%s"."read_status" as read_status_int`, dao.SystemQueueMessageReceive.Table()),
-		fmt.Sprintf(`"%s"."username"`, dao.SystemUser.Table()),
-		fmt.Sprintf(`"%s"."nickname"`, dao.SystemUser.Table()),
+		fmt.Sprintf("%s.read_status as read_status_int", dao.SystemQueueMessageReceive.Table()),
+		fmt.Sprintf("%s.username", dao.SystemUser.Table()),
+		fmt.Sprintf("%s.nickname", dao.SystemUser.Table()),
 	).InnerJoinOnFields(dao.SystemQueueMessageReceive.Table(), "id", "=", "user_id")
 	m = m.WherePrefix(dao.SystemQueueMessageReceive.Table(), dao.SystemQueueMessageReceive.Columns().MessageId, messageId)
-	req.OrderBy = fmt.Sprintf(`"%s"."%s"`, dao.SystemUser.Table(), dao.SystemUser.Columns().CreatedAt)
+	req.OrderBy = fmt.Sprintf("%s.%s", dao.SystemUser.Table(), dao.SystemUser.Columns().CreatedAt)
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&rs, &total)
 	if utils.IsError(err) {
 		return
@@ -88,7 +90,7 @@ func (s *sSystemQueueMessage) GetPageList(ctx context.Context, req *model.PageLi
 		m = m.WherePrefix(dao.SystemQueueMessageReceive.Table(), dao.SystemQueueMessageReceive.Columns().ReadStatus, readStatusInt)
 	}
 
-	req.OrderBy = fmt.Sprintf(`"%s"."%s"`, dao.SystemQueueMessageReceive.Table(), dao.SystemQueueMessageReceive.Columns().MessageId)
+	req.OrderBy = fmt.Sprintf("%s.%s", dao.SystemQueueMessageReceive.Table(), dao.SystemQueueMessageReceive.Columns().MessageId)
 	var receiveRes []*entity.SystemQueueMessageReceive
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&receiveRes, &total)
 	if utils.IsError(err) {
@@ -234,7 +236,9 @@ func (s *sSystemQueueMessage) sendWs(ctx context.Context, userId int64, messageI
 		Data:    string(dataJson),
 	}
 
-	websocket.SendToChannel(channel, pusherResponse)
+	if redis.Enabled(ctx) {
+		websocket.SendToChannel(channel, pusherResponse)
+	}
 
 	topicMsg := &websocket.TopicWResponse{
 		Topic:          channel,

@@ -1,0 +1,11 @@
+DROP TABLE system_runtime_cache_tag;
+DROP TABLE system_runtime_cache;
+DROP TABLE system_runtime_ws_event;
+DROP TABLE system_runtime_ws_member;
+DROP TABLE system_runtime_ws_socket;
+DROP TABLE system_runtime_ws_node;
+DROP TABLE system_runtime_schedule;
+DROP TABLE system_runtime_job;
+DROP TABLE system_runtime_token_owner;
+DROP TABLE system_runtime_token;
+DROP TABLE system_runtime_session;

@@ -8,12 +8,16 @@ package websocket
 
 import (
 	"context"
+
 	"crypto/rand"
+	"crypto/sha256"
+	"devinggo/modules/system/pkg/redis"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"time"
 
+	"github.com/gogf/gf/v2/container/gvar"
 	"github.com/gogf/gf/v2/frame/g"
 	"golang.org/x/crypto/nacl/secretbox"
 )
@@ -37,6 +41,13 @@ func SaveSharedSecret(ctx context.Context, channelName string, sharedSecret stri
 
 	// 否则保存到 Redis（per-channel 模式，向后兼容）
 	redisKey := sharedSecretKeyPrefix + channelName
+	if !redis.Enabled(ctx) {
+		_, err := wsTable(ctx, "system_runtime_ws_secret").Data(g.Map{
+			"channel_key":  fmt.Sprintf("%x", sha256.Sum256([]byte(channelName))),
+			"secret_value": sharedSecret, "expires_at": time.Now().Add(sharedSecretTTL).UnixMilli(),
+		}).OnConflict("channel_key").Save()
+		return err
+	}
 
 	_, err := g.Redis().Set(ctx, redisKey, sharedSecret)
 	if err != nil {
@@ -64,7 +75,15 @@ func GetSharedSecret(ctx context.Context, channelName string) (string, error) {
 	// 否则从 Redis 获取（per-channel 模式，向后兼容）
 	redisKey := sharedSecretKeyPrefix + channelName
 
-	result, err := g.Redis().Get(ctx, redisKey)
+	var result *gvar.Var
+	var err error
+	if redis.Enabled(ctx) {
+		result, err = g.Redis().Get(ctx, redisKey)
+	} else {
+		result, err = wsTable(ctx, "system_runtime_ws_secret").
+			Where("channel_key", fmt.Sprintf("%x", sha256.Sum256([]byte(channelName)))).
+			WhereGT("expires_at", time.Now().UnixMilli()).Value("secret_value")
+	}
 	if err != nil {
 		return "", fmt.Errorf("failed to get shared_secret: %w", err)
 	}

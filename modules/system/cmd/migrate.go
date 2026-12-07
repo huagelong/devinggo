@@ -10,17 +10,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"time"
 
-	"devinggo/modules/system/pkg/utils"
+	gfmysql "github.com/gogf/gf/contrib/drivers/mysql/v2"
 
+	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gcmd"
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database"
+	"github.com/golang-migrate/migrate/v4/database/mysql"
 	"github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 )
@@ -31,9 +34,12 @@ var (
 		Brief:       "migrate:up [-n N] Apply all or N up migrations",
 		Description: ``,
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			initCommandConfig(ctx, parser)
 
-			m := migrateDB(ctx)
+			m, err := migrateDB(ctx, g.DB())
+			if err != nil {
+				return err
+			}
 			defer m.Close()
 			if opts := gcmd.GetOpt("n"); opts != nil {
 				if limit := opts.Int(); limit >= 0 {
@@ -57,9 +63,12 @@ var (
 		Brief:       "migrate:down [-n N] Apply all or N down migrations",
 		Description: ``,
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			initCommandConfig(ctx, parser)
 			opts := gcmd.GetOpt("n")
-			m := migrateDB(ctx)
+			m, err := migrateDB(ctx, g.DB())
+			if err != nil {
+				return err
+			}
 			if opts == nil {
 				if err := m.Down(); err != nil {
 					defer m.Close()
@@ -88,9 +97,12 @@ var (
 		Brief:       "migrate:goto -v version Migrate to version v",
 		Description: ``,
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			initCommandConfig(ctx, parser)
 			opts := gcmd.GetOpt("v")
-			m := migrateDB(ctx)
+			m, err := migrateDB(ctx, g.DB())
+			if err != nil {
+				return err
+			}
 			if opts == nil {
 				defer m.Close()
 				return gerror.New("version must input")
@@ -113,10 +125,13 @@ var (
 		Brief:       "migrate:force v version  Set version V but don't run migration (ignores dirty state)",
 		Description: ``,
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			initCommandConfig(ctx, parser)
 			opts := gcmd.GetOpt("v")
 			g.Log().Debug(ctx, "opts:", gcmd.GetOptAll())
-			m := migrateDB(ctx)
+			m, err := migrateDB(ctx, g.DB())
+			if err != nil {
+				return err
+			}
 			if opts == nil {
 				defer m.Close()
 				return gerror.New("version must input")
@@ -139,16 +154,18 @@ var (
 		Brief:       "migrate:create -name name Create a set of timestamped up/down migrations titled NAME",
 		Description: ``,
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			initCommandConfig(ctx, parser)
 			opts := gcmd.GetOpt("name")
 			if opts == nil {
 				return gerror.New("migrate name must input")
 			} else {
 				name := opts.String()
 				var version string
-				var err error
 
-				directory := "./resource/migrations"
+				directory, err := migrationDirectory(g.DB().GetConfig().Type)
+				if err != nil {
+					return err
+				}
 
 				dir := filepath.Clean(directory)
 				ext := ".sql"
@@ -200,52 +217,73 @@ func createFile(filename string) error {
 	return f.Close()
 }
 
-func migrateDB(ctx context.Context) (m *migrate.Migrate) {
-	db, err := g.DB().Master()
+func migrationDirectory(dbType string) (string, error) {
+	switch dbType {
+	case "pgsql":
+		return "resource/migrations", nil
+	case "mysql", "sqlite":
+		return "resource/migrations/" + dbType, nil
+	default:
+		return "", fmt.Errorf("migrations do not support database type %q", dbType)
+	}
+}
+
+func migrateDB(ctx context.Context, db gdb.DB) (*migrate.Migrate, error) {
+	config := *db.GetConfig()
+	dir, err := migrationDirectory(config.Type)
 	if err != nil {
-		g.Log().Panic(ctx, err)
+		return nil, err
 	}
 
-	dbConfig := g.DB().GetConfig()
-	link := dbConfig.Link
-
-	dbName := ""
-	if g.IsEmpty(link) {
-		dbName = dbConfig.Name
-	} else {
-		dbName, err = utils.GetConnectDbName(link)
-		if err != nil {
-			g.Log().Panic(ctx, err)
+	if config.Type == "sqlite" {
+		if err := prepareSQLiteDirectory(config.Name); err != nil {
+			return nil, err
 		}
 	}
 
-	g.Log().Debug(ctx, "dbName:", dbName)
-	if g.IsEmpty(dbName) {
-		g.Log().Fatal(ctx, "migrateDB error: dbName is null")
-	}
-
-	conn, err := db.Conn(ctx)
-	if err != nil {
-		g.Log().Panic(ctx, err)
-	}
-
+	const table = "system_migrations"
 	var driver database.Driver
-	migrationsDir := "file://resource/migrations"
-	driver, err = postgres.WithConnection(ctx, conn, &postgres.Config{
-		MigrationsTable: "system_migrations",
-		DatabaseName:    dbName,
-	})
-
-	if err != nil {
-		g.Log().Panic(ctx, err)
+	if config.Type == "mysql" {
+		// MySQL executes multi-statement migrations through a dedicated pool.
+		extra, err := url.ParseQuery(config.Extra)
+		if err != nil {
+			return nil, fmt.Errorf("parse MySQL migration connection options: %w", err)
+		}
+		extra.Set("multiStatements", "true")
+		config.Extra = extra.Encode()
+		pool, err := (&gfmysql.Driver{}).Open(&config)
+		if err != nil {
+			return nil, fmt.Errorf("open MySQL migration database: %w", err)
+		}
+		driver, err = mysql.WithInstance(pool, &mysql.Config{MigrationsTable: table})
+		if err != nil {
+			pool.Close()
+			return nil, fmt.Errorf("initialize MySQL migration driver: %w", err)
+		}
+	} else {
+		pool, err := db.Master()
+		if err != nil {
+			return nil, fmt.Errorf("open %s migration database: %w", config.Type, err)
+		}
+		conn, err := pool.Conn(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("connect to %s migration database: %w", config.Type, err)
+		}
+		if config.Type == "sqlite" {
+			driver, err = openSQLiteMigration(ctx, conn)
+		} else {
+			driver, err = postgres.WithConnection(ctx, conn, &postgres.Config{MigrationsTable: table})
+		}
+		if err != nil {
+			conn.Close()
+			return nil, fmt.Errorf("initialize %s migration driver: %w", config.Type, err)
+		}
 	}
 
-	m, err = migrate.NewWithDatabaseInstance(
-		migrationsDir,
-		dbName, driver)
+	m, err := migrate.NewWithDatabaseInstance("file://"+dir, config.Type, driver)
 	if err != nil {
-		g.Log().Panic(ctx, err)
+		driver.Close()
+		return nil, fmt.Errorf("open migration directory %s: %w", dir, err)
 	}
-
-	return m
+	return m, nil
 }

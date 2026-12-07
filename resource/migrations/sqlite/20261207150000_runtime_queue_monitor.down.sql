@@ -1,0 +1,2 @@
+DROP TABLE system_runtime_queue_worker;
+DROP TABLE system_runtime_queue_stats;

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"devinggo/modules/system/model"
+	"devinggo/modules/system/pkg/redis"
 	"devinggo/modules/system/pkg/utils"
 	"devinggo/modules/system/pkg/websocket/glob"
 	"devinggo/modules/system/service"
@@ -34,7 +35,14 @@ var (
 	SESSION_ID_KEY = "WS_SESSION_ID"
 )
 
-func StartWebSocket(ctx context.Context, serverName string) {
+func StartWebSocket(ctx context.Context, serverName string) error {
+	if !redis.Enabled(ctx) {
+		var err error
+		serverName, err = registerDatabaseNode(ctx, serverName)
+		if err != nil {
+			return err
+		}
+	}
 	glob.WithWsLog().Debug(ctx, "start：WebSocket")
 	clientManager.SetServerName(serverName)
 	utils.SafeGo(ctx, func(ctx context.Context) {
@@ -44,8 +52,15 @@ func StartWebSocket(ctx context.Context, serverName string) {
 		clientManager.cronJob(ctx)
 	})
 	utils.SafeGo(ctx, func(ctx context.Context) {
-		NewPubSub().SubscribeMessage(ctx, serverName)
+		if redis.Enabled(ctx) {
+			if err := NewPubSub().SubscribeMessage(ctx, serverName); err != nil {
+				glob.WithWsLog().Errorf(ctx, "subscribe WebSocket events: %v", err)
+			}
+		} else {
+			listenDatabaseEvents(ctx, serverName, dispatchWebSocketEvent)
+		}
 	})
+	return nil
 }
 
 func parseSessionId(r *ghttp.Request) (sessionId string, err error) {
@@ -153,9 +168,15 @@ func WsPage(r *ghttp.Request) {
 	client.AppSecret = app.AppSecret
 
 	// 保存客户端到Redis
-	AddServerNameSocketId4Redis(ctx, client.SocketID, serverName)
-	AddAppIDSocketId4Redis(ctx, client.SocketID, client.AppID)
-	UpdateSocketIdHeartbeatTime4Redis(ctx, client.SocketID, currentTime)
+	if redis.Enabled(ctx) {
+		AddServerNameSocketId4Redis(ctx, client.SocketID, serverName)
+		AddAppIDSocketId4Redis(ctx, client.SocketID, client.AppID)
+		UpdateSocketIdHeartbeatTime4Redis(ctx, client.SocketID, currentTime)
+	} else if err := insertSocket(ctx, client.SocketID, serverName, client.AppID); err != nil {
+		glob.WithWsLog().Errorf(ctx, "register WebSocket connection: %v", err)
+		_ = conn.Close()
+		return
+	}
 
 	// 发送connection_established事件（⚠️ activity_timeout改为120秒）
 	establishedData := ConnectionEstablishedData{

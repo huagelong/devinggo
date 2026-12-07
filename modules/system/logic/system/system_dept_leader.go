@@ -42,8 +42,8 @@ func (s *sSystemDeptLeader) Model(ctx context.Context) *gdb.Model {
 
 func (s *sSystemDeptLeader) GetPageList(ctx context.Context, req *model.PageListReq, search *req.SystemDeptLeaderSearch) (res []*res.SystemDeptLeaderInfo, total int, err error) {
 	m := service.SystemUser().Model(ctx).Fields(
-		fmt.Sprintf(`"%s".*`, dao.SystemUser.Table()),
-		fmt.Sprintf(`"%s"."created_at" as leader_add_time`, dao.SystemDeptLeader.Table()),
+		fmt.Sprintf("%s.*", dao.SystemUser.Table()),
+		fmt.Sprintf("%s.created_at as leader_add_time", dao.SystemDeptLeader.Table()),
 	)
 	m = m.InnerJoinOnFields(
 		dao.SystemDeptLeader.Table(),
@@ -62,7 +62,7 @@ func (s *sSystemDeptLeader) GetPageList(ctx context.Context, req *model.PageList
 	if !g.IsEmpty(search.Status) {
 		m = m.WherePrefix(dao.SystemUser.Table(), dao.SystemUser.Columns().Status, search.Status)
 	}
-	req.OrderBy = fmt.Sprintf(`"%s"."%s"`, dao.SystemUser.Table(), dao.SystemUser.Columns().Id)
+	req.OrderBy = fmt.Sprintf("%s.%s", dao.SystemUser.Table(), dao.SystemUser.Columns().Id)
 	err = orm.NewQuery(m).WithPageListReq(req).ScanAndCount(&res, &total)
 	if utils.IsError(err) {
 		return nil, 0, err

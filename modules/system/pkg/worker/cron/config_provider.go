@@ -41,6 +41,8 @@ func (p *ConfigProvider) GetConfigs() ([]*asynq.PeriodicTaskConfig, error) {
 	if g.IsEmpty(dbCrons) {
 		return nil, nil
 	}
+	TaskConfigMu.Lock()
+	defer TaskConfigMu.Unlock()
 	var configs []*asynq.PeriodicTaskConfig
 	for _, cronItem := range bindCron {
 		typeName := cronItem.GetType()

@@ -41,7 +41,11 @@ var (
 			if !g.IsEmpty(serverPort) {
 				s.SetPort(serverPort.Int())
 			}
-			s.SetSessionStorage(gsession.NewStorageRedisHashTable(redis.GetRedis()))
+			if redis.Enabled(ctx) {
+				s.SetSessionStorage(gsession.NewStorageRedisHashTable(redis.GetRedis()))
+			} else {
+				s.SetSessionStorage(redis.DatabaseSession{})
+			}
 			s.Use(
 				serveFrontend,
 				systemService.Middleware().I18n,
@@ -66,7 +70,11 @@ var (
 			s.BindHandler("HEAD:/", serveFrontend)
 			s.BindHandler("GET:/index.html", serveFrontend)
 			s.BindHandler("HEAD:/index.html", serveFrontend)
-			modules.StartModules(ctx, s)
+			moduleCtx, stopModules := context.WithCancel(ctx)
+			defer stopModules()
+			if err := modules.StartModules(moduleCtx, s); err != nil {
+				return err
+			}
 			s.Group("/", func(group *ghttp.RouterGroup) {
 				router.BindController(group)
 			})
@@ -87,6 +95,7 @@ var (
 			SignalListen(ctx, SignalHandlerForOverall)
 			s.Run()
 			<-ServerCloseSignal
+			stopModules()
 			modules.StopModules(ctx)
 			g.Log().Info(ctx, "http server successfully closed ..")
 			ServerWg.Done()

@@ -8,6 +8,9 @@ package cron
 
 import (
 	"context"
+	"sync"
+
+	"devinggo/modules/system/pkg/redis"
 	"time"
 
 	"devinggo/modules/system/pkg/utils/config"
@@ -21,6 +24,8 @@ import (
 var cronWorker = &cronWorkerManager{
 	WorkerList: make(map[string]CronTaskInterface),
 }
+
+var TaskConfigMu sync.Mutex
 
 var cronListKey = "cronWorkerList"
 
@@ -58,6 +63,9 @@ func GetWorkerLists() map[string]CronTaskInterface {
 }
 
 func Run(ctx context.Context) error {
+	if !redis.Enabled(ctx) {
+		return runDatabaseCron(ctx)
+	}
 	//启动先清空
 	local := config.GetConfigString(ctx, "worker.location", "Asia/Shanghai")
 	loc, _ := time.LoadLocation(local)
