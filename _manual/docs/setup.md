@@ -14,7 +14,7 @@ title: 环境搭建
 
 ## 对齐工具链
 
-在应用仓库根目录执行以下命令。Go 版本以 `go.mod` 的 `1.26.11` 为准。后台工作区要求 Node ≥ 20.19、pnpm ≥ 10，锁定的包管理器为 pnpm 10.32.1。准备 PostgreSQL 13 或更高版本、Redis 5 或更高版本。生成 DAO 还需 GoFrame CLI。
+在应用仓库根目录执行以下命令。Go 版本以 `go.mod` 的 `1.26.11` 为准。后台工作区要求 Node ≥ 20.19、pnpm ≥ 10，锁定的包管理器为 pnpm 10.32.1。数据库可选 PostgreSQL 13 或更高版本、MySQL 8.4 或 SQLite。启用 Redis 时需要 Redis 5 或更高版本。生成 DAO 还需 GoFrame CLI。
 
 ```bash
 go version
@@ -49,7 +49,7 @@ if (!(Test-Path hack/config.yaml)) {
 }
 ```
 
-运行时配置中的 PostgreSQL、Redis 指向本地开发服务。在 `hack/config.yaml` 中，将 `gfcli.gen.dao` 下的 `link` 指向同一个开发库。两者错配会产生一个典型现象：迁移成功，生成器却找不到新表。使用独立的练习数据库，后续会在其中创建和回滚表。
+在 `manifest/config/config.yaml` 的 `database.default` 中选择主库。如果使用 SQLite，先确认数据库文件路径。启用 Redis 时再填写 Redis 连接配置。生成 DAO 时，还要将 `hack/config.yaml` 中 `gfcli.gen.dao` 下的 `link` 指向同一个开发库。如果两份配置指向不同的库，迁移成功后生成器也可能找不到新表。使用独立的练习库，后续会在其中创建和回滚表。
 
 ## 确认练习库并迁移
 
@@ -62,6 +62,8 @@ if (!(Test-Path hack/config.yaml)) {
 ```bash
 go run main.go migrate:up
 ```
+
+首次启动 HTTP 或 Worker 时，如果 SQLite 数据库文件不存在，程序会创建目录并执行初始化迁移。升级已有数据库时，启动前执行上面的迁移命令。
 
 ### 启动 HTTP 和 Worker
 
