@@ -18,8 +18,15 @@ const PageABI = 2
 
 const MaxPackage = 6 << 20
 
-var files = []string{"module.json", "backend.wasm", "index.html"}
-var limits = map[string]int64{"module.json": 4096, "backend.wasm": 12 << 20, "index.html": 512 << 10, "signature": ed25519.SignatureSize}
+const ManifestFilename = "plugin.json"
+
+var files = []string{ManifestFilename, "backend.wasm", "index.html"}
+var limits = map[string]int64{
+	ManifestFilename: 4096,
+	"backend.wasm":   12 << 20,
+	"index.html":     512 << 10,
+	"signature":      ed25519.SignatureSize,
+}
 var ValidID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
 type Manifest struct {
@@ -45,7 +52,7 @@ func digest(parts map[string][]byte) []byte {
 	return h.Sum(nil)
 }
 func Pack(manifest, wasm, html []byte, key ed25519.PrivateKey) ([]byte, error) {
-	parts := map[string][]byte{"module.json": manifest, "backend.wasm": wasm, "index.html": html}
+	parts := map[string][]byte{ManifestFilename: manifest, "backend.wasm": wasm, "index.html": html}
 	parts["signature"] = ed25519.Sign(key, digest(parts))
 	var out bytes.Buffer
 	w := zip.NewWriter(&out)
@@ -96,7 +103,7 @@ func Open(data []byte, key ed25519.PublicKey) (Bundle, error) {
 	if !ed25519.Verify(key, digest(parts), parts["signature"]) {
 		return b, errors.New("untrusted module signature")
 	}
-	if err = json.Unmarshal(parts["module.json"], &b.Manifest); err != nil {
+	if err = json.Unmarshal(parts[ManifestFilename], &b.Manifest); err != nil {
 		return b, err
 	}
 	if b.PageABI != PageABI {

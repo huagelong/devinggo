@@ -40,17 +40,17 @@ $env:DEVINGGO_PLUGIN_SIGNING_SEED = [Convert]::ToBase64String([Security.Cryptogr
 go run ./hack/generator plugin:build -dir plugins/my-notes -out my-notes.zip
 ```
 
-正式发布将同一私钥保存在发布系统的密钥存储中。打包命令输出公钥。只把公钥配置到服务端的 `DEVINGGO_PLUGIN_PUBLIC_KEY`。包内包含 `module.json`、`backend.wasm`、`index.html` 和 Ed25519 签名。压缩包上限 6 MiB。
+正式发布将同一私钥保存在发布系统的密钥存储中。打包命令输出公钥。只把公钥配置到服务端的 `DEVINGGO_PLUGIN_PUBLIC_KEY`。包内包含 `plugin.json`、`backend.wasm`、`index.html` 和 Ed25519 签名。压缩包上限 6 MiB。
 
 ## 安装和授权
 
 管理员打开 **系统管理 → 插件** 菜单，点击 **安装插件包**，选择 ZIP 并点击 **安装或升级**。安装完成后刷新浏览器即可打开新菜单。部署权限码为 `system:systemModules:deploy`。在角色管理中给使用者分配插件菜单 `plugin:<id>` 以允许读取，再按需分配按钮 `plugin:<id>:write` 以允许修改。插件停用、重新启用或在同一页面协议内升级时，插件菜单和写入按钮分别保留各自的启停设置。管理员单独停用写入按钮后，已获写权限的角色在升级或重新启用后仍只能读取。API 在服务端验证权限和启用状态。菜单和角色菜单授权直接读取数据库，开启全局数据库缓存时，刷新页面也能看到最新已提交的菜单状态。
 
-插件包可在 `module.json` 中填写 `description`（最多 500 字符）。安装或升级后，描述显示在插件名称下。具有部署权限的管理员可以删除插件。确认后，系统永久删除该插件、所有用户的插件数据、菜单和角色授权。重新安装后需重新授权。仅需暂停使用时可关闭插件开关。
+插件包可在 `plugin.json` 中填写 `description`（最多 500 字符）。安装或升级后，描述显示在插件名称下。具有部署权限的管理员可以删除插件。确认后，系统永久删除该插件、所有用户的插件数据、菜单和角色授权。重新安装后需重新授权。仅需暂停使用时可关闭插件开关。
 
 ## 后端和页面协议
 
-- `module.json` 定义后端 `abi: 1`、页面 `pageAbi: 2`、稳定的小写 `id`、菜单 `title` 和单调递增的整数 `version`。
+- `plugin.json` 定义后端 `abi: 1`、页面 `pageAbi: 2`、稳定的小写 `id`、菜单 `title` 和单调递增的整数 `version`。
 - 构建工具将 `backend` 目录中的 Go main 包编译为 `wasip1/wasm`。每次执行读取一份 stdin JSON `{action,state,input}`，输出 `{data}` 或 `{data,state}`。业务失败返回 `{error:"说明"}`。`probe` 在激活前执行，`read` 只读，只有 `write` 可以返回新状态。读写按插件及当前用户隔离，写入同一用户状态时由数据库串行化。宿主限制状态 256 KiB、输入 64 KiB、Wasm 内存 64 MiB、并发 4 个，排队、数据库读写及 Wasm 执行共用 10 秒期限；插件无宿主目录挂载、网络或数据库连接。
 - `index.html` 是自包含页面，运行在隔离的 iframe。页面通过 `window.devinggo.postMessage({type:'devinggo.call',request:1,action:'read',input:null})` 发起请求，通过 `window.devinggo.onmessage` 监听宿主返回的 `devinggo.result`，按 `request` 关联 `result` 或 `error`。前端入口和笔记示例展示了完整交互。宿主令牌仅由宿主页持有。插件打开 TDesign 模态弹窗时，宿主页同步遮住导航和标签栏，关闭弹窗后恢复。
 - 平台原子更新页面、Wasm 和版本，失败的签名、探测或数据库事务保留原版本。升级后旧页面需刷新。停用保留用户数据。成功升级后的回退需用更高版本重新打包兼容的旧实现。状态结构兼容由插件作者维护。ABI 1 适合用户私有 CRUD；共享业务表、任意 SQL 迁移、Worker、外网调用及 LinaPro 二进制兼容均不属于此版协议。
