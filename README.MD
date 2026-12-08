@@ -154,6 +154,8 @@ go run main.go                                                          # 启动
 
 使用镜像默认启动命令时，容器每次启动先执行 `./devinggo migrate:up`。迁移成功或数据库已是当前版本后才启动 HTTP 和 Worker。迁移失败时容器退出，原因见容器日志。使用 Docker Compose 时保留镜像默认命令即可。
 
+将外部配置文件挂载到容器的 `/app/manifest/config/config.yaml` 后，启动迁移、HTTP 和 Worker 都会读取这份文件。挂载到其他路径时，可设置 `GF_GCFG_FILE` 为容器内文件的绝对路径。
+
 ```text
 # 使用codex
 

@@ -8,6 +8,7 @@ package cmd
 
 import (
 	"context"
+	"path/filepath"
 	"sync"
 
 	"devinggo/modules/system/pkg/cache"
@@ -42,20 +43,23 @@ func initCommandConfig(ctx context.Context, parser *gcmd.Parser) {
 	once.Do(func() {
 		configFile := parser.GetOpt("config").String()
 		g.Log().Debug(ctx, "GetOptAll:", parser.GetOptAll())
+		adapter := g.Cfg().GetAdapter().(*gcfg.AdapterFile)
+		if configFile == "" && gcmd.GetOptWithEnv("gf.gcfg.file").IsEmpty() && gcmd.GetOptWithEnv("gf.gcfg.path").IsEmpty() {
+			configFile = "manifest/config/config.yaml"
+		}
 		if configFile != "" {
-			if !gfile.Exists(configFile) {
-				g.Log().Panicf(ctx, "%s：config file not found", configFile)
-			} else {
-				g.Cfg().GetAdapter().(*gcfg.AdapterFile).SetFileName(configFile)
+			path, err := filepath.Abs(configFile)
+			if err != nil {
+				g.Log().Panicf(ctx, "resolve config file %q: %v", configFile, err)
 			}
-		} else {
-			filePath := "manifest/config/config.yaml"
-			if !gfile.Exists(filePath) {
-				g.Log().Panicf(ctx, "%s：config file not found,please run devinggo unpack", filePath)
+			if !gfile.IsFile(path) {
+				g.Log().Panicf(ctx, "%s: config file not found, please run devinggo unpack or mount a config file", path)
 			}
+			// GoFrame searches embedded resources before files with the same relative path.
+			adapter.SetFileName(path)
 		}
 
-		configPath, _ := g.Cfg().GetAdapter().(*gcfg.AdapterFile).GetFilePath()
+		configPath, _ := adapter.GetFilePath()
 		g.Log().Debug(ctx, "use config file:", configPath)
 
 		if gcmd.GetOptWithEnv("gf.gmode").IsEmpty() {
