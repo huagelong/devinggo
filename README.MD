@@ -128,24 +128,15 @@ choco install nodejs
 
 ### 手动步骤
 
+复制模板即可用 SQLite 体验，无需安装 Redis。首次启动会创建 `data/devinggo.sqlite` 并初始化数据库。
+
 ```bash
 git clone https://github.com/huagelong/devinggo.git && cd devinggo
 
-# 1. 配置文件准备
-# 后端配置（生产部署）
-cp manifest/config/config.example.yaml manifest/config/config.yaml   # 复制配置模板
-# 在 manifest/config/config.yaml 中配置 database.default
-# SQLite 填写数据库文件路径，PostgreSQL 或 MySQL 填写连接信息
-# 需要 Redis 时，将 redis.enabled 设为 true 并填写连接信息
-
-# 开发配置（本地开发时使用）
-cp hack/config.example.yaml hack/config.yaml   # 复制开发配置模板
-# 生成 DAO 时，将 hack/config.yaml 中的 gfcli.gen.dao.link 指向开发库
-
-# 2. 构建与启动
-make build                                                           # 构建
-go run main.go migrate:up                                                # 迁移数据库
-go run main.go                                                          # 启动（HTTP + Worker）
+cp manifest/config/config.example.yaml manifest/config/config.yaml
+cp hack/config.example.yaml hack/config.yaml
+make build
+go run main.go
 ```
 
 **访问地址：** API http://localhost:8070 ｜ 文档 http://localhost:8070/swagger ｜ 账号 `superAdmin` / `admin123`
@@ -223,13 +214,13 @@ server:
   swaggerPath: "/swagger"
 database:
   default:
-    link: "pgsql:host=127.0.0.1 port=5432 dbname=devinggo user=postgres password=123456 sslmode=disable"
+    link: "sqlite::@file(file:data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
+  # PostgreSQL 示例（预先建库）
+  # default:
+  #   link: "pgsql:host=127.0.0.1 port=5432 dbname=devinggo user=devinggo password=change-me sslmode=disable"
   # MySQL 8.4 示例（预先建库）
   # default:
   #   link: "mysql:devinggo:change-me@tcp(127.0.0.1:3306)/devinggo?parseTime=true"
-  # SQLite 单机示例（迁移时自动创建 data 目录）
-  # default:
-  #   link: "sqlite::@file(data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
 
 redis:
   enabled: false

@@ -19,7 +19,7 @@ gfcli:
   gen:
     dao:
       - tablesEx: "system_migrations"
-        link: "pgsql:postgres:168wang@tcp(122.152.211.127:5432)/devinggo4?sslmode=disable&TimeZone=Asia/Shanghai"
+        link: "sqlite::@file(file:data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
         jsonCase: "CamelLower"
         descriptionTag:  true
         noModelComment:  false
