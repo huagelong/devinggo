@@ -3,5 +3,5 @@ package notes
 
 import "embed"
 
-//go:embed backend/main.go frontend module.json
+//go:embed backend/main.go frontend plugin.json
 var Starter embed.FS

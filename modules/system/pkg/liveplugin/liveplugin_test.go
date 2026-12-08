@@ -41,7 +41,7 @@ func sample(t *testing.T) Bundle {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pkg, err := Pack(read(filepath.Join(dir, "module.json")), read(wasm), read(filepath.Join(dir, "index.html")), priv)
+	pkg, err := Pack(read(filepath.Join(dir, "plugin.json")), read(wasm), read(filepath.Join(dir, "index.html")), priv)
 	if err != nil {
 		t.Fatal(err)
 	}

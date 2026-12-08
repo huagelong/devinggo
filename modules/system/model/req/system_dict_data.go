@@ -11,8 +11,8 @@ type SystemDictDataSearch struct {
 	Code      string   `json:"code"`
 	Codes     string   `json:"codes"`
 	Status    int      `json:"status"`
-	Value     string   `json:"value"`
-	Label     string   `json:"label"`
+	Value     string   `json:"value" dc:"值模糊搜索，英文字母不区分大小写"`
+	Label     string   `json:"label" dc:"标签模糊搜索，英文字母不区分大小写"`
 	CreatedAt []string `json:"created_at" dc:"created at"`
 }
 

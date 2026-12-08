@@ -75,9 +75,8 @@ database:
 
   # 默认分组
   default:
-    link: "pgsql:postgres:168wang@tcp(122.152.211.127:5432)/devinggo4?sslmode=disable&TimeZone=Asia/Shanghai"
+    link: "sqlite::@file(data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
     # MySQL 8.4: mysql:devinggo:change-me@tcp(127.0.0.1:3306)/devinggo?parseTime=true
-    # SQLite: sqlite::@file(data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON
     debug: true # 默认 false
 
 # doc: https://goframe.org/pages/viewpage.action?pageId=1114217

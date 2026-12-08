@@ -24,7 +24,7 @@ var PluginBuild = &gcmd.Command{Name: "plugin:build", Usage: "plugin:build -dir 
 		return errors.New("DEVINGGO_PLUGIN_SIGNING_SEED requires a base64-encoded 32-byte seed")
 	}
 	key := ed25519.NewKeyFromSeed(seed)
-	manifest, err := os.ReadFile(filepath.Join(dir, "module.json"))
+	manifest, err := os.ReadFile(filepath.Join(dir, liveplugin.ManifestFilename))
 	if err != nil {
 		return err
 	}

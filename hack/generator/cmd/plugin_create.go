@@ -31,7 +31,10 @@ func createPlugin(id string) error {
 	if err := os.Mkdir(dir, 0755); err != nil {
 		return err
 	}
-	for _, name := range []string{"module.json", "frontend/App.vue", "frontend/crud.json", "frontend/main.ts", "frontend/api.ts", "backend/main.go"} {
+	for _, name := range []string{
+		liveplugin.ManifestFilename, "frontend/App.vue", "frontend/crud.json",
+		"frontend/main.ts", "frontend/api.ts", "backend/main.go",
+	} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0755); err != nil {
 			return err
 		}
@@ -39,7 +42,7 @@ func createPlugin(id string) error {
 		if err != nil {
 			return err
 		}
-		if name == "module.json" {
+		if name == liveplugin.ManifestFilename {
 			src, err = json.MarshalIndent(liveplugin.Manifest{ABI: 1, PageABI: liveplugin.PageABI, ID: id, Title: id, Description: "Describe this plugin", Version: 1}, "", "  ")
 			if err != nil {
 				return err
