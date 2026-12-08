@@ -155,7 +155,7 @@ type DataDictListsReq struct {
 	g.Meta `path:"/dataDict/lists" method:"get" tags:"字典" summary:"快捷查询一个字典" x-exceptAuth:"true" x-permission:"system:dataDict:lists" `
 	model.AuthorHeader
 	model.ListReq
-	Codes string `json:"codes" dc:"codes" v:"required#字典编码不能为空"`
+	Codes string `json:"codes" dc:"逗号分隔的字典编码，仅返回匹配编码的条目" v:"required#字典编码不能为空"`
 }
 
 type DataDictListsRes struct {

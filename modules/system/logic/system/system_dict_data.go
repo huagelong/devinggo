@@ -25,6 +25,7 @@ import (
 	"dario.cat/mergo"
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/text/gstr"
 	"github.com/gogf/gf/v2/util/gconv"
 )
 
@@ -176,6 +177,14 @@ func (s *sSystemDictData) handleSearch(ctx context.Context, in *req.SystemDictDa
 	if !g.IsEmpty(in.Code) {
 		m = m.Where("code", in.Code)
 	}
+	if in.Codes != "" {
+		codes := gstr.SplitAndTrim(in.Codes, ",")
+		if len(codes) == 0 {
+			m = m.Where("1 = 0")
+		} else {
+			m = m.WhereIn("code", codes)
+		}
+	}
 
 	if !g.IsEmpty(in.TypeId) {
 		m = m.Where("type_id", in.TypeId)
@@ -186,11 +195,11 @@ func (s *sSystemDictData) handleSearch(ctx context.Context, in *req.SystemDictDa
 	}
 
 	if !g.IsEmpty(in.Value) {
-		m = m.Where("value like ? ", "%"+in.Value+"%")
+		m = m.Where("LOWER(value) LIKE LOWER(?)", "%"+in.Value+"%")
 	}
 
 	if !g.IsEmpty(in.Label) {
-		m = m.Where("label like ? ", "%"+in.Label+"%")
+		m = m.Where("LOWER(label) LIKE LOWER(?)", "%"+in.Label+"%")
 	}
 
 	return whereDateRange(m, "created_at", in.CreatedAt)
