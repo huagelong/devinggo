@@ -40,6 +40,15 @@ func TestDatabaseQueueIdlePollingAndWeights(t *testing.T) {
 		setupSQLiteQueue(t)
 	}
 	ctx := t.Context()
+	idleQueue := &queuePoll{name: "default", idleDelay: 40 * time.Second}
+	started := time.Now()
+	job, err := idleQueue.claim(ctx, "worker")
+	require.NoError(t, err)
+	require.Nil(t, job)
+	require.Equal(t, time.Minute, idleQueue.idleDelay)
+	require.False(t, idleQueue.nextPoll.Before(started.Add(time.Minute)))
+	require.False(t, idleQueue.nextPoll.After(time.Now().Add(time.Minute)))
+
 	queues := []string{"critical", "critical", "critical", "critical", "critical", "critical", "default", "default", "default", "low"}
 	logger := glog.New()
 	counter := &claimQueryCounter{}
@@ -48,7 +57,8 @@ func TestDatabaseQueueIdlePollingAndWeights(t *testing.T) {
 	g.DB().SetLogger(logger)
 	g.DB().SetDebug(true)
 
-	idleCtx, cancelIdle := context.WithTimeout(ctx, 750*time.Millisecond)
+	const idleWindow = 6500 * time.Millisecond
+	idleCtx, cancelIdle := context.WithTimeout(ctx, idleWindow)
 	defer cancelIdle()
 	var unexpected atomic.Bool
 	require.NoError(t, Run(idleCtx, asynq.HandlerFunc(func(context.Context, *asynq.Task) error {
@@ -57,9 +67,9 @@ func TestDatabaseQueueIdlePollingAndWeights(t *testing.T) {
 	}), 20, queues))
 	require.False(t, unexpected.Load())
 	idleQueries := counter.count.Load()
-	t.Logf("idle claim queries in 750 ms: %d", idleQueries)
+	t.Logf("idle claim queries in %s: %d", idleWindow, idleQueries)
 	require.GreaterOrEqual(t, idleQueries, int64(3))
-	require.LessOrEqual(t, idleQueries, int64(12))
+	require.LessOrEqual(t, idleQueries, int64(21))
 
 	for _, queue := range []string{"critical", "default", "low"} {
 		for range len(queues) {

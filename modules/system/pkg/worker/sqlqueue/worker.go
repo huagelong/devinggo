@@ -16,12 +16,16 @@ import (
 
 var errTaskLeaseLost = errors.New("task lease lost")
 
-const pollInterval = 200 * time.Millisecond
+const (
+	pollInterval        = 200 * time.Millisecond
+	maxIdlePollInterval = time.Minute
+)
 
 type queuePoll struct {
-	name     string
-	mu       sync.Mutex
-	nextPoll time.Time
+	name      string
+	mu        sync.Mutex
+	nextPoll  time.Time
+	idleDelay time.Duration
 }
 
 func (queue *queuePoll) claim(ctx context.Context, owner string) (*Job, error) {
@@ -32,8 +36,15 @@ func (queue *queuePoll) claim(ctx context.Context, owner string) (*Job, error) {
 		return nil, nil
 	}
 	job, err := claim(ctx, queue.name, owner)
-	if job == nil || err != nil {
+	switch {
+	case err != nil:
 		queue.nextPoll = now.Add(pollInterval)
+	case job == nil:
+		queue.idleDelay = min(maxIdlePollInterval, max(pollInterval, queue.idleDelay*2))
+		queue.nextPoll = now.Add(queue.idleDelay)
+	default:
+		queue.idleDelay = 0
+		queue.nextPoll = time.Time{}
 	}
 	return job, err
 }
