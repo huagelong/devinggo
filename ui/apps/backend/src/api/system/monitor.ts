@@ -45,7 +45,8 @@ export namespace MonitorApi {
   }
 
   export interface CacheInfo {
-    server: CacheServerInfo;
+    backend: 'database' | 'redis';
+    server?: CacheServerInfo;
     keys: string[];
   }
 
@@ -133,6 +134,7 @@ export namespace MonitorApi {
     xactRollback: number;
     hitRate: number;
     databaseSize: number;
+    pageCount?: number;
   }
 
   export interface DbMonitorTimeseriesPoint {

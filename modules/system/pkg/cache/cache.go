@@ -508,9 +508,6 @@ func GetKeys(ctx context.Context) (keys []string, err error) {
 
 // GetInfo 返回 Redis INFO 信息，按节分组。
 func GetInfo(ctx context.Context) (map[string]map[string]interface{}, error) {
-	if !redis.Enabled(ctx) {
-		return map[string]map[string]interface{}{"Server": {"redis_mode": "database"}}, nil
-	}
 	info, err := GetRedisClient().Do(ctx, "INFO")
 	if err != nil {
 		return nil, err

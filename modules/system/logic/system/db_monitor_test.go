@@ -1,12 +1,18 @@
 package system
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"devinggo/modules/system/model/res"
 
+	_ "github.com/gogf/gf/contrib/drivers/sqlite/v2"
+	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestFilterMonitorGroups(t *testing.T) {
@@ -21,14 +27,34 @@ func TestFilterMonitorGroups(t *testing.T) {
 		"shadow": map[string]any{
 			"link": "mysql:root:pass@tcp(127.0.0.1:3306)/shadow",
 		},
+		"local": map[string]any{"link": "sqlite::@file(data/devinggo.sqlite)"},
 	}
 
 	groups := filterMonitorGroups(raw)
 	assert.Equal(t, []res.DbMonitorGroup{
 		{GroupName: "default", IsDefault: true, DbType: "postgres"},
+		{GroupName: "local", DbType: "sqlite"},
 		{GroupName: "report", IsDefault: false, DbType: "postgres"},
 		{GroupName: "shadow", DbType: "mysql"},
 	}, groups)
+}
+
+func TestSQLiteMonitorSnapshot(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "monitor.sqlite")
+	db, err := gdb.New(gdb.ConfigNode{Link: "sqlite::@file(" + filepath.ToSlash(path) + ")"})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, db.Close(context.Background())) })
+	_, err = db.Exec(t.Context(), "CREATE TABLE fixture (id INTEGER PRIMARY KEY)")
+	require.NoError(t, err)
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	snapshot, err := sqliteMonitorSnapshot(t.Context(), db, "local")
+	require.NoError(t, err)
+	require.Equal(t, "monitor.sqlite", snapshot.DatabaseName)
+	require.NotEmpty(t, snapshot.Version)
+	require.Equal(t, info.Size(), snapshot.DatabaseSize)
+	require.NotNil(t, snapshot.SQLitePageCount)
+	require.Positive(t, *snapshot.SQLitePageCount)
 }
 
 func TestBuildPointAndCapabilities(t *testing.T) {

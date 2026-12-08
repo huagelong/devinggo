@@ -32,6 +32,13 @@ func (c *cacheController) GetCacheInfo(ctx context.Context, in *system.GetCacheI
 	if err != nil {
 		return
 	}
+	if keys == nil {
+		keys = []string{}
+	}
+	out.Data = res.CacheInfo{Backend: "database", Keys: keys}
+	if !redis.Enabled(ctx) {
+		return
+	}
 	infoArr, err := cache.GetInfo(ctx)
 	if err != nil {
 		return
@@ -44,9 +51,6 @@ func (c *cacheController) GetCacheInfo(ctx context.Context, in *system.GetCacheI
 	redisMode := "单机"
 	if gconv.String(infoServer["redis_mode"]) != "standalone" {
 		redisMode = "集群"
-	}
-	if !redis.Enabled(ctx) {
-		redisMode = "数据库"
 	}
 	aofEnabled := "关闭"
 	if gconv.Int(infoPersistence["aof_enabled"]) != 0 {
@@ -61,28 +65,25 @@ func (c *cacheController) GetCacheInfo(ctx context.Context, in *system.GetCacheI
 		hitRate = hits / (hits + misses) * 100
 	}
 
-	rs := res.CacheInfo{
-		Keys: keys,
-		Server: res.ServerInfo{
-			Version:          gconv.String(infoServer["redis_version"]),
-			RedisMode:        redisMode,
-			RunDays:          gconv.String(infoServer["uptime_in_days"]),
-			AofEnabled:       aofEnabled,
-			UseMemory:        gconv.String(infoMemory["used_memory_human"]),
-			Port:             gconv.String(infoServer["tcp_port"]),
-			Clients:          gconv.String(infoClients["connected_clients"]),
-			ExpiredKeys:      gconv.String(infoStats["expired_keys"]),
-			SysTotalKeys:     len(keys),
-			Qps:              gconv.String(infoStats["instantaneous_ops_per_sec"]),
-			HitRate:          hitRate,
-			BlockedClients:   gconv.String(infoClients["blocked_clients"]),
-			RejectedConn:     gconv.String(infoStats["rejected_connections"]),
-			MemoryPeak:       gconv.String(infoMemory["used_memory_peak_human"]),
-			MemFragmentRatio: gconv.String(infoMemory["mem_fragmentation_ratio"]),
-			TotalCommands:    gconv.String(infoStats["total_commands_processed"]),
-		},
+	out.Data.Backend = "redis"
+	out.Data.Server = &res.ServerInfo{
+		Version:          gconv.String(infoServer["redis_version"]),
+		RedisMode:        redisMode,
+		RunDays:          gconv.String(infoServer["uptime_in_days"]),
+		AofEnabled:       aofEnabled,
+		UseMemory:        gconv.String(infoMemory["used_memory_human"]),
+		Port:             gconv.String(infoServer["tcp_port"]),
+		Clients:          gconv.String(infoClients["connected_clients"]),
+		ExpiredKeys:      gconv.String(infoStats["expired_keys"]),
+		SysTotalKeys:     len(keys),
+		Qps:              gconv.String(infoStats["instantaneous_ops_per_sec"]),
+		HitRate:          hitRate,
+		BlockedClients:   gconv.String(infoClients["blocked_clients"]),
+		RejectedConn:     gconv.String(infoStats["rejected_connections"]),
+		MemoryPeak:       gconv.String(infoMemory["used_memory_peak_human"]),
+		MemFragmentRatio: gconv.String(infoMemory["mem_fragmentation_ratio"]),
+		TotalCommands:    gconv.String(infoStats["total_commands_processed"]),
 	}
-	out.Data = rs
 	return
 }
 
