@@ -16,6 +16,28 @@ import (
 
 var errTaskLeaseLost = errors.New("task lease lost")
 
+const pollInterval = 200 * time.Millisecond
+
+type queuePoll struct {
+	name     string
+	mu       sync.Mutex
+	nextPoll time.Time
+}
+
+func (queue *queuePoll) claim(ctx context.Context, owner string) (*Job, error) {
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	now := time.Now()
+	if ctx.Err() != nil || now.Before(queue.nextPoll) {
+		return nil, nil
+	}
+	job, err := claim(ctx, queue.name, owner)
+	if job == nil || err != nil {
+		queue.nextPoll = now.Add(pollInterval)
+	}
+	return job, err
+}
+
 func Run(ctx context.Context, handler asynq.Handler, concurrency int, queues []string) error {
 	concurrency = max(concurrency, 1)
 	instance := newWorkerInstance(concurrency, queues)
@@ -23,12 +45,21 @@ func Run(ctx context.Context, handler asynq.Handler, concurrency int, queues []s
 		return fmt.Errorf("register SQL worker: %w", err)
 	}
 
+	polls := make([]*queuePoll, len(queues))
+	byName := make(map[string]*queuePoll, len(queues))
+	for index, name := range queues {
+		if byName[name] == nil {
+			byName[name] = &queuePoll{name: name}
+		}
+		polls[index] = byName[name]
+	}
+
 	var active atomic.Int64
 	var workers sync.WaitGroup
 	workers.Go(func() { heartbeatWorker(ctx, instance, &active) })
 	for offset := range concurrency {
 		workers.Go(func() {
-			consume(ctx, handler, queues, offset, &active)
+			consume(ctx, handler, polls, offset, &active)
 		})
 	}
 	workers.Wait()
@@ -37,22 +68,22 @@ func Run(ctx context.Context, handler asynq.Handler, concurrency int, queues []s
 	return removeWorker(cleanupCtx, instance.WorkerID)
 }
 
-func consume(ctx context.Context, handler asynq.Handler, queues []string, offset int, active *atomic.Int64) {
-	ticker := time.NewTicker(200 * time.Millisecond)
+func consume(ctx context.Context, handler asynq.Handler, queues []*queuePoll, offset int, active *atomic.Int64) {
+	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
 	for ctx.Err() == nil {
 		var job *Job
 		owner := uuid.NewV4().String()
-		for i := range queues {
-			queue := queues[(offset+i)%len(queues)]
+		for index := range queues {
+			queue := queues[(offset+index)%len(queues)]
 			var err error
-			job, err = claim(ctx, queue, owner)
+			job, err = queue.claim(ctx, owner)
 			if err != nil {
 				slog.ErrorContext(ctx, "claim SQL task", "error", err)
 				break
 			}
 			if job != nil {
-				offset = (offset + i + 1) % len(queues)
+				offset = (offset + index + 1) % len(queues)
 				break
 			}
 		}

@@ -5,15 +5,79 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	_ "github.com/gogf/gf/contrib/drivers/mysql/v2"
+	_ "github.com/gogf/gf/contrib/drivers/pgsql/v2"
 	_ "github.com/gogf/gf/contrib/drivers/sqlite/v2"
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/glog"
 	"github.com/hibiken/asynq"
 	"github.com/stretchr/testify/require"
 )
+
+type claimQueryCounter struct {
+	count atomic.Int64
+}
+
+func (counter *claimQueryCounter) Write(data []byte) (int, error) {
+	line := string(data)
+	if strings.Contains(line, "SELECT ") && strings.Contains(line, "system_runtime_job") && strings.Contains(line, "lease_until <=") {
+		counter.count.Add(1)
+	}
+	return len(data), nil
+}
+
+func TestDatabaseQueueIdlePollingAndWeights(t *testing.T) {
+	if link := os.Getenv("DEVINGGO_SQLQUEUE_TEST_LINK"); link != "" {
+		require.NoError(t, gdb.SetConfigGroup("default", gdb.ConfigGroup{{Link: link}}))
+		t.Cleanup(func() { _ = g.DB().Close(context.Background()) })
+	} else {
+		setupSQLiteQueue(t)
+	}
+	ctx := t.Context()
+	queues := []string{"critical", "critical", "critical", "critical", "critical", "critical", "default", "default", "default", "low"}
+	logger := glog.New()
+	counter := &claimQueryCounter{}
+	logger.SetWriter(counter)
+	logger.SetStdoutPrint(false)
+	g.DB().SetLogger(logger)
+	g.DB().SetDebug(true)
+
+	idleCtx, cancelIdle := context.WithTimeout(ctx, 750*time.Millisecond)
+	defer cancelIdle()
+	var unexpected atomic.Bool
+	require.NoError(t, Run(idleCtx, asynq.HandlerFunc(func(context.Context, *asynq.Task) error {
+		unexpected.Store(true)
+		return nil
+	}), 20, queues))
+	require.False(t, unexpected.Load())
+	idleQueries := counter.count.Load()
+	t.Logf("idle claim queries in 750 ms: %d", idleQueries)
+	require.GreaterOrEqual(t, idleQueries, int64(3))
+	require.LessOrEqual(t, idleQueries, int64(12))
+
+	for _, queue := range []string{"critical", "default", "low"} {
+		for range len(queues) {
+			require.NoError(t, Enqueue(ctx, asynq.NewTask("test:weight", []byte(queue)), []asynq.Option{asynq.Queue(queue)}))
+		}
+	}
+	workCtx, cancelWork := context.WithTimeout(ctx, 5*time.Second)
+	defer cancelWork()
+	var handled []string
+	require.NoError(t, Run(workCtx, asynq.HandlerFunc(func(_ context.Context, task *asynq.Task) error {
+		handled = append(handled, string(task.Payload()))
+		if len(handled) == len(queues) {
+			cancelWork()
+		}
+		return nil
+	}), 1, queues))
+	require.Equal(t, queues, handled)
+}
 
 func setupSQLiteQueue(t *testing.T) {
 	t.Helper()

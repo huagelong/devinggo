@@ -285,6 +285,8 @@ worker:
   concurrency: 10  # 并发数
 ```
 
+关闭 Redis 时，数据库队列按上述权重轮转。队列没有可执行任务时，同一进程内的 Worker 共享该队列的 200 毫秒查询间隔，减少空轮询带来的数据库查询。队列有任务时继续领取，处理并发仍由 `worker.concurrency` 控制。
+
 ## API参考
 
 ### Manager方法
