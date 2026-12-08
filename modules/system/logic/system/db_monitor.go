@@ -2,6 +2,9 @@ package system
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -44,6 +47,7 @@ type dbSnapshot struct {
 	BlksHit             int64
 	BlksRead            int64
 	DatabaseSize        int64
+	SQLitePageCount     *int64
 	HasPgStatStatements bool
 	TotalCalls          int64
 	TotalExecMs         float64
@@ -74,6 +78,16 @@ func (s *sDbMonitor) GetMonitor(ctx context.Context, groupName string) (*res.DbM
 	snapshot, err := s.collectSnapshot(ctx, groupName)
 	if err != nil {
 		return nil, err
+	}
+
+	if snapshot.SQLitePageCount != nil {
+		return &res.DbMonitorPayload{
+			Summary: res.DbMonitorSummary{ConnectionStatus: "up", DatabaseSize: snapshot.DatabaseSize},
+			Overview: res.DbMonitorOverview{
+				GroupName: snapshot.GroupName, DatabaseName: snapshot.DatabaseName,
+				Version: snapshot.Version, DatabaseSize: snapshot.DatabaseSize, PageCount: snapshot.SQLitePageCount,
+			},
+		}, nil
 	}
 
 	s.mu.Lock()
@@ -146,7 +160,7 @@ func filterMonitorGroups(raw map[string]any) []res.DbMonitorGroup {
 		switch dbType {
 		case "pgsql":
 			dbType = "postgres"
-		case "mysql":
+		case "mysql", "sqlite":
 		default:
 			continue
 		}
@@ -242,6 +256,8 @@ func (s *sDbMonitor) collectSnapshot(ctx context.Context, groupName string) (*db
 	switch db.GetConfig().Type {
 	case "mysql":
 		return mysqlMonitorSnapshot(ctx, db, groupName)
+	case "sqlite":
+		return sqliteMonitorSnapshot(ctx, db, groupName)
 	case "pgsql":
 		// Continue with PostgreSQL metrics below.
 	default:
@@ -303,6 +319,30 @@ FROM pg_stat_statements
 		}
 	}
 
+	return snapshot, nil
+}
+
+func sqliteMonitorSnapshot(ctx context.Context, db gdb.DB, group string) (*dbSnapshot, error) {
+	row, err := db.GetOne(ctx, "SELECT sqlite_version() AS version, file FROM pragma_database_list WHERE name = 'main'")
+	if err != nil {
+		return nil, err
+	}
+	count, err := db.GetValue(ctx, "PRAGMA main.page_count")
+	if err != nil {
+		return nil, err
+	}
+	pageCount := count.Int64()
+	snapshot := &dbSnapshot{
+		GroupName: group, DatabaseName: "main", Version: row["version"].String(), SQLitePageCount: &pageCount,
+	}
+	if path := row["file"].String(); path != "" {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, fmt.Errorf("read SQLite database file size: %w", err)
+		}
+		snapshot.DatabaseName = filepath.Base(path)
+		snapshot.DatabaseSize = info.Size()
+	}
 	return snapshot, nil
 }
 

@@ -41,6 +41,7 @@ defineOptions({ name: 'SystemCache' });
 const loading = ref(false);
 const clearingAll = ref(false);
 const batchDeleting = ref(false);
+const backend = ref<MonitorApi.CacheInfo['backend']>();
 const serverInfo = ref<MonitorApi.CacheServerInfo>({});
 const cacheKeys = ref<string[]>([]);
 const selectedKeys = ref<string[]>([]);
@@ -150,6 +151,7 @@ async function fetchCacheInfo() {
   loading.value = true;
   try {
     const response = await getCacheInfo();
+    backend.value = response.backend;
     serverInfo.value = response.server || {};
     cacheKeys.value = response.keys || [];
     lastUpdated.value = new Date().toLocaleTimeString();
@@ -282,21 +284,23 @@ onMounted(() => {
 <template>
   <Page auto-content-height>
     <div class="flex h-full min-w-0 flex-col gap-4">
-      <!-- Unified Redis Telemetry Strip Card -->
       <section class="rounded-md border border-border bg-card">
         <div
           class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5"
         >
           <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-base font-semibold tracking-tight text-foreground">
-              {{ $t('system.monitor.cache.redisInfo') }}
+              {{ $t('system.monitor.cache.overview') }}
             </h1>
-            <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <div
+              v-if="backend === 'redis'"
+              class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+            >
               <span
                 class="inline-flex items-center gap-1.5 rounded bg-muted px-2 py-0.5 font-mono text-foreground"
               >
                 <span class="size-1.5 rounded-full bg-[#00b42a]" />
-                v{{ serverInfo.version || '-' }}
+                Redis v{{ serverInfo.version || '-' }}
               </span>
               <span class="rounded bg-muted px-2 py-0.5">
                 {{ serverInfo.redis_mode || '-' }} · :{{ serverInfo.port || '-' }}
@@ -312,6 +316,12 @@ onMounted(() => {
                 AOF {{ serverInfo.aof_enabled || '-' }}
               </span>
             </div>
+            <span
+              v-else-if="backend === 'database'"
+              class="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+            >
+              {{ $t('system.monitor.cache.databaseStorage') }}
+            </span>
           </div>
 
           <div class="flex items-center gap-3">
@@ -334,6 +344,7 @@ onMounted(() => {
         </div>
 
         <div
+          v-if="backend === 'redis'"
           class="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"
         >
           <!-- KPI 1: Memory -->
@@ -486,6 +497,14 @@ onMounted(() => {
                 </span>
               </div>
             </div>
+          </div>
+        </div>
+        <div v-else-if="backend === 'database'" class="px-5 py-4">
+          <div class="text-sm text-muted-foreground">
+            {{ $t('system.monitor.cache.activeKeys') }}
+          </div>
+          <div class="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+            {{ cacheKeys.length }}
           </div>
         </div>
       </section>

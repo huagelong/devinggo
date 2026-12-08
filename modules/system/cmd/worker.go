@@ -29,7 +29,9 @@ var (
 		Brief:       "消息队列",
 		Description: ``,
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			if err := CmdInit(ctx, parser); err != nil {
+				return err
+			}
 
 			// 获取全局Worker管理器（已在init中自动注册）
 			workerCtx, cancel := context.WithCancel(ctx)

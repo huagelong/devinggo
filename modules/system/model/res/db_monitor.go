@@ -28,6 +28,7 @@ type DbMonitorOverview struct {
 	XactRollback       int64   `json:"xactRollback"`
 	HitRate            float64 `json:"hitRate"`
 	DatabaseSize       int64   `json:"databaseSize"`
+	PageCount          *int64  `json:"pageCount,omitempty"`
 }
 
 type DbMonitorTimeseriesPoint struct {

@@ -34,7 +34,9 @@ var (
 		Usage: "http",
 		Brief: "HTTP服务，也可以称为主服务，包含http、websocket",
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			CmdInit(ctx, parser)
+			if err := CmdInit(ctx, parser); err != nil {
+				return err
+			}
 			s := g.Server()
 
 			serverPort := genv.GetWithCmd("server.port")

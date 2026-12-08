@@ -36,7 +36,7 @@
 - **系统管理** — 用户 / 部门 / 岗位 / 角色 / 菜单 / 字典 / 参数 / 应用管理（RBAC + 数据权限）
 - **开发工具** — 代码生成器（CRUD / Worker / Module）、API 管理与授权、OpenAPI 文档自动生成
 - **任务调度** — Cron 定时任务、任务日志、Asynq 异步消息队列（重试与失败处理）
-- **监控与日志** — 操作日志、登录日志、API 日志、系统监控（Redis / 在线用户 / 服务器状态）
+- **监控与日志**涵盖操作日志、登录日志和 API 日志，也可查看数据库、缓存、队列、在线用户和服务器状态。
 - **通用功能** — 通知公告、消息管理、附件管理（本地 / 对象存储）、模块导入导出
 - **基础能力** — 分布式 WebSocket、多语言、多主题、Docker 部署、链路追踪、Redis 缓存、数据库版本化迁移
 
@@ -99,7 +99,7 @@ devinggo/
 
 ### 环境要求
 
-Go >= 1.25.0、PostgreSQL >= 13 / MySQL 8.4 / SQLite、Redis >= 5、Make（推荐）
+Go 版本以 `go.mod` 为准。数据库可选 PostgreSQL 13 或更高版本、MySQL 8.4 或 SQLite。启用 Redis 时需要 Redis 5 或更高版本。推荐安装 Make。
 
 > Windows 需安装 make，可通过 [Chocolatey](https://chocolatey.org/)、[Scoop](https://scoop.sh/) 或下载 [MinGW](https://www.mingw-w64.org/) make 并加入 PATH。
 
@@ -128,22 +128,15 @@ choco install nodejs
 
 ### 手动步骤
 
+复制模板即可用 SQLite 体验，无需安装 Redis。首次启动会创建 `data/devinggo.sqlite` 并初始化数据库。
+
 ```bash
 git clone https://github.com/huagelong/devinggo.git && cd devinggo
 
-# 1. 配置文件准备
-# 后端配置（生产部署）
-cp manifest/config/config.example.yaml manifest/config/config.yaml   # 复制配置模板
-# 修改 manifest/config/config.yaml 中的 PostgreSQL、Redis 连接信息
-
-# 开发配置（本地开发时使用）
-cp hack/config.example.yaml hack/config.yaml   # 复制开发配置模板
-# 修改 hack/config.yaml 中的 PostgreSQL、Redis 连接信息
-
-# 2. 构建与启动
-make build                                                           # 构建
-go run main.go migrate:up                                                # 迁移数据库
-go run main.go                                                          # 启动（HTTP + Worker）
+cp manifest/config/config.example.yaml manifest/config/config.yaml
+cp hack/config.example.yaml hack/config.yaml
+make build
+go run main.go
 ```
 
 **访问地址：** API http://localhost:8070 ｜ 文档 http://localhost:8070/swagger ｜ 账号 `superAdmin` / `admin123`
@@ -221,13 +214,13 @@ server:
   swaggerPath: "/swagger"
 database:
   default:
-    link: "pgsql:host=127.0.0.1 port=5432 dbname=devinggo user=postgres password=123456 sslmode=disable"
+    link: "sqlite::@file(file:data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
+  # PostgreSQL 示例（预先建库）
+  # default:
+  #   link: "pgsql:host=127.0.0.1 port=5432 dbname=devinggo user=devinggo password=change-me sslmode=disable"
   # MySQL 8.4 示例（预先建库）
   # default:
   #   link: "mysql:devinggo:change-me@tcp(127.0.0.1:3306)/devinggo?parseTime=true"
-  # SQLite 单机示例（迁移时自动创建 data 目录）
-  # default:
-  #   link: "sqlite::@file(data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
 
 redis:
   enabled: false
@@ -246,11 +239,17 @@ asynq:
 
 免 Redis 的多主机部署使用共享的 PostgreSQL 或 MySQL 主库。HTTP 和 Worker 实例使用同一份运行配置，保持节点时钟同步，负载均衡器开启 WebSocket 转发。WebSocket 连接留在各自接入的进程，数据库事件轮询负责跨节点投递。客户端断线后重连并重新订阅，已落库的系统通知仍可通过消息列表查询。SQLite 使用 GoFrame 纯 Go 驱动，支持 `CGO_ENABLED=0`，用于本地主机部署。首次执行 `migrate:up` 时会自动创建 SQLite 数据库文件的上级目录。Docker 部署时，将 SQLite 数据库目录挂载到可写的持久卷。
 
+在后台的「系统管理 > 数据 > 数据库监控」选择数据库分组。SQLite 概览显示主数据库文件大小和当前页数，文件大小不包含 `-wal` 和 `-shm` 文件。
+
+「系统管理 > 数据 > 缓存监控」按实际存储方式展示指标。数据库模式显示有效缓存键数，Redis 模式显示内存、命中率等运行指标。两种模式都能搜索、查看和清理缓存键。
+
+`settings.enableGlobalDbCache` 默认关闭。要验证业务查询产生的缓存，将其设为 `true`，重启后端，打开「用户管理」，再刷新「缓存监控」。没有写入缓存或所有键都已过期时，有效缓存键数为 `0`。登录会话和令牌单独存储。
+
 免 Redis 模式下，Worker 按至少一次执行处理数据库任务。正常停机时，因 Worker 取消而中断的任务会在有效租约内释放，保留重试额度供其他 Worker 立即领取。节点异常退出时，未完成任务在租约到期后重新领取。带外部副作用的任务处理器需要幂等。切换 Redis 开关前，应先处理原队列中的待执行任务，切换后用户需要重新登录。数据库缓存用于跨节点权限失效与请求去重。
 
 免 Redis 的队列监控显示有效租约内的 Worker 和最近一次心跳报告的执行数。在线 Worker 监听的队列即使没有任务，也会出现在队列列表。队列按 UTC 日统计执行次数及失败次数，重试失败也计入。累计计数从应用监控迁移后开始，任务记录过期后仍保留累计计数。
 
-迁移命令读取默认主库类型。PostgreSQL 使用 resource/migrations，MySQL 和 SQLite 各使用同名子目录。首次安装执行 go run main.go migrate:up，Docker 入口会在启动服务前执行同一命令。新增系统结构或权限时，每种数据库都需要同版本的 up/down 文件。已有 PostgreSQL 库可沿原版本历史升级。
+迁移命令读取默认主库类型。PostgreSQL 使用 resource/migrations，MySQL 和 SQLite 各使用同名子目录。启动 HTTP 或 Worker 时，如果 SQLite 数据库文件不存在，程序会自动创建目录并完成首次迁移。已有本地数据库升级时执行 go run main.go migrate:up，Docker 入口会在启动服务前执行同一命令。新增系统结构或权限时，每种数据库都需要同版本的 up/down 文件。已有 PostgreSQL 库可沿原版本历史升级。
 
 代码生成器按数据源和表名识别导入记录。一次导出多个数据源的同名表时，ZIP 会通过 `source-<数据源>` 目录区分生成文件。同名表从多个数据源导入后，回滚到旧版约束会因表名重复而中止。
 
@@ -265,7 +264,7 @@ MySQL 的连接、缓冲池和事务处理调用速率均为实例级指标，�
 | 启用调试 | `database.default.debug: true` |
 | 迁移失败 | 检查主库配置，查看 `logs/` 日志 |
 | JWT 过期时间 | 修改 `jwt.expire`（秒） |
-| Worker 不执行 | 用 `devinggo-project-init` Skill 检查 Worker 与 Redis 连接 |
+| Worker 不执行 | 先确认 Worker 已启动。`redis.enabled` 为 `true` 时检查 Redis 连接和监听的队列，为 `false` 或省略时检查 Worker 与 HTTP 服务是否连接同一主库，并在「队列监控」查看 Worker 和任务状态 |
 | API 返回 401 | Token 过期，重新登录 |
 
 ## 交流与协议

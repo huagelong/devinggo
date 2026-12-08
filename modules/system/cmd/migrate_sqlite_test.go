@@ -43,6 +43,28 @@ func TestSQLiteMigrationCreatesDataDirectory(t *testing.T) {
 	require.False(t, dirty)
 }
 
+func TestInitializeMissingSQLite(t *testing.T) {
+	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	require.NoError(t, err)
+	t.Chdir(root)
+	path := filepath.Join(t.TempDir(), "data", "devinggo.sqlite")
+	db, err := gdb.New(gdb.ConfigNode{Link: "sqlite::@file(" + filepath.ToSlash(path) + ")"})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, db.Close(context.Background())) })
+
+	require.NoError(t, initializeMissingSQLite(t.Context(), db))
+	require.FileExists(t, path)
+	_, err = db.GetValue(t.Context(), "SELECT COUNT(*) FROM setting_crontab")
+	require.NoError(t, err)
+
+	_, err = db.Exec(t.Context(), "DROP TABLE system_migrations")
+	require.NoError(t, err)
+	require.NoError(t, initializeMissingSQLite(t.Context(), db))
+	count, err := db.GetValue(t.Context(), "SELECT COUNT(*) FROM sqlite_schema WHERE name = 'system_migrations'")
+	require.NoError(t, err)
+	require.Zero(t, count.Int())
+}
+
 func TestSQLiteMigrationRollbackPreservesDirtyVersion(t *testing.T) {
 	pool := openTestSQLite(t)
 	migration := newTestSQLiteMigration(t, pool, fstest.MapFS{

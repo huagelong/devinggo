@@ -42,7 +42,8 @@ const loading = ref(false);
 const groups = ref<MonitorApi.DbMonitorGroup[]>([]);
 const activeGroup = ref('');
 const activeDbType = computed(() => groups.value.find((item) => item.groupName === activeGroup.value)?.dbType);
-const engineName = computed(() => activeDbType.value === 'mysql' ? 'MySQL' : activeDbType.value === 'postgres' ? 'PostgreSQL' : '');
+const isSQLite = computed(() => activeDbType.value === 'sqlite');
+const engineName = computed(() => isSQLite.value ? 'SQLite' : activeDbType.value === 'mysql' ? 'MySQL' : activeDbType.value === 'postgres' ? 'PostgreSQL' : '');
 const activeTab = ref<DbMonitorTab>('overview');
 const autoRefresh = ref(true);
 const refreshInterval = ref(10);
@@ -80,6 +81,10 @@ const summaryCards = computed(() => {
       value: summary.connectionStatus,
       tone: 'text-[#00b42a]',
     },
+    ...(isSQLite.value ? [
+      { label: $t('system.monitor.db.fileSize'), value: formatBytes(summary.databaseSize), tone: 'text-foreground' },
+      { label: $t('system.monitor.db.pageCount'), value: monitorData.value?.overview.pageCount ?? '-', tone: 'text-foreground' },
+    ] : [
     {
       label: $t('system.monitor.db.currentConn'),
       value: summary.currentConn,
@@ -105,6 +110,7 @@ const summaryCards = computed(() => {
       value: summary.slowQueryEnabled ? $t('common.enabled') : $t('common.disabled'),
       tone: summary.slowQueryEnabled ? 'text-primary' : 'text-muted-foreground',
     },
+    ]),
   ];
 });
 
@@ -117,6 +123,7 @@ const overviewItems = computed(() => {
     { label: $t('system.monitor.db.group'), value: overview.groupName },
     { label: $t('system.monitor.db.databaseName'), value: overview.databaseName },
     { label: $t('system.monitor.db.version'), value: overview.version },
+    ...(isSQLite.value ? [] : [
     { label: $t('system.monitor.db.maxConnections'), value: overview.maxConnections },
     { label: $t('system.monitor.db.currentConn'), value: overview.currentConnections },
     { label: $t('system.monitor.db.activeConn'), value: overview.activeConnections },
@@ -126,6 +133,7 @@ const overviewItems = computed(() => {
     { label: $t('system.monitor.db.xactRollback'), value: overview.xactRollback },
     { label: $t('system.monitor.db.hitRate'), value: `${overview.hitRate.toFixed(2)}%` },
     { label: $t('system.monitor.db.databaseSize'), value: formatBytes(overview.databaseSize) },
+    ]),
   ];
 });
 
@@ -480,6 +488,9 @@ watch(activeGroup, async () => {
   if (!initialized) {
     return;
   }
+  if (isSQLite.value && (activeTab.value === 'timeseries' || activeTab.value === 'capabilities')) {
+    activeTab.value = 'overview';
+  }
   await Promise.all([
     fetchMonitor({ reset: true }),
     fetchTableInfo({ reset: true }),
@@ -588,7 +599,8 @@ onUnmounted(() => {
 
       <div
         v-if="summaryCards.length > 0"
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        :class="isSQLite ? 'md:grid-cols-3' : 'xl:grid-cols-6'"
       >
         <div
           v-for="card in summaryCards"
@@ -635,7 +647,7 @@ onUnmounted(() => {
             </div>
           </TabPanel>
 
-          <TabPanel value="timeseries" :label="$t('system.monitor.db.timeseries')">
+          <TabPanel v-if="!isSQLite" value="timeseries" :label="$t('system.monitor.db.timeseries')">
             <div
               v-if="timeseries.length === 0"
               class="mt-4 flex min-h-80 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 text-muted-foreground"
@@ -664,7 +676,7 @@ onUnmounted(() => {
             </div>
           </TabPanel>
 
-          <TabPanel value="capabilities" :label="$t('system.monitor.db.capabilities')">
+          <TabPanel v-if="!isSQLite" value="capabilities" :label="$t('system.monitor.db.capabilities')">
             <div v-if="capabilityData" class="mt-4 flex flex-col gap-4">
               <div class="rounded-lg border border-border bg-muted/30 p-4">
                 <div class="flex flex-wrap items-center gap-3">

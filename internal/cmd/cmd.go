@@ -59,7 +59,9 @@ var (
 		Brief:       "start all server",
 		Description: "this is the command entry for starting all server",
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
-			cmd.CmdInit(ctx, parser)
+			if err := cmd.CmdInit(ctx, parser); err != nil {
+				return err
+			}
 			g.Log().Debug(ctx, "starting all server")
 			// 需要启动的服务
 			var allServers = []*gcmd.Command{cmd.Http, cmd.Worker}

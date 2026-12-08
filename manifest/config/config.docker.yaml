@@ -75,7 +75,7 @@ database:
 
   # 默认分组
   default:
-    link: "sqlite::@file(data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
+    link: "sqlite::@file(file:data/devinggo.sqlite)?busy_timeout=5000&journal_mode=WAL&foreign_keys=ON"
     # MySQL 8.4: mysql:devinggo:change-me@tcp(127.0.0.1:3306)/devinggo?parseTime=true
     debug: true # 默认 false
 
