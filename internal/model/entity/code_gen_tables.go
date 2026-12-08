@@ -11,8 +11,9 @@ import (
 
 // CodeGenTables is the golang structure for table code_gen_tables.
 type CodeGenTables struct {
-	Id            int64       `json:"id"            orm:"id"             description:""`                          //
-	TableName     string      `json:"tableName"     orm:"table_name"     description:"表名称"`                       // 表名称
+	Id            int64       `json:"id"            orm:"id"             description:""`    //
+	TableName     string      `json:"tableName"     orm:"table_name"     description:"表名称"` // 表名称
+	Source        string      `json:"source" orm:"source"`
 	TableComment  string      `json:"tableComment"  orm:"table_comment"  description:"表描述"`                       // 表描述
 	Remark        string      `json:"remark"        orm:"remark"         description:"备注信息"`                      // 备注信息
 	ModuleName    string      `json:"moduleName"    orm:"module_name"    description:"所属模块"`                      // 所属模块

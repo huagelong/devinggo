@@ -8,6 +8,8 @@ package websocket
 
 import (
 	"context"
+
+	"devinggo/modules/system/pkg/redis"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -218,7 +220,11 @@ func SubscribeController(ctx context.Context, client *Client, req *PusherRequest
 		client.UserInfo = member.UserInfo
 
 		// 添加成员到Redis
-		err = AddPresenceMember4Redis(ctx, channel, member.UserID, member.UserInfo)
+		if redis.Enabled(ctx) {
+			err = AddPresenceMember4Redis(ctx, channel, member.UserID, member.UserInfo)
+		} else {
+			err = setDatabaseMember(ctx, client.SocketID, channel, member.UserID, member.UserInfo)
+		}
 		if err != nil {
 			glob.WithWsLog().Warning(ctx, "AddPresenceMember4Redis error:", err)
 			client.SendSubscriptionError(channel, "ServerError", err.Error(), 500)
@@ -238,7 +244,13 @@ func SubscribeController(ctx context.Context, client *Client, req *PusherRequest
 		}
 
 		// 获取所有成员列表（使用缓存优化性能）
-		members, _, memErr := GetPresenceCache().GetMembers(ctx, channel)
+		var members map[string]map[string]interface{}
+		var memErr error
+		if redis.Enabled(ctx) {
+			members, _, memErr = GetPresenceCache().GetMembers(ctx, channel)
+		} else {
+			members, memErr = databasePresence(ctx, client.AppID, channel)
+		}
 		if memErr != nil {
 			members = make(map[string]map[string]interface{})
 		}
@@ -423,6 +435,28 @@ func BroadcastToChannel(ctx context.Context, appID, channel, event string, data 
 // BroadcastToChannelWithSender 向频道内除了指定客户端以外的所有成员广播消息（可选包含发送者信息）
 // ⚠️ 用于 Presence Channel 的 Client Events，需要包含 user_id
 func BroadcastToChannelWithSender(ctx context.Context, appID, channel, event string, data interface{}, excludeSocketID, senderUserID string) {
+	if !redis.Enabled(ctx) {
+		if senderUserID != "" && strings.HasPrefix(event, "client-") {
+			data = map[string]any{"data": data, "user_id": senderUserID}
+		}
+		payload, ok := data.(string)
+		if !ok {
+			body, err := json.Marshal(data)
+			if err != nil {
+				glob.WithWsLog().Warning(ctx, "encode WebSocket channel event:", err)
+				return
+			}
+			payload = string(body)
+		}
+		if err := PublishChannelMessage(ctx, channel, &TopicWResponse{
+			AppID: appID, Topic: channel, ExcludeSocketID: excludeSocketID,
+			PusherResponse: &PusherResponse{Event: event, Channel: channel, Data: payload},
+		}); err != nil {
+			glob.WithWsLog().Warning(ctx, "publish WebSocket channel event:", err)
+		}
+		return
+	}
+
 	// 获取频道内所有socket_id
 	socketIds := GetAllSocketIdByChannel4Redis(ctx, channel)
 
@@ -458,6 +492,11 @@ func BroadcastToChannelWithSender(ctx context.Context, appID, channel, event str
 func BroadcastMemberRemoved(ctx context.Context, appID, channel, userID string) {
 	memberRemovedData := MemberRemovedData{
 		UserID: userID,
+	}
+
+	if !redis.Enabled(ctx) {
+		BroadcastToChannel(ctx, appID, channel, EventMemberRemoved, memberRemovedData, "")
+		return
 	}
 
 	// 向频道内所有成员广播

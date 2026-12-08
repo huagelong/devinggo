@@ -57,7 +57,7 @@ go run ./hack/generator plugin:build -dir plugins/my-notes -out my-notes.zip
 
 ## 验证
 
-`go test ./modules/system/pkg/liveplugin` 构建真实笔记 Wasm 并验证签名和读写。设置 `DEVINGGO_PLUGIN_TEST_DSN` 后还会验证 PostgreSQL 安装、升级及停用。只使用已运行初始化表及在线模块迁移的一次性空测试库，DSN 使用 GoFrame 格式 `pgsql:user:password@tcp(host:port)/database?sslmode=disable`。
+`go test ./modules/system/pkg/liveplugin` 构建真实笔记 Wasm 并验证签名和读写。设置 `DEVINGGO_PLUGIN_TEST_DSN` 后，在选定的 PostgreSQL、MySQL 或 SQLite 测试库上还会验证安装、升级、停用和同一用户的并发写入。使用已执行全部迁移、尚未安装 notes 插件的一次性测试库，DSN 使用与主库配置相同的 GoFrame 连接格式，PostgreSQL 示例为 `pgsql:user:password@tcp(host:port)/database?sslmode=disable`。
 
 个人笔记 v2 兼容 v1 的笔记数组，首次写入时保存笔记和已分配的最大编号。保存或删除期间锁定页面操作，收到响应后恢复。
 

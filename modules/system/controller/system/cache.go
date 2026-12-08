@@ -13,6 +13,7 @@ import (
 	"devinggo/modules/system/controller/base"
 	"devinggo/modules/system/model/res"
 	"devinggo/modules/system/pkg/cache"
+	"devinggo/modules/system/pkg/redis"
 
 	"github.com/gogf/gf/v2/util/gconv"
 )
@@ -43,6 +44,9 @@ func (c *cacheController) GetCacheInfo(ctx context.Context, in *system.GetCacheI
 	redisMode := "单机"
 	if gconv.String(infoServer["redis_mode"]) != "standalone" {
 		redisMode = "集群"
+	}
+	if !redis.Enabled(ctx) {
+		redisMode = "数据库"
 	}
 	aofEnabled := "关闭"
 	if gconv.Int(infoPersistence["aof_enabled"]) != 0 {
@@ -85,6 +89,14 @@ func (c *cacheController) GetCacheInfo(ctx context.Context, in *system.GetCacheI
 func (c *cacheController) ViewCache(ctx context.Context, in *system.ViewCacheReq) (out *system.ViewCacheRes, err error) {
 	out = &system.ViewCacheRes{}
 
+	if !redis.Enabled(ctx) {
+		value, err := cache.Get(ctx, in.Key)
+		if err != nil {
+			return nil, err
+		}
+		out.Content = value.String()
+		return out, nil
+	}
 	keyTypeResult, err := cache.GetRedisClient().Do(ctx, "TYPE", in.Key)
 	if err != nil {
 		return

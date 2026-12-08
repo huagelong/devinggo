@@ -8,6 +8,8 @@ package websocket
 
 import (
 	"context"
+
+	"devinggo/modules/system/pkg/redis"
 	"encoding/json"
 	"runtime/debug"
 	"sync"
@@ -266,6 +268,23 @@ func (c *Client) close(ctx context.Context) {
 
 	//删除客户端数据
 	utils.SafeGo(gctx.GetInitCtx(), func(ctx context.Context) {
+		if !redis.Enabled(ctx) {
+			GetRateLimiter().RemoveBucket(c.SocketID)
+			if err := deleteSocket(ctx, c.SocketID); err != nil {
+				glob.WithWsLog().Warning(ctx, "remove WebSocket connection:", err)
+				return
+			}
+			for _, channel := range c.GetChannels() {
+				if c.UserID == "" || !IsPresenceChannel(channel) {
+					continue
+				}
+				members, err := databasePresence(ctx, c.AppID, channel)
+				if _, stillPresent := members[c.UserID]; err == nil && !stillPresent {
+					BroadcastMemberRemoved(ctx, c.AppID, channel, c.UserID)
+				}
+			}
+			return
+		}
 		// 立即清理非Presence订阅
 		for _, channel := range c.GetChannels() {
 			if !IsPresenceChannel(channel) {

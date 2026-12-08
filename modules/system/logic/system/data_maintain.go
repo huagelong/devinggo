@@ -68,7 +68,10 @@ func (s *sDataMaintain) GetColumnList(ctx context.Context, source, tableName str
 	if g.IsEmpty(source) {
 		source = "default"
 	}
-	db := g.DB(source)
+	db, err := gdb.Instance(source)
+	if err != nil {
+		return nil, myerror.ValidationFailed(ctx, "数据库组不存在")
+	}
 	rs, err = db.TableFields(ctx, tableName)
 	if utils.IsError(err) {
 		return
@@ -89,10 +92,30 @@ func (s *sDataMaintain) GetAllTableStatus(ctx context.Context, groupName string)
 	if g.IsEmpty(groupName) {
 		groupName = "default"
 	}
-	db := g.DB(groupName)
-	if db == nil {
+	db, configErr := gdb.Instance(groupName)
+	if configErr != nil {
 		err = myerror.ValidationFailed(ctx, "数据库组不存在")
 		return
+	}
+	if db.GetConfig().Type == "sqlite" {
+		tables, err := db.Tables(ctx)
+		if err != nil {
+			return nil, err
+		}
+		sort.Strings(tables)
+		for _, table := range tables {
+			rs = append(rs, &res.DataMaintain{Name: table, Engine: "SQLite"})
+		}
+		return rs, nil
+	}
+
+	if db.GetConfig().Type == "mysql" {
+		rows, err := db.GetAll(ctx, "SELECT TABLE_NAME AS Name, TABLE_ROWS AS `Rows`, DATA_LENGTH AS Data_length, TABLE_COMMENT AS Comment, UPDATE_TIME AS Update_time, ENGINE AS Engine, TABLE_COLLATION AS Collation FROM information_schema.tables WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME")
+		if err != nil {
+			return nil, err
+		}
+		err = gconv.Structs(rows, &rs)
+		return rs, err
 	}
 	rs, err = s.getPgsqlAllTableStatus(ctx, db)
 	if utils.IsError(err) {
@@ -106,8 +129,8 @@ func (s *sDataMaintain) getPgsqlAllTableStatus(ctx context.Context, db gdb.DB) (
 		SELECT
 			tc.table_name as "Name",
 			COALESCE(st.n_live_tup, 0)::bigint as "Rows",
-			pg_total_relation_size(quote_ident(tc.table_name)) as "Data_length",
-			obj_description(quote_ident(tc.table_name)::regclass::oid, 'pg_class') as "Comment",
+			pg_total_relation_size(format('%I.%I', tc.table_schema, tc.table_name)) as "Data_length",
+			obj_description(format('%I.%I', tc.table_schema, tc.table_name)::regclass::oid, 'pg_class') as "Comment",
 			CASE
 				WHEN greatest(
 					COALESCE(st.last_vacuum, '1970-01-01'::timestamp),
@@ -122,9 +145,9 @@ func (s *sDataMaintain) getPgsqlAllTableStatus(ctx context.Context, db gdb.DB) (
 			'UTF8' as "Collation"
 		FROM
 			information_schema.tables tc
-			LEFT JOIN pg_stat_user_tables st ON tc.table_name = st.relname
+			LEFT JOIN pg_stat_user_tables st ON tc.table_name = st.relname AND tc.table_schema = st.schemaname
 		WHERE
-			tc.table_schema = 'public'
+			tc.table_schema = current_schema()
 			AND tc.table_type = 'BASE TABLE'
 		ORDER BY
 			tc.table_name`

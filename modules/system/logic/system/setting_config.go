@@ -8,6 +8,9 @@ package system
 
 import (
 	"context"
+	"errors"
+
+	"github.com/go-sql-driver/mysql"
 	"strings"
 
 	"devinggo/internal/dao"
@@ -135,6 +138,10 @@ func (s *sSettingConfig) checkConfigKey(ctx context.Context, key string) (exists
 }
 
 func isDuplicateKeyError(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	if errors.As(err, &mysqlErr) {
+		return mysqlErr.Number == 1062
+	}
 	if err == nil {
 		return false
 	}
@@ -189,7 +196,7 @@ func (s *sSettingConfig) handleSearch(ctx context.Context, in *req.SettingConfig
 	}
 
 	if !g.IsEmpty(in.Key) {
-		m = m.Where("key like ? ", "%"+in.Key+"%")
+		m = m.WhereLike(dao.SettingConfig.Columns().Key, "%"+in.Key+"%")
 	}
 	return
 }

@@ -11,7 +11,6 @@ import (
 
 	"devinggo/modules/system/pkg/contexts"
 	"devinggo/modules/system/pkg/orm"
-	"devinggo/modules/system/pkg/utils"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
@@ -23,7 +22,7 @@ import (
 func AutoCreatedUpdatedByInsert(ctx context.Context, in *gdb.HookInsertInput) (err error) {
 	fields := orm.GetTableFieds(in.Model)
 	hasCreatedBy := gstr.InArray(fields, "created_by") || gstr.InArray(fields, "\"created_by\"")
-	hasUpdatedBy := gstr.InArray(fields, "updated_by") || gstr.InArray(fields, "\"updated_by\"")
+	hasUpdatedBy := gstr.InArray(fields, "updated_by") || gstr.InArray(fields, in.Model.QuoteWord("updated_by"))
 
 	if !hasCreatedBy && !hasUpdatedBy {
 		return nil
@@ -52,7 +51,7 @@ func AutoCreatedUpdatedByInsert(ctx context.Context, in *gdb.HookInsertInput) (e
 // AutoCreatedUpdatedByUpdate 在更新数据时自动填充 updated_by 字段
 func AutoCreatedUpdatedByUpdate(ctx context.Context, in *gdb.HookUpdateInput) (err error) {
 	fields := orm.GetTableFieds(in.Model)
-	hasUpdatedBy := gstr.InArray(fields, "updated_by") || gstr.InArray(fields, "\"updated_by\"")
+	hasUpdatedBy := gstr.InArray(fields, "updated_by") || gstr.InArray(fields, in.Model.QuoteWord("updated_by"))
 
 	if !hasUpdatedBy {
 		return nil
@@ -69,7 +68,7 @@ func AutoCreatedUpdatedByUpdate(ctx context.Context, in *gdb.HookUpdateInput) (e
 			data["updated_by"] = userId
 		}
 	case string:
-		in.Data = data + ", " + utils.QuoteField("updated_by") + " = " + gconv.String(userId)
+		in.Data = data + ", " + in.Model.QuoteWord("updated_by") + " = " + gconv.String(userId)
 	}
 	return nil
 }

@@ -10,6 +10,9 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"fmt"
+	"net/url"
+	"strings"
 
 	"devinggo/internal/dao"
 	"devinggo/internal/model/entity"
@@ -179,10 +182,18 @@ func (s *sCodeGen) Update(ctx context.Context, in *req.CodeGenUpdate, userId int
 
 // LoadTable 装载数据表
 func (s *sCodeGen) LoadTable(ctx context.Context, in *req.CodeGenLoadTable, userId int64) (err error) {
+	source := in.Source
+	if source == "" {
+		source = "default"
+	}
+	sources := []string{source}
+	if source == "default" {
+		// Older imports could store an empty source for the default database.
+		sources = append(sources, "")
+	}
 	for _, item := range in.Names {
-		// 检查是否已存在
 		var existing int
-		existing, err = s.Model(ctx).Where("table_name", item.Name).Count()
+		existing, err = s.Model(ctx).Where("table_name", item.Name).WhereIn("source", sources).Count()
 		if utils.IsError(err) {
 			return
 		}
@@ -190,75 +201,82 @@ func (s *sCodeGen) LoadTable(ctx context.Context, in *req.CodeGenLoadTable, user
 			continue
 		}
 
-		// 插入主表记录
-		var id int64
-		id, err = s.Model(ctx).Data(g.Map{
-			"table_name":     item.Name,
-			"table_comment":  item.Comment,
-			"type":           "single",
-			"component_type": 1,
-			"tpl_type":       "default",
-			"created_by":     userId,
-			"created_at":     gtime.Now(),
-			"status":         1,
-			"sort":           0,
-		}).InsertAndGetId()
-		if utils.IsError(err) {
-			return
+		columns, err := s.getTableColumns(ctx, source, item.Name)
+		if err != nil {
+			return err
 		}
-
-		// 从数据库读取表结构
-		columns, err := s.getTableColumns(ctx, item.Name)
-		if utils.IsError(err) {
-			continue
-		}
-
-		// 插入字段配置
-		for i, col := range columns {
-			_, err = dao.CodeGenFields.Ctx(ctx).Data(g.Map{
-				"table_id":       id,
-				"column_name":    col.ColumnName,
-				"column_comment": col.ColumnComment,
-				"column_type":    col.ColumnType,
-				"data_type":      col.DataType,
-				"is_nullable":    col.IsNullable,
-				"sort":           i + 1,
-				"is_required":    2,
-				"is_insert":      2,
-				"is_edit":        2,
-				"is_list":        2,
-				"is_query":       2,
-				"is_sort":        2,
-				"view_type":      s.getDefaultViewType(col.DataType),
-			}).Insert()
-			if utils.IsError(err) {
-				continue
+		err = dao.CodeGenTables.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+			// 插入主表记录
+			id, err := tx.Model(dao.CodeGenTables.Table()).Data(g.Map{
+				"table_name":     item.Name,
+				"source":         source,
+				"table_comment":  item.Comment,
+				"type":           "single",
+				"component_type": 1,
+				"tpl_type":       "default",
+				"created_by":     userId,
+				"created_at":     gtime.Now(),
+				"status":         1,
+				"sort":           0,
+			}).InsertAndGetId()
+			if err != nil {
+				return err
 			}
+
+			// 插入字段配置
+			for i, col := range columns {
+				_, err = tx.Model(dao.CodeGenFields.Table()).Data(g.Map{
+					"table_id":       id,
+					"column_name":    col.ColumnName,
+					"column_comment": col.ColumnComment,
+					"column_type":    col.ColumnType,
+					"data_type":      col.DataType,
+					"is_nullable":    col.IsNullable,
+					"sort":           i + 1,
+					"is_required":    2,
+					"is_insert":      2,
+					"is_edit":        2,
+					"is_list":        2,
+					"is_query":       2,
+					"is_sort":        2,
+					"view_type":      s.getDefaultViewType(col.DataType),
+				}).Insert()
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
 		}
 	}
 	return
 }
 
 // getTableColumns 获取表的列信息
-func (s *sCodeGen) getTableColumns(ctx context.Context, tableName string) ([]res.CodeGenColumn, error) {
-	db := g.DB()
-	sql := `SELECT column_name, column_comment, column_type, data_type, is_nullable
-		FROM information_schema.columns
-		WHERE table_name = ? AND table_schema = current_schema()`
-	resultSet, err := db.GetCore().Query(ctx, sql, tableName)
-	if utils.IsError(err) {
+func (s *sCodeGen) getTableColumns(ctx context.Context, source, tableName string) ([]res.CodeGenColumn, error) {
+	if source == "" {
+		source = "default"
+	}
+	fields, err := service.DataMaintain().GetColumnDetailList(ctx, source, tableName)
+	if err != nil {
 		return nil, err
 	}
-	result := make([]res.CodeGenColumn, 0, len(resultSet))
-	for _, row := range resultSet {
-		col := res.CodeGenColumn{
-			ColumnName:    row["column_name"].String(),
-			ColumnComment: row["column_comment"].String(),
-			ColumnType:    row["column_type"].String(),
-			DataType:      row["data_type"].String(),
-			IsNullable:    row["is_nullable"].String(),
+	if len(fields) == 0 {
+		return nil, fmt.Errorf("table %q has no columns", tableName)
+	}
+	result := make([]res.CodeGenColumn, 0, len(fields))
+	for _, field := range fields {
+		dataType := strings.SplitN(field.Type, "(", 2)[0]
+		nullable := "NO"
+		if field.Nullable {
+			nullable = "YES"
 		}
-		result = append(result, col)
+		result = append(result, res.CodeGenColumn{
+			ColumnName: field.Field, ColumnComment: field.Comment, ColumnType: field.Type,
+			DataType: dataType, IsNullable: nullable,
+		})
 	}
 	return result, nil
 }
@@ -292,47 +310,49 @@ func (s *sCodeGen) SyncTable(ctx context.Context, id int64, userId int64) (err e
 		return nil
 	}
 
-	// 删除旧字段
-	_, err = dao.CodeGenFields.Ctx(ctx).Where("table_id", id).Delete()
-	if utils.IsError(err) {
-		return
-	}
-
 	// 重新获取字段
-	columns, err := s.getTableColumns(ctx, table.TableName)
+	columns, err := s.getTableColumns(ctx, table.Source, table.TableName)
 	if utils.IsError(err) {
 		return
 	}
 
-	// 插入新字段
-	for i, col := range columns {
-		_, err = dao.CodeGenFields.Ctx(ctx).Data(g.Map{
-			"table_id":       id,
-			"column_name":    col.ColumnName,
-			"column_comment": col.ColumnComment,
-			"column_type":    col.ColumnType,
-			"data_type":      col.DataType,
-			"is_nullable":    col.IsNullable,
-			"sort":           i + 1,
-			"is_required":    2,
-			"is_insert":      2,
-			"is_edit":        2,
-			"is_list":        2,
-			"is_query":       2,
-			"is_sort":        2,
-			"view_type":      s.getDefaultViewType(col.DataType),
-		}).Insert()
-		if utils.IsError(err) {
-			continue
+	return dao.CodeGenTables.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		// 删除旧字段
+		_, err = tx.Model(dao.CodeGenFields.Table()).Where("table_id", id).Delete()
+		if err != nil {
+			return err
 		}
-	}
 
-	// 更新同步时间
-	_, err = s.Model(ctx).Where("id", id).Data(g.Map{
-		"updated_by": userId,
-		"updated_at": gtime.Now(),
-	}).Update()
-	return
+		// 插入新字段
+		for i, col := range columns {
+			_, err = tx.Model(dao.CodeGenFields.Table()).Data(g.Map{
+				"table_id":       id,
+				"column_name":    col.ColumnName,
+				"column_comment": col.ColumnComment,
+				"column_type":    col.ColumnType,
+				"data_type":      col.DataType,
+				"is_nullable":    col.IsNullable,
+				"sort":           i + 1,
+				"is_required":    2,
+				"is_insert":      2,
+				"is_edit":        2,
+				"is_list":        2,
+				"is_query":       2,
+				"is_sort":        2,
+				"view_type":      s.getDefaultViewType(col.DataType),
+			}).Insert()
+			if err != nil {
+				return err
+			}
+		}
+
+		// 更新同步时间
+		_, err = tx.Model(dao.CodeGenTables.Table()).Where("id", id).Data(g.Map{
+			"updated_by": userId,
+			"updated_at": gtime.Now(),
+		}).Update()
+		return err
+	})
 }
 
 // GenerateCode 生成代码
@@ -350,11 +370,24 @@ func (s *sCodeGen) GenerateCode(ctx context.Context, ids string) (fileBytes []by
 		return nil, err
 	}
 
+	tableNameCounts := make(map[string]int)
+	for _, table := range tables {
+		tableNameCounts[table.TableName]++
+	}
+
 	// 创建 ZIP 文件
 	buf := new(bytes.Buffer)
 	zipWriter := zip.NewWriter(buf)
 
 	for _, table := range tables {
+		zipDir := table.TableName
+		if tableNameCounts[table.TableName] > 1 {
+			source := table.Source
+			if source == "" {
+				source = "default"
+			}
+			zipDir = "source-" + url.PathEscape(source) + "/" + table.TableName
+		}
 		// 获取字段配置
 		var fields []entity.CodeGenFields
 		err = dao.CodeGenFields.Ctx(ctx).Where("table_id", table.Id).OrderAsc("sort").Scan(&fields)
@@ -364,35 +397,35 @@ func (s *sCodeGen) GenerateCode(ctx context.Context, ids string) (fileBytes []by
 
 		// 生成 Entity 文件
 		entityCode := s.generateEntityCode(&table, fields)
-		err = s.addFileToZip(zipWriter, table.TableName+"/entity/"+table.TableName+".go", []byte(entityCode))
+		err = s.addFileToZip(zipWriter, zipDir+"/entity/"+table.TableName+".go", []byte(entityCode))
 		if utils.IsError(err) {
 			continue
 		}
 
 		// 生成 API 文件
 		apiCode := s.generateApiCode(&table, fields)
-		err = s.addFileToZip(zipWriter, table.TableName+"/api/"+table.TableName+".go", []byte(apiCode))
+		err = s.addFileToZip(zipWriter, zipDir+"/api/"+table.TableName+".go", []byte(apiCode))
 		if utils.IsError(err) {
 			continue
 		}
 
 		// 生成 Controller 文件
 		controllerCode := s.generateControllerCode(&table, fields)
-		err = s.addFileToZip(zipWriter, table.TableName+"/controller/"+table.TableName+".go", []byte(controllerCode))
+		err = s.addFileToZip(zipWriter, zipDir+"/controller/"+table.TableName+".go", []byte(controllerCode))
 		if utils.IsError(err) {
 			continue
 		}
 
 		// 生成 Logic 文件
 		logicCode := s.generateLogicCode(&table, fields)
-		err = s.addFileToZip(zipWriter, table.TableName+"/logic/"+table.TableName+".go", []byte(logicCode))
+		err = s.addFileToZip(zipWriter, zipDir+"/logic/"+table.TableName+".go", []byte(logicCode))
 		if utils.IsError(err) {
 			continue
 		}
 
 		// 生成 Model 文件
 		modelCode := s.generateModelCode(&table, fields)
-		err = s.addFileToZip(zipWriter, table.TableName+"/model/"+table.TableName+".go", []byte(modelCode))
+		err = s.addFileToZip(zipWriter, zipDir+"/model/"+table.TableName+".go", []byte(modelCode))
 		if utils.IsError(err) {
 			continue
 		}
@@ -595,23 +628,16 @@ func (s *sCodeGen) ReadTable(ctx context.Context, id int64) (tableInfo res.CodeG
 
 // ListSourceTables 获取数据源表列表
 func (s *sCodeGen) ListSourceTables(ctx context.Context, source string) (tables []res.CodeGenSourceTable, err error) {
-	db := g.DB()
-	sql := `SELECT table_name, table_comment
-		FROM information_schema.tables
-		WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'
-		AND table_name NOT LIKE 'code_gen_%'
-		AND table_name NOT LIKE 'system_%'
-		ORDER BY table_name`
-	rows, err := db.GetCore().Query(ctx, sql)
-	if utils.IsError(err) {
+	rows, err := service.DataMaintain().GetAllTableStatus(ctx, source)
+	if err != nil {
 		return nil, err
 	}
+	tables = make([]res.CodeGenSourceTable, 0, len(rows))
 	for _, row := range rows {
-		t := res.CodeGenSourceTable{
-			Name:    row["table_name"].String(),
-			Comment: row["table_comment"].String(),
+		if strings.HasPrefix(row.Name, "code_gen_") || strings.HasPrefix(row.Name, "system_") {
+			continue
 		}
-		tables = append(tables, t)
+		tables = append(tables, res.CodeGenSourceTable{Name: row.Name, Comment: row.Comment})
 	}
 	return
 }

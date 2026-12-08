@@ -2,6 +2,8 @@ package system
 
 import (
 	"context"
+
+	"devinggo/modules/system/pkg/redis"
 	"fmt"
 	"slices"
 	"sort"
@@ -307,13 +309,17 @@ func (s *sPusherMonitor) DebugEvent(ctx context.Context, appID, name string, cha
 			Channel: channel,
 			Data:    payload,
 		}
-		websocket.SendToChannelWithExclude(appID, channel, response, socketID)
-		_ = websocket.PublishChannelMessage(ctx, channel, &websocket.TopicWResponse{
+		if redis.Enabled(ctx) {
+			websocket.SendToChannelWithExclude(appID, channel, response, socketID)
+		}
+		if err := websocket.PublishChannelMessage(ctx, channel, &websocket.TopicWResponse{
 			AppID:           appID,
 			Topic:           channel,
 			ExcludeSocketID: socketID,
 			PusherResponse:  response,
-		})
+		}); err != nil {
+			return nil, err
+		}
 		triggeredCount++
 	}
 

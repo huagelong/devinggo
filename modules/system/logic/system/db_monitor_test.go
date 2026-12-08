@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestFilterPostgresGroups(t *testing.T) {
+func TestFilterMonitorGroups(t *testing.T) {
 	raw := map[string]any{
 		"logger": map[string]any{"path": "logs/"},
 		"default": map[string]any{
@@ -23,10 +23,11 @@ func TestFilterPostgresGroups(t *testing.T) {
 		},
 	}
 
-	groups := filterPostgresGroups(raw)
+	groups := filterMonitorGroups(raw)
 	assert.Equal(t, []res.DbMonitorGroup{
 		{GroupName: "default", IsDefault: true, DbType: "postgres"},
 		{GroupName: "report", IsDefault: false, DbType: "postgres"},
+		{GroupName: "shadow", DbType: "mysql"},
 	}, groups)
 }
 

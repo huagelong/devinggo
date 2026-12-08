@@ -1,9 +1,13 @@
 package generator
 
 import (
+	"database/sql"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	_ "github.com/gogf/gf/contrib/drivers/sqlite/v2"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -73,16 +77,71 @@ func TestRenderModuleTestControllerTemplateExportsController(t *testing.T) {
 }
 
 func TestRenderModuleUpSQLTemplateEnablesModule(t *testing.T) {
-	content, err := RenderTemplate(
-		filepath.Join("..", "..", "templates", "module", "module_up_postgres.sql.tpl"),
-		g.Map{"moduleName": "blog", "moduleNameCap": "Blog", "date": "2026-07-06 00:00:00"},
-	)
+	for _, dialect := range []string{"postgres", "mysql", "sqlite"} {
+		t.Run(dialect, func(t *testing.T) {
+			content, err := RenderTemplate(
+				filepath.Join("..", "..", "templates", "module", "module_up_"+dialect+".sql.tpl"),
+				g.Map{"moduleName": "blog", "moduleNameCap": "Blog", "date": "2026-07-06 00:00:00"},
+			)
+			require.NoError(t, err)
+			assert.Contains(t, content, "INSERT INTO system_modules")
+			assert.Contains(t, content, "'blog'")
+			assert.Contains(t, content, "installed")
+			assert.Contains(t, content, "status")
+		})
+	}
+}
+
+func TestRenderedSQLiteModuleAndMenuSQL(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "generator.sqlite"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	baseline, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "resource", "migrations", "sqlite", "20261203110000_baseline.up.sql"))
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, string(baseline))
 	require.NoError(t, err)
 
-	assert.Contains(t, content, "INSERT INTO system_modules")
-	assert.Contains(t, content, "'blog'")
-	assert.Contains(t, content, "installed")
-	assert.Contains(t, content, "status")
+	templateDir := filepath.Join("..", "..", "templates")
+	moduleData := g.Map{"moduleName": "blog", "moduleNameCap": "Blog", "date": "2026-07-06"}
+	up, err := RenderTemplate(filepath.Join(templateDir, "module", "module_up_sqlite.sql.tpl"), moduleData)
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, up)
+	require.NoError(t, err)
+	var installed int
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT installed FROM system_modules WHERE name = 'blog'").Scan(&installed))
+	require.Equal(t, 1, installed)
+
+	menuSQL, err := RenderFrontendTemplate(filepath.Join(templateDir, "crud", "frontend", "menu.sql.tpl"), g.Map{
+		"ModuleName": "blog", "VarName": "example", "ChineseName": "Blog", "Date": "2026-07-06",
+		"ParentId": 1000, "Level": ",0,1000,",
+	})
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, menuSQL)
+	require.NoError(t, err)
+	rows, err := db.QueryContext(ctx, "SELECT child.code, child.level, parent.id FROM system_menu AS child JOIN system_menu AS parent ON child.parent_id = parent.id WHERE parent.code = 'blog:example' AND child.type = 'B'")
+	require.NoError(t, err)
+	defer rows.Close()
+	var permissions []string
+	for rows.Next() {
+		var code, level, parentID string
+		require.NoError(t, rows.Scan(&code, &level, &parentID))
+		assert.Equal(t, ",0,1000,"+parentID+",", level)
+		permissions = append(permissions, strings.TrimPrefix(code, "blog:example:"))
+	}
+	require.NoError(t, rows.Err())
+	require.NoError(t, rows.Close())
+	assert.ElementsMatch(t, []string{"index", "recycle", "save", "update", "delete", "read", "recovery", "realDelete", "import", "export", "changeStatus"}, permissions)
+
+	down, err := RenderTemplate(filepath.Join(templateDir, "module", "module_down_sqlite.sql.tpl"), moduleData)
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, down)
+	require.NoError(t, err)
+	var remaining int
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT COUNT(*) FROM sqlite_schema WHERE name = 'blog_example'").Scan(&remaining))
+	assert.Zero(t, remaining)
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT COUNT(*) FROM system_modules WHERE name = 'blog'").Scan(&remaining))
+	assert.Zero(t, remaining)
 }
 
 func TestRenderServiceSystemTemplateContainsCodegenMarkers(t *testing.T) {

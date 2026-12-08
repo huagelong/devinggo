@@ -41,6 +41,8 @@ const refreshIntervalOptions = [10, 30, 60].map((value) => ({
 const loading = ref(false);
 const groups = ref<MonitorApi.DbMonitorGroup[]>([]);
 const activeGroup = ref('');
+const activeDbType = computed(() => groups.value.find((item) => item.groupName === activeGroup.value)?.dbType);
+const engineName = computed(() => activeDbType.value === 'mysql' ? 'MySQL' : activeDbType.value === 'postgres' ? 'PostgreSQL' : '');
 const activeTab = ref<DbMonitorTab>('overview');
 const autoRefresh = ref(true);
 const refreshInterval = ref(10);
@@ -524,8 +526,8 @@ onUnmounted(() => {
               <Tag theme="primary" variant="light">
                 {{ activeGroup || '-' }}
               </Tag>
-              <Tag theme="default" variant="light">
-                PostgreSQL
+              <Tag v-if="engineName" theme="default" variant="light">
+                {{ engineName }}
               </Tag>
             </div>
           </div>
@@ -667,6 +669,7 @@ onUnmounted(() => {
               <div class="rounded-lg border border-border bg-muted/30 p-4">
                 <div class="flex flex-wrap items-center gap-3">
                   <Tag
+                    v-if="activeDbType === 'postgres'"
                     :theme="capabilityData.hasPgStatStatements ? 'success' : 'warning'"
                     variant="light"
                   >
@@ -717,12 +720,12 @@ onUnmounted(() => {
               </div>
 
               <div
-                v-if="!capabilityData.hasPgStatStatements || alerts.length > 0"
+                v-if="(activeDbType === 'postgres' && !capabilityData.hasPgStatStatements) || alerts.length > 0"
                 class="rounded-lg border border-border bg-muted/20 p-4"
               >
                 <div class="flex flex-col gap-2">
                   <Tag
-                    v-if="!capabilityData.hasPgStatStatements"
+                    v-if="activeDbType === 'postgres' && !capabilityData.hasPgStatStatements"
                     theme="warning"
                     variant="light"
                   >

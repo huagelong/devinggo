@@ -12,6 +12,7 @@ import (
 	"devinggo/modules/system/myerror"
 	"devinggo/modules/system/service"
 
+	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/util/gconv"
 )
@@ -28,6 +29,7 @@ type sDbMonitor struct {
 }
 
 type dbSnapshot struct {
+	IsMySQL             bool
 	CollectedAt         time.Time
 	GroupName           string
 	DatabaseName        string
@@ -65,7 +67,7 @@ func NewDbMonitor() *sDbMonitor {
 
 func (s *sDbMonitor) ListGroups(ctx context.Context) ([]res.DbMonitorGroup, error) {
 	raw := g.Cfg().MustGet(ctx, "database").Map()
-	return filterPostgresGroups(raw), nil
+	return filterMonitorGroups(raw), nil
 }
 
 func (s *sDbMonitor) GetMonitor(ctx context.Context, groupName string) (*res.DbMonitorPayload, error) {
@@ -94,6 +96,10 @@ func (s *sDbMonitor) GetMonitor(ctx context.Context, groupName string) (*res.DbM
 	state.Last = snapshot
 
 	hitRate := buildHitRate(*snapshot)
+	alerts := buildAlerts(snapshot.HasPgStatStatements)
+	if snapshot.IsMySQL {
+		alerts = nil
+	}
 	return &res.DbMonitorPayload{
 		Summary: res.DbMonitorSummary{
 			ConnectionStatus: "up",
@@ -119,24 +125,35 @@ func (s *sDbMonitor) GetMonitor(ctx context.Context, groupName string) (*res.DbM
 		},
 		Timeseries:   append([]res.DbMonitorTimeseriesPoint(nil), state.Points...),
 		Capabilities: buildCapabilities(snapshot.HasPgStatStatements),
-		Alerts:       buildAlerts(snapshot.HasPgStatStatements),
+		Alerts:       alerts,
 	}, nil
 }
 
-func filterPostgresGroups(raw map[string]any) []res.DbMonitorGroup {
+func filterMonitorGroups(raw map[string]any) []res.DbMonitorGroup {
 	groups := make([]res.DbMonitorGroup, 0)
 	for key, value := range raw {
 		if key == "logger" {
 			continue
 		}
-		link := strings.ToLower(gconv.String(gconv.Map(value)["link"]))
-		if !strings.HasPrefix(link, "pgsql:") {
+		config := gconv.Map(value)
+		if nodes := gconv.SliceAny(value); len(nodes) != 0 && len(config) == 0 {
+			config = gconv.Map(nodes[0])
+		}
+		dbType := strings.ToLower(gconv.String(config["type"]))
+		if dbType == "" {
+			dbType, _, _ = strings.Cut(strings.ToLower(gconv.String(config["link"])), ":")
+		}
+		switch dbType {
+		case "pgsql":
+			dbType = "postgres"
+		case "mysql":
+		default:
 			continue
 		}
 		groups = append(groups, res.DbMonitorGroup{
 			GroupName: key,
 			IsDefault: key == "default",
-			DbType:    "postgres",
+			DbType:    dbType,
 		})
 	}
 	sort.Slice(groups, func(i, j int) bool {
@@ -217,9 +234,18 @@ func buildAlerts(hasPgStatStatements bool) []res.DbMonitorAlert {
 }
 
 func (s *sDbMonitor) collectSnapshot(ctx context.Context, groupName string) (*dbSnapshot, error) {
-	db := g.DB(groupName)
-	if db == nil {
+	db, dbErr := gdb.Instance(groupName)
+	if dbErr != nil {
 		return nil, myerror.ValidationFailed(ctx, "数据库组不存在")
+	}
+
+	switch db.GetConfig().Type {
+	case "mysql":
+		return mysqlMonitorSnapshot(ctx, db, groupName)
+	case "pgsql":
+		// Continue with PostgreSQL metrics below.
+	default:
+		return nil, myerror.ValidationFailed(ctx, "该数据库类型不提供实例监控")
 	}
 
 	row, err := db.GetOne(ctx, `
@@ -278,4 +304,31 @@ FROM pg_stat_statements
 	}
 
 	return snapshot, nil
+}
+
+func mysqlMonitorSnapshot(ctx context.Context, db gdb.DB, group string) (*dbSnapshot, error) {
+	row, err := db.GetOne(ctx, "SELECT DATABASE() AS database_name, VERSION() AS version, @@max_connections AS max_connections, (SELECT COALESCE(SUM(data_length + index_length), 0) FROM information_schema.tables WHERE table_schema = DATABASE()) AS database_size")
+	if err != nil {
+		return nil, err
+	}
+	status, err := db.GetAll(ctx, "SHOW GLOBAL STATUS WHERE Variable_name IN ('Threads_connected', 'Threads_running', 'Innodb_buffer_pool_read_requests', 'Innodb_buffer_pool_reads', 'Handler_commit', 'Handler_rollback')")
+	if err != nil {
+		return nil, err
+	}
+	values := make(map[string]int64, len(status))
+	for _, item := range status {
+		values[item["Variable_name"].String()] = item["Value"].Int64()
+	}
+	connections := values["Threads_connected"]
+	running := values["Threads_running"]
+	reads := values["Innodb_buffer_pool_reads"]
+	return &dbSnapshot{
+		IsMySQL: true, CollectedAt: time.Now(), GroupName: group,
+		DatabaseName: row["database_name"].String(), Version: row["version"].String(),
+		DatabaseSize: row["database_size"].Int64(), MaxConnections: row["max_connections"].Int64(),
+		CurrentConnections: connections, ActiveConnections: running,
+		IdleConnections: max(0, connections-running),
+		BlksRead:        reads, BlksHit: max(0, values["Innodb_buffer_pool_read_requests"]-reads),
+		XactCommit: values["Handler_commit"], XactRollback: values["Handler_rollback"],
+	}, nil
 }

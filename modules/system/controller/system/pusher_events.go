@@ -8,9 +8,11 @@ package system
 
 import (
 	"context"
+
 	"crypto/hmac"
 	"crypto/md5"
 	"crypto/sha256"
+	"devinggo/modules/system/pkg/redis"
 	"encoding/hex"
 	"fmt"
 	"sort"
@@ -139,7 +141,9 @@ func (c *cPusherEvents) Events(ctx context.Context, req *system.PusherEventsReq)
 		g.Log().Debugf(ctx, "Sending to channel: %s, event: %s", channel, req.Name)
 
 		// 1) 先发送给本地服务器的客户端
-		websocket.SendToChannelWithExclude(req.AppId, channel, pusherResponse, req.SocketId)
+		if redis.Enabled(ctx) {
+			websocket.SendToChannelWithExclude(req.AppId, channel, pusherResponse, req.SocketId)
+		}
 
 		// 2) 再发布到其他服务器（通过Redis PubSub）
 		topicMsg := &websocket.TopicWResponse{
@@ -295,7 +299,9 @@ func (c *cPusherEvents) BatchEvents(ctx context.Context, req *system.PusherBatch
 		}
 
 		// 1) 先发送给本地服务器的客户端
-		websocket.SendToChannelWithExclude(req.AppId, event.Channel, pusherResponse, event.SocketId)
+		if redis.Enabled(ctx) {
+			websocket.SendToChannelWithExclude(req.AppId, event.Channel, pusherResponse, event.SocketId)
+		}
 
 		// 2) 再发布到其他服务器（通过Redis PubSub）
 		topicMsg := &websocket.TopicWResponse{

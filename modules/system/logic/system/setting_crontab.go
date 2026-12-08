@@ -10,6 +10,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/hibiken/asynq"
+
 	"devinggo/internal/dao"
 	"devinggo/internal/model/do"
 	"devinggo/internal/model/entity"
@@ -139,14 +141,18 @@ func (s *sSettingCrontab) Run(ctx context.Context, id int64) (err error) {
 		err = myerror.ValidationFailed(ctx, "任务标的不存在")
 		return
 	}
-	bindCron.SetParams(ctx, dbCrons.Parameter)
-	bindCron.GetPayload().CrontabId = dbCrons.Id
-	// 手动触发使用独立任务 ID，避免与周期调度的单例任务互相去重
-	bindCron.GetPayload().TaskID = dbCrons.Target + "_" + gconv.String(dbCrons.Id) + "_" + gconv.String(time.Now().UnixNano())
-	bindCron.GetPayload().AutoTaskID = false
-	bindCron.GetPayload().Unique = nil
-	err = task.NewSimpleTask(ctx, bindCron)
-	return
+	built, options := func() (*asynq.Task, []asynq.Option) {
+		cron.TaskConfigMu.Lock()
+		defer cron.TaskConfigMu.Unlock()
+		bindCron.SetParams(ctx, dbCrons.Parameter)
+		bindCron.GetPayload().CrontabId = dbCrons.Id
+		// 手动触发使用独立任务 ID，避免与周期调度的单例任务互相去重
+		bindCron.GetPayload().TaskID = dbCrons.Target + "_" + gconv.String(dbCrons.Id) + "_" + gconv.String(time.Now().UnixNano())
+		bindCron.GetPayload().AutoTaskID = false
+		bindCron.GetPayload().Unique = nil
+		return task.BuildTask(bindCron)
+	}()
+	return task.Enqueue(ctx, built, options)
 }
 
 func (s *sSettingCrontab) Update(ctx context.Context, in *req.SettingCrontabUpdate) (err error) {
