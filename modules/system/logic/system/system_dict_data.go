@@ -51,11 +51,11 @@ func (s *sSystemDictData) GetList(ctx context.Context, listReq *model.ListReq, i
 	}
 
 	_ = mergo.Merge(&listReq, inReq)
-	listReq.Select = "id, label as title, value as key, code"
 	m, err := s.handleSearch(ctx, in)
 	if err != nil {
 		return
 	}
+	listReq.Select = "id, label as title, value as " + m.QuoteWord("key") + ", code"
 	err = orm.NewQuery(m).WithListReq(listReq).ScanAll(&out)
 	if utils.IsError(err) {
 		return nil, err
