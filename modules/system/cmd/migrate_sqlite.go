@@ -11,24 +11,27 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/gogf/gf/v2/database/gdb"
+	"github.com/gogf/gf/v2/frame/g"
+	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database"
 )
 
-func prepareSQLiteDirectory(path string) error {
+func sqliteFilePath(path string) (string, error) {
 	if strings.HasPrefix(path, "file:") {
 		uri, err := url.Parse(path)
 		if err != nil {
-			return fmt.Errorf("parse SQLite database path: %w", err)
+			return "", fmt.Errorf("parse SQLite database path: %w", err)
 		}
 		mode := uri.Query().Get("mode")
 		if mode == "memory" || mode == "ro" {
-			return nil
+			return "", nil
 		}
 		path = uri.Path
 		if uri.Opaque != "" {
 			path, err = url.PathUnescape(uri.Opaque)
 			if err != nil {
-				return fmt.Errorf("parse SQLite database path: %w", err)
+				return "", fmt.Errorf("parse SQLite database path: %w", err)
 			}
 		}
 		// A Windows file URI uses /C:/path, while the local path is C:/path.
@@ -36,13 +39,54 @@ func prepareSQLiteDirectory(path string) error {
 			path = path[1:]
 		}
 	}
-	if path == "" || path == ":memory:" {
+	if path == ":memory:" {
+		return "", nil
+	}
+	return path, nil
+}
+
+func prepareSQLiteDirectory(path string) error {
+	path, err := sqliteFilePath(path)
+	if err != nil {
+		return err
+	}
+	if path == "" {
 		return nil
 	}
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return fmt.Errorf("create SQLite data directory %q: %w", dir, err)
 	}
+	return nil
+}
+
+func initializeMissingSQLite(ctx context.Context, db gdb.DB) error {
+	config := db.GetConfig()
+	if config.Type != "sqlite" {
+		return nil
+	}
+	path, err := sqliteFilePath(config.Name)
+	if err != nil || path == "" {
+		return err
+	}
+	if _, err := os.Stat(path); err == nil {
+		return nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("check SQLite database file %q: %w", path, err)
+	}
+	migration, err := migrateDB(ctx, db)
+	if err != nil {
+		return fmt.Errorf("initialize SQLite database %q: %w", path, err)
+	}
+	upErr := migration.Up()
+	if errors.Is(upErr, migrate.ErrNoChange) {
+		upErr = nil
+	}
+	sourceErr, driverErr := migration.Close()
+	if err := errors.Join(upErr, sourceErr, driverErr); err != nil {
+		return fmt.Errorf("initialize SQLite database %q: %w", path, err)
+	}
+	g.Log().Infof(ctx, "SQLite database initialized: %s", path)
 	return nil
 }
 

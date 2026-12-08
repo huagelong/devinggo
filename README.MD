@@ -250,7 +250,7 @@ asynq:
 
 免 Redis 的队列监控显示有效租约内的 Worker 和最近一次心跳报告的执行数。在线 Worker 监听的队列即使没有任务，也会出现在队列列表。队列按 UTC 日统计执行次数及失败次数，重试失败也计入。累计计数从应用监控迁移后开始，任务记录过期后仍保留累计计数。
 
-迁移命令读取默认主库类型。PostgreSQL 使用 resource/migrations，MySQL 和 SQLite 各使用同名子目录。首次安装执行 go run main.go migrate:up，Docker 入口会在启动服务前执行同一命令。新增系统结构或权限时，每种数据库都需要同版本的 up/down 文件。已有 PostgreSQL 库可沿原版本历史升级。
+迁移命令读取默认主库类型。PostgreSQL 使用 resource/migrations，MySQL 和 SQLite 各使用同名子目录。启动 HTTP 或 Worker 时，如果 SQLite 数据库文件不存在，程序会自动创建目录并完成首次迁移。已有本地数据库升级时执行 go run main.go migrate:up，Docker 入口会在启动服务前执行同一命令。新增系统结构或权限时，每种数据库都需要同版本的 up/down 文件。已有 PostgreSQL 库可沿原版本历史升级。
 
 代码生成器按数据源和表名识别导入记录。一次导出多个数据源的同名表时，ZIP 会通过 `source-<数据源>` 目录区分生成文件。同名表从多个数据源导入后，回滚到旧版约束会因表名重复而中止。
 

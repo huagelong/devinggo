@@ -19,6 +19,7 @@ bin
 internal/packed/packed.go
 internal/packed/build_pack_data.go
 /logs/
+/data/
 **/*.log
 .init.lock
 .claude/worktrees/

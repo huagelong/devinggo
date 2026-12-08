@@ -24,10 +24,15 @@ import (
 )
 
 var runtimeInit sync.Once
+var runtimeInitErr error
 
-func CmdInit(ctx context.Context, parser *gcmd.Parser) {
+func CmdInit(ctx context.Context, parser *gcmd.Parser) error {
 	initCommandConfig(ctx, parser)
 	runtimeInit.Do(func() {
+		runtimeInitErr = initializeMissingSQLite(ctx, g.DB())
+		if runtimeInitErr != nil {
+			return
+		}
 		if redis.Enabled(ctx) {
 			if _, err := redis.GetRedis().Do(ctx, "PING"); err != nil {
 				g.Log().Panicf(ctx, "failed to connect to Redis: %v", err)
@@ -37,6 +42,7 @@ func CmdInit(ctx context.Context, parser *gcmd.Parser) {
 			g.Log().Panicf(ctx, "failed to initialize cache: %v", err)
 		}
 	})
+	return runtimeInitErr
 }
 
 func initCommandConfig(ctx context.Context, parser *gcmd.Parser) {
