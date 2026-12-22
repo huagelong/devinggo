@@ -1,0 +1,13 @@
+version: 1
+name: devinggo
+tag: '{git-sha}-{timestamp}'
+builds:
+    - service: devinggo
+      dockerfile: Dockerfile
+      image: devinggo
+      platform: auto
+      args: {}
+deploy:
+    compose:
+        files:
+            - compose.yaml
