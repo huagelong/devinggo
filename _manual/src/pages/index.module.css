@@ -20,7 +20,7 @@
 }
 .actions a:first-child {color:white; background:#0062d3; border-color:#0062d3}
 .actions a:hover {box-shadow:0 5px 18px #0062d32b; border-color:var(--blue)}
-.preview, .section, .footer {width:min(1120px,92%); margin-inline:auto}
+.preview, .section, .footer {width:var(--site-content-width); margin-inline:auto}
 .preview {margin-top:3rem}
 .tabs {gap:clamp(.65rem,3vw,2.5rem); margin-bottom:1.25rem}
 .tabs button {

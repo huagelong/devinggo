@@ -1,7 +1,7 @@
 .nojekyll
 404.html
 architecture/index.html
-assets/css/styles.ee8470fa.css
+assets/css/styles.9abe0c0b.css
 assets/js/0e384e19.8e610872.js
 assets/js/106.af2562ff.js
 assets/js/106.af2562ff.js.LICENSE.txt

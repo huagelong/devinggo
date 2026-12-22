@@ -11,10 +11,15 @@
   --ifm-font-family-base: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --ifm-line-height-base: 1.8;
   --ifm-navbar-shadow: none;
+  --site-content-width: min(1120px, 92%);
   --doc-sidebar-width: 265px;
 }
 [data-theme='dark'] { --ifm-color-primary: #86baff; --ifm-heading-color: #eef3fa; --ifm-font-color-base: #d6deea; --ifm-background-color: #17191d; }
 .navbar {border-bottom: 1px solid var(--ifm-toc-border-color)}
+@media (min-width: 997px) {
+  .navbar {padding-inline: 0}
+  .navbar__inner {width: var(--site-content-width); margin-inline: auto}
+}
 .navbar__title {font-size:1.18rem;letter-spacing:-.03em}
 .menu {font-size:.91rem}
 .menu__link--active {font-weight:650}

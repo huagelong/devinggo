@@ -14,3 +14,5 @@ GitHub Pages 从 `gh-pages` 分支根目录发布到 https://devinggo.devinghub.
 2. 检查首页截图切换、窄屏导航、深浅色、搜索「代码生成」及旧链接 `/setup/` 到 `/docs/setup/` 的跳转。
 3. 回到分支根目录，用 PowerShell 7 执行 `./publish.ps1` 同步静态产物。脚本按 `_manual/published-files.txt` 清理旧产物。保留根目录的 CNAME 和 .nojekyll。
 4. 检查差异，将源码和发布文件一起提交并推送至 `gh-pages`，核对 Pages 部署和线上页面。
+
+桌面导航与首页预览区共用 `--site-content-width`，最大宽度 1120px。移动端沿用 Docusaurus 折叠菜单。
