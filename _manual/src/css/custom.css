@@ -132,3 +132,5 @@
   .lifecycle-flow > li + li::before { top: auto; bottom: 100%; right: 50%; width: 1px; height: .9rem; }
   .lifecycle-flow > li + li::after { top: auto; bottom: calc(100% + 2px); right: calc(50% - 2.5px); transform: rotate(135deg); }
 }
+
+.navbar__search-input::placeholder {color:var(--ifm-font-color-base);opacity:.8}

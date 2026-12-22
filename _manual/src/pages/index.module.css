@@ -1,0 +1,64 @@
+.home {
+  --rule: var(--ifm-toc-border-color);
+  --ink: var(--ifm-heading-color);
+  --blue: var(--ifm-color-primary);
+  --paper: var(--ifm-background-surface-color);
+}
+.stage {
+  padding: clamp(3rem,6vw,6rem) 0 2rem;
+  background: radial-gradient(ellipse at 50% 74%, #378bff36, transparent 68%),
+    linear-gradient(transparent, #438eff0c 68%, transparent);
+}
+.hero {text-align:center; padding:0 1rem}
+.hero h1 {font-size:clamp(2.2rem,5.35vw,5rem); line-height:1.16; letter-spacing:-.035em}
+.hero span, .features span, .steps span {color:var(--blue)}
+.hero p {margin:1.5rem auto 1.8rem; font-size:clamp(1rem,1.4vw,1.2rem); text-wrap:balance}
+.actions, .tabs {display:flex; justify-content:center; gap:1rem}
+.actions a {
+  border:1px solid var(--rule); border-radius:8px; background:var(--paper);
+  padding:.62rem 1.45rem; font-weight:600; color:var(--ink); text-decoration:none;
+}
+.actions a:first-child {color:white; background:#0062d3; border-color:#0062d3}
+.actions a:hover {box-shadow:0 5px 18px #0062d32b; border-color:var(--blue)}
+.preview, .section, .footer {width:min(1120px,92%); margin-inline:auto}
+.preview {margin-top:3rem}
+.tabs {gap:clamp(.65rem,3vw,2.5rem); margin-bottom:1.25rem}
+.tabs button {
+  border:none; border-bottom:2px solid transparent; background:transparent; color:inherit;
+  padding:.5rem 0; font:inherit; font-size:clamp(.82rem,2vw,1rem); cursor:pointer;
+}
+.tabs button[aria-pressed=true], .tabs button:hover {color:var(--blue); border-color:currentColor}
+.preview a {display:block; cursor:zoom-in}
+.preview img {
+  display:block; width:100%; height:auto; border:1px solid #7d94b85c;
+  border-radius:12px; box-shadow:0 18px 50px -18px #12376840;
+}
+.section h2 {margin:clamp(3rem,7vw,6rem) 0 2rem; font-size:clamp(1.65rem,3vw,2.4rem)}
+.features {display:grid; grid-template-columns:repeat(3,1fr); gap:2rem 3rem}
+.features a, .steps a {color:inherit; text-decoration:none; border-top:1px solid var(--rule); padding-top:1.4rem}
+.features a:hover, .steps a:hover {border-color:var(--blue)}
+.features a:hover h3, .steps a:hover {color:var(--blue)}
+.features h3 {display:flex; justify-content:space-between; margin-bottom:.65rem}
+.features p {margin:0}
+.steps {display:grid; grid-template-columns:repeat(4,1fr); padding:0; list-style:none}
+.steps a {display:flex; gap:.7rem; font-weight:600}
+.steps span {font-family:var(--ifm-font-family-monospace)}
+.start {display:grid; grid-template-columns:1fr minmax(0,2fr); gap:2rem; margin:5rem 0; align-items:center}
+.start h2 {margin:0 0 1rem}
+.start > div {margin-bottom:0}
+.footer {display:flex; gap:1.5rem; font-size:.95rem; padding:2rem 0; border-top:1px solid var(--rule)}
+.footer strong {margin-right:auto}
+@media(max-width:800px) {
+  .features, .steps {grid-template-columns:repeat(2,1fr); gap:1.3rem}
+  .start {grid-template-columns:minmax(0,1fr); margin:3rem 0}
+}
+@media(max-width:560px) {
+  .hero br {display:none}
+  .hero h1 br {display:block}
+  .features {grid-template-columns:1fr}
+  .preview {margin-top:2rem}
+  .footer, .steps {gap:.75rem; font-size:.85rem; flex-wrap:wrap}
+  .actions a {padding:.55rem 1rem}
+  .steps a {gap:.35rem}
+  .stage {padding-bottom:0}
+}

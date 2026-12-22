@@ -1,11 +1,12 @@
+const group = (label, items) => ({type: 'category', label, collapsed: false, items});
+
 module.exports = {
   handbook: [
-    'intro', 'lifecycle', 'setup',
-    {type: 'category', label: '代码生成', link: {type:'doc', id:'generate'}, items: ['schema', 'architecture', 'notice']},
-    'permissions', 'frontend',
-    'worker',
-    'deployment',
-    {type: 'category', label: '特色功能', collapsed: false, items: ['cron', 'cache', 'realtime', 'plugins']},
-    {type: 'category', label: '命令参考', items: ['make', 'reference']},
+    'intro',
+    group('快速入门', ['quickstart', 'setup', 'lifecycle']),
+    group('开发指南', ['architecture', 'notice', 'schema', 'generate', 'permissions', 'frontend']),
+    group('进阶功能', ['worker', 'cron', 'cache', 'realtime', 'plugins']),
+    group('部署与排障', ['deployment', 'reference']),
+    'make',
   ],
 };
