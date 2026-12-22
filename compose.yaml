@@ -1,0 +1,8 @@
+services:
+    devinggo:
+        image: devinggo
+        container_name: devinggo-app
+        ports:
+          - 8070:8070
+        restart: unless-stopped
+networks: {}
