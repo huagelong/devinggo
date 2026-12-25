@@ -6,8 +6,8 @@ require (
 	dario.cat/mergo v1.0.0
 	github.com/go-sql-driver/mysql v1.7.1
 	github.com/gogf/gf/contrib/drivers/mysql/v2 v2.10.6
-	github.com/gogf/gf/contrib/drivers/sqlite/v2 v2.10.6
 	github.com/gogf/gf/contrib/drivers/pgsql/v2 v2.10.6
+	github.com/gogf/gf/contrib/drivers/sqlite/v2 v2.10.6
 	github.com/gogf/gf/contrib/nosql/redis/v2 v2.10.6
 	github.com/gogf/gf/contrib/trace/jaeger/v2 v2.7.4
 	github.com/gogf/gf/v2 v2.10.6
@@ -18,6 +18,7 @@ require (
 	github.com/huagelong/goss v0.0.0-20241220083339-d62d982ab671
 	github.com/mileusna/useragent v1.3.5
 	github.com/redis/go-redis/v9 v9.12.1
+	github.com/robfig/cron/v3 v3.0.1
 	github.com/satori/go.uuid v1.2.0
 	github.com/stretchr/testify v1.12.1
 	github.com/tetratelabs/wazero v1.11.0
@@ -75,7 +76,6 @@ require (
 	github.com/richardlehane/mscfb v1.0.9 // indirect
 	github.com/richardlehane/msoleps v1.0.6 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
-	github.com/robfig/cron/v3 v3.0.1 // indirect
 	github.com/spf13/cast v1.6.0 // indirect
 	github.com/tiendc/go-deepcopy v1.7.2 // indirect
 	github.com/xuri/efp v0.0.3-0.20260924042702-217b81952dec // indirect
