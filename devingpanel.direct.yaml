@@ -1,0 +1,19 @@
+version: 1
+name: devinggo
+tag: '{git-sha}-{timestamp}'
+components:
+    - name: devinggo
+      kind: go
+      workdir: .
+      command: (if not exist hack\config.yaml copy /y hack\config.docker.yaml hack\config.yaml) && set "GOOS=" && set "GOARCH=" && make build && powershell -NoProfile -Command "$f=(Get-Item bin\*\linux_amd64\devinggo -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1); if (-not $f) { throw 'bin/*/linux_amd64/devinggo not found' }; New-Item -ItemType Directory -Force dist | Out-Null; Copy-Item -Force $f.FullName dist/devinggo"
+      output: dist/devinggo
+      directory: /opt/apps/devinggo/devinggo
+      unit: devinggo
+      user: nobody
+      args: --gf.gmod=product
+      persist: logs data uploads manifest resource
+      pre_start:
+        - ./app unpack
+        - ./app migrate:up
+      health: http://127.0.0.1:8070/health
+      timeout: "60"
